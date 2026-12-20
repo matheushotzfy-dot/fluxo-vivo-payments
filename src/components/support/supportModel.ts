@@ -152,7 +152,7 @@ export const CATEGORIES: TicketCategory[] = [
     ref: { label: 'ID ou valor do saque', placeholder: 'Ex.: R$ 1.250,00 de ontem' },
     placeholder: 'Ex.: Pedi um saque de R$ 1.250,00 ontem às 14h e ele ainda aparece como pendente.' },
   { id: 'sales', label: 'Vendas e checkout', short: 'Vendas', subject: 'Dúvida sobre uma venda', tip: 'Informe o ID da transação ou o e-mail do cliente e conte o que aconteceu.',
-    examples: 'Pagamento, reembolso, checkout', quick: ['Cliente pagou e a venda não aparece', 'Pedido de reembolso', 'Problema no checkout'],
+    examples: 'Pagamento, reembolso, MED', quick: ['Cliente pagou e a venda não aparece', 'Pedido de reembolso', 'Dúvida sobre MED'],
     ref: { label: 'ID da venda ou e-mail do cliente', placeholder: 'Ex.: 9f3a1c2e ou cliente@email.com' },
     placeholder: 'Ex.: O cliente mandou o comprovante do Pix, mas a venda continua como aguardando pagamento.' },
   { id: 'products', label: 'Produtos e área de membros', short: 'Produtos', subject: 'Dúvida sobre um produto', tip: 'Diga o nome do produto e em que etapa você travou.',
@@ -163,16 +163,21 @@ export const CATEGORIES: TicketCategory[] = [
     examples: 'Documentos, acesso, dados', quick: ['Verificação recusada', 'Não consigo entrar', 'Alterar dados da conta'],
     ref: null,
     placeholder: 'Ex.: Minha verificação foi recusada e não entendi o motivo.' },
-  { id: 'integrations', label: 'Integrações e API', short: 'Integrações', subject: 'Dúvida sobre integração', tip: 'Diga qual app ou endpoint e inclua a mensagem de erro, sem chaves secretas.',
-    examples: 'Apps, webhooks, chaves', quick: ['Webhook não chega', 'App não recebe as vendas', 'Dúvida na API'],
-    ref: { label: 'App ou endereço', placeholder: 'Ex.: UTMify ou https://meusite.com/webhook' },
-    placeholder: 'Ex.: Conectei a UTMify ontem e as vendas de hoje não apareceram lá.' },
+  { id: 'integrations', label: 'Integrações e API', short: 'Integrações', subject: 'Dúvida sobre integração', tip: 'Diga qual endpoint e inclua a mensagem de erro, sem chaves secretas.',
+    examples: 'Webhooks, chaves, API', quick: ['Webhook não chega', 'Erro na API', 'Dúvida sobre credenciais'],
+    ref: { label: 'Endereço ou endpoint', placeholder: 'Ex.: https://meusite.com/webhook' },
+    placeholder: 'Ex.: Cadastrei o webhook ontem e os eventos de hoje não chegaram.' },
   { id: 'other', label: 'Outro assunto', short: 'Outro', subject: '', tip: 'Conte com detalhes para a equipe resolver mais rápido.',
     examples: 'Sugestões e o que não couber', quick: [],
     ref: { label: 'Referência', placeholder: 'Opcional: um ID, link ou nome' },
     placeholder: 'Conte o que aconteceu, o que você tentou e desde quando.' },
 ];
 export const categoryById = (id: string | null | undefined): TicketCategory | undefined => CATEGORIES.find((c) => c.id === id);
+/**
+ * Assuntos que o seller escolhe ao abrir chamado. "Produtos e área de membros" saiu do painel da sub (2026-12-20), mas
+ * continua em `CATEGORIES` para os chamados antigos e para o admin reconhecerem o cabeçalho.
+ */
+export const SELLER_CATEGORIES: TicketCategory[] = CATEGORIES.filter((c) => c.id !== 'products');
 
 const KNOWN_LABELS = CATEGORIES.filter((c) => c.id !== 'other').map((c) => c.label);
 
@@ -367,11 +372,8 @@ export const FAQ_ITEMS: FaqItem[] = [
   { id: 'payout-late', category: 'payouts', q: 'Meu saque ainda não caiu. O que fazer?', a: 'Veja o status no histórico de saques. Se ele seguir pendente depois do prazo informado na tela, abra um chamado com o valor, a data e o ID do saque.', link: { label: 'Ver meus saques', to: '/financeiro/saques' } },
   { id: 'payout-fees', category: 'payouts', q: 'Onde vejo minhas taxas e o prazo de liberação?', a: 'Em Financeiro › Taxas ficam as tarifas do seu plano e o prazo em que cada venda passa a contar como saldo disponível.', link: { label: 'Ver minhas taxas', to: '/financeiro/taxas' } },
   { id: 'payout-pix', category: 'payouts', q: 'Como cadastro ou troco minha chave Pix?', a: 'Em Financeiro › Dados bancários você cadastra as chaves Pix e as contas usadas nos saques.', link: { label: 'Abrir dados bancários', to: '/financeiro/config' } },
-  { id: 'sales-link', category: 'sales', q: 'Como crio um link de pagamento?', a: 'Em Vendas › Link de pagamento você define o valor e a descrição, e compartilha o link para o cliente pagar por Pix ou cartão.', link: { label: 'Criar link de pagamento', to: '/vendas/link-pagamento' } },
+  { id: 'sales-pix', category: 'sales', q: 'Como gero uma cobrança Pix?', a: 'No Início, toque em "Cobrar via Pix", informe o valor e envie o QR Code ou o copia e cola para quem vai pagar.', link: { label: 'Gerar cobrança Pix', to: '/dashboard?cobrar=pix' } },
   { id: 'sales-missing', category: 'sales', q: 'O cliente diz que pagou, mas a venda não aparece', a: 'Procure o pedido em Vendas e veja se está pendente ou expirado. Se o cliente pagou mesmo, abra um chamado com o ID da transação e o comprovante.', link: { label: 'Ver minhas vendas', to: '/vendas' } },
-  { id: 'sales-checkout', category: 'sales', q: 'Como personalizo meu checkout?', a: 'Em Produtos › Checkouts você ajusta cores, banner, contagem regressiva e os meios de pagamento de cada produto.', link: { label: 'Abrir checkouts', to: '/vendas/checkout' } },
-  { id: 'products-review', category: 'products', q: 'Meu produto está em análise. Quanto demora?', a: 'Produtos novos passam por aprovação e o status aparece em Meus produtos. Se ficar parado por muito tempo, abra um chamado com o nome do produto.', link: { label: 'Ver meus produtos', to: '/vendas/produtos' } },
-  { id: 'products-members', category: 'products', q: 'Como entrego conteúdo na área de membros?', a: 'Em Produtos › Área de membros você cria o curso, organiza módulos e aulas e liga o curso ao produto vendido.', link: { label: 'Abrir área de membros', to: '/vendas/conteudo' } },
   { id: 'account-verify', category: 'account', q: 'Como verifico minha conta?', a: 'Em Minha conta › Identidade você envia os documentos pedidos e acompanha a análise na mesma tela.', link: { label: 'Abrir verificação', to: '/perfil?tab=identidade' } },
   { id: 'account-password', category: 'account', q: 'Como troco minha senha?', a: 'Em Minha conta › Segurança você cria uma senha nova e pode sair dos outros aparelhos.', link: { label: 'Abrir segurança', to: '/perfil?tab=seguranca' } },
   { id: 'account-secrets', category: 'account', q: 'Posso mandar senha ou código no chamado?', a: 'Não. A equipe nunca pede senha, código de verificação nem chave secreta. Se alguém pedir, não envie.' },
@@ -394,7 +396,7 @@ export function searchFaq(items: FaqItem[], query: string, category: CategoryId 
 /* ───────── Ajuda que aparece antes de abrir o chamado ───────── */
 
 /** As perguntas mais procuradas, mostradas quando nenhum assunto foi escolhido. */
-export const POPULAR_FAQ = ['payout-late', 'sales-missing', 'products-review', 'account-verify', 'webhooks'];
+export const POPULAR_FAQ = ['payout-late', 'sales-missing', 'sales-pix', 'account-verify', 'webhooks'];
 
 const STOP = new Set(['para', 'como', 'meu', 'minha', 'meus', 'minhas', 'que', 'nao', 'ainda', 'uma', 'com', 'sem', 'por', 'dos', 'das', 'mas', 'esta', 'esse', 'essa', 'isso', 'ele', 'ela', 'quero', 'preciso', 'duvida', 'sobre']);
 

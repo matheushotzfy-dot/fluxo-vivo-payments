@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ChevronDown, MessageSquarePlus, ShieldCheck } from 'lucide-react';
 import { Button, Card, Icon, PageHeader, SearchInput } from '@/components/kit';
 import { CATEGORY_ICON, CATEGORY_TONE } from './categoryIcons';
-import { CATEGORIES, FAQ_ITEMS, POPULAR_FAQ, searchFaq, type CategoryId, type FaqItem, type SupportTicket } from './supportModel';
+import { SELLER_CATEGORIES, FAQ_ITEMS, POPULAR_FAQ, searchFaq, type CategoryId, type FaqItem, type SupportTicket } from './supportModel';
 
 export interface SupportHomeProps {
   firstName: string | null;
@@ -16,7 +16,7 @@ export interface SupportHomeProps {
   onNew: (prefill?: { category?: CategoryId; subject?: string }) => void;
 }
 
-const TOPICS = CATEGORIES.filter((c) => c.id !== 'other');
+const TOPICS = SELLER_CATEGORIES.filter((c) => c.id !== 'other');
 
 /**
  * Entrada do suporte: busca nas respostas, os assuntos e as respostas do assunto escolhido (ou as mais procuradas).

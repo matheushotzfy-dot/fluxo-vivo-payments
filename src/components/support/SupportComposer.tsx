@@ -6,7 +6,7 @@ import { ACCEPTED_MIME, MAX_FILES_PER_MESSAGE, MAX_FILE_SIZE_MB } from '@/lib/ti
 import { CATEGORY_ICON, CATEGORY_TONE } from './categoryIcons';
 import { SupportFiles } from './SupportFiles';
 import {
-  CATEGORIES, FAQ_ITEMS, REFERENCE_MAX, SUBJECT_MAX, URGENCY_OPTIONS, categoryById, isDraftDirty, messageBudget, suggestFaq, validateNewTicket,
+  SELLER_CATEGORIES, FAQ_ITEMS, REFERENCE_MAX, SUBJECT_MAX, URGENCY_OPTIONS, categoryById, isDraftDirty, messageBudget, suggestFaq, validateNewTicket,
   type CategoryId, type ComposerDraft,
 } from './supportModel';
 
@@ -35,7 +35,7 @@ export function SupportComposer({ open, draft, submitting, startAt, onOpenChange
   useEffect(() => { if (open) { setStep(startAt); setTouched(false); setPeek(null); } }, [open, startAt]);
   useEffect(() => { if (open && step === 'details') window.setTimeout(() => subjectRef.current?.focus(), 60); }, [open, step]);
 
-  const category = categoryById(draft.category) ?? CATEGORIES[CATEGORIES.length - 1];
+  const category = categoryById(draft.category) ?? SELLER_CATEGORIES[SELLER_CATEGORIES.length - 1];
   const Icon = CATEGORY_ICON[category.id];
   const errors = validateNewTicket(draft);
   const show = (k: keyof typeof errors) => (touched ? errors[k] : undefined);
@@ -72,7 +72,7 @@ export function SupportComposer({ open, draft, submitting, startAt, onOpenChange
       <Dialog open={open} onOpenChange={(o) => { if (!submitting) onOpenChange(o); }} size="lg" className="sp-new"
         title="Sobre o que é?" description="Escolha o assunto para o chamado chegar em quem resolve.">
         <div role="group" aria-label="Assunto do chamado" className="sp-pick">
-          {CATEGORIES.map((c) => {
+          {SELLER_CATEGORIES.map((c) => {
             const CIcon = CATEGORY_ICON[c.id];
             return (
               <button key={c.id} type="button" className="sp-pick-item" aria-pressed={startAt === 'details' && draft.category === c.id} onClick={() => pickCategory(c.id)}>

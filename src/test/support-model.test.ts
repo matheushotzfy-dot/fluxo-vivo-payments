@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CATEGORIES, FAQ_ITEMS, MESSAGE_MAX, composeTicketBody, dayLabel, filterTickets, formatAgo, groupByDay, isUnread, legacyMessages,
+  CATEGORIES, SELLER_CATEGORIES, FAQ_ITEMS, MESSAGE_MAX, composeTicketBody, dayLabel, filterTickets, formatAgo, groupByDay, isUnread, legacyMessages,
   linkify, markSeen, matchesQuery, mergeAttachments, messageBudget, parseSeen, searchFaq, seedSeen, splitTicketBody, ticketBadge,
   ticketCode, ticketCounts, ticketPreview, ticketStage, toMessage, unreadCount, validateNewTicket,
   type SupportTicket,
@@ -188,7 +188,7 @@ describe('Dates', () => {
 
 describe('Help center', () => {
   it('has answers for every category with real screens behind the links', () => {
-    for (const c of CATEGORIES.filter((x) => x.id !== 'other')) expect(FAQ_ITEMS.some((f) => f.category === c.id)).toBe(true);
+    for (const c of SELLER_CATEGORIES.filter((x) => x.id !== 'other')) expect(FAQ_ITEMS.some((f) => f.category === c.id)).toBe(true);
     expect(new Set(FAQ_ITEMS.map((f) => f.id)).size).toBe(FAQ_ITEMS.length);
     for (const f of FAQ_ITEMS) if (f.link) expect(f.link.to).toMatch(/^\/[a-z]/);
   });

@@ -12,7 +12,7 @@ import { SupportHome } from '@/components/support/SupportHome';
 import { SupportComposer, type ComposerStep } from '@/components/support/SupportComposer';
 import { useSupportTickets } from '@/components/support/useSupportTickets';
 import {
-  CATEGORIES, EMPTY_DRAFT, categoryById, isUnread, mergeAttachments, ticketStage,
+  SELLER_CATEGORIES, EMPTY_DRAFT, categoryById, isUnread, mergeAttachments, ticketStage,
   type CategoryId, type ComposerDraft,
 } from '@/components/support/supportModel';
 import { CnRoot, PageHeader, useCnAttrs } from '@/components/kit';
@@ -72,7 +72,7 @@ export default function Suporte() {
     const novo = params.get('novo');
     const chamado = params.get('chamado');
     if (!novo && !chamado) return;
-    if (novo) openComposer({ category: CATEGORIES.some((c) => c.id === novo) ? (novo as CategoryId) : 'other' });
+    if (novo) openComposer({ category: SELLER_CATEGORIES.some((c) => c.id === novo) ? (novo as CategoryId) : 'other' });
     if (chamado && support.tickets.some((t) => t.id === chamado)) openTicket(chamado);
     if (novo || !support.loading) setParams({}, { replace: true });
   }, [params, setParams, openComposer, openTicket, support.tickets, support.loading]);
