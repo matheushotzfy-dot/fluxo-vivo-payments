@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { QRCodeSVG } from "qrcode.react";
-import { Check, Copy, Delete, Link2, MessageCircle, Share2, TimerOff, X } from "lucide-react";
+import { Check, Copy, Delete, MessageCircle, Share2, TimerOff, X } from "lucide-react";
 import { Button, Icon, IconButton, Input, useCnAttrs } from "@/components/kit";
 import { maskBRL, parseBRL, toMaskedBRL } from "@/components/seller-ui/money";
 import { copyText } from "@/features/public-checkout/copyText";
@@ -14,7 +14,7 @@ const QUICK = [10, 50, 100];
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "00", "0", "back"];
 
 /** Cobrança avulsa por Pix: valor → QR Code e copia e cola → confirmação quando o pagamento cai. */
-export function PixChargeDialog({ open, onOpenChange, onCreateLink }: { open: boolean; onOpenChange: (open: boolean) => void; onCreateLink: () => void }) {
+export function PixChargeDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const attrs = useCnAttrs();
   const processor = getPixChargeProcessor();
   const [step, setStep] = useState<Step>("amount");
@@ -134,7 +134,7 @@ export function PixChargeDialog({ open, onOpenChange, onCreateLink }: { open: bo
                   {blocked && !error && (
                     <p role="status" className="pxc-closed">
                       <Icon name="bell" size={18} />
-                      <span>A cobrança por Pix ainda não está disponível na sua conta. Enquanto isso, você pode criar um link de pagamento e enviar para o cliente.</span>
+                      <span>A cobrança por Pix ainda não está disponível na sua conta. Assim que a equipe liberar, ela aparece aqui.</span>
                     </p>
                   )}
                   <label htmlFor="pix-amount" className="pxc-label">Valor da cobrança</label>
@@ -183,7 +183,7 @@ export function PixChargeDialog({ open, onOpenChange, onCreateLink }: { open: bo
                 </div>
                 <div className="pxc-foot">
                   {blocked ? (
-                    <Button variant="primary" size="lg" block icon={<Link2 aria-hidden />} onClick={() => { onOpenChange(false); onCreateLink(); }}>Criar link de pagamento</Button>
+                    <Button variant="primary" size="lg" block onClick={() => onOpenChange(false)}>Entendi</Button>
                   ) : (
                     <Button type="submit" variant="primary" size="lg" block busy={busy} icon={<Icon name="pix" />}>{busy ? "Gerando" : "Gerar QR Code"}</Button>
                   )}

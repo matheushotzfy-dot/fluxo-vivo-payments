@@ -13,7 +13,7 @@ const fake = (over: Partial<PixChargeProcessor> = {}, statuses: PixChargeStatus[
   setPixChargeProcessor(p);
   return { create, status };
 };
-const open = () => render(<PixChargeDialog open onOpenChange={() => {}} onCreateLink={() => {}} />);
+const open = () => render(<PixChargeDialog open onOpenChange={() => {}} />);
 const type = (v: string) => fireEvent.change(screen.getByLabelText("Valor da cobrança"), { target: { value: v } });
 
 describe("regras da cobrança por Pix", () => {
@@ -51,15 +51,14 @@ describe("popup Cobrar via Pix", () => {
     expect((screen.getByLabelText("Valor da cobrança") as HTMLInputElement).disabled).toBe(true);
   });
 
-  it("sem adquirente oferece criar um link de pagamento e fecha o popup", () => {
-    const onCreateLink = vi.fn();
+  it("sem adquirente não oferece link de pagamento: só fecha o popup", () => {
     const onOpenChange = vi.fn();
-    render(<PixChargeDialog open onOpenChange={onOpenChange} onCreateLink={onCreateLink} />);
+    render(<PixChargeDialog open onOpenChange={onOpenChange} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Criar link de pagamento" }));
+    expect(screen.queryByRole("button", { name: "Criar link de pagamento" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Entendi" }));
 
     expect(onOpenChange).toHaveBeenCalledWith(false);
-    expect(onCreateLink).toHaveBeenCalledTimes(1);
   });
 
   it("sem valor mostra o erro e não chama o servidor", async () => {
@@ -138,12 +137,12 @@ describe("popup Cobrar via Pix", () => {
 
   it("fechar e abrir de novo começa do zero", async () => {
     fake();
-    const { rerender } = render(<PixChargeDialog open onOpenChange={() => {}} onCreateLink={() => {}} />);
+    const { rerender } = render(<PixChargeDialog open onOpenChange={() => {}} />);
     type("2000");
     fireEvent.click(screen.getByRole("button", { name: "Gerar QR Code" }));
     await screen.findByTitle("QR Code do Pix");
-    rerender(<PixChargeDialog open={false} onOpenChange={() => {}} onCreateLink={() => {}} />);
-    rerender(<PixChargeDialog open onOpenChange={() => {}} onCreateLink={() => {}} />);
+    rerender(<PixChargeDialog open={false} onOpenChange={() => {}} />);
+    rerender(<PixChargeDialog open onOpenChange={() => {}} />);
     expect((screen.getByLabelText("Valor da cobrança") as HTMLInputElement).value).toBe("");
   });
 });

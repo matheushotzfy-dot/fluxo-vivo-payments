@@ -17,25 +17,24 @@ const METHOD: Record<ReturnType<typeof methodOf>["key"], { icon: IconName; tone:
 
 export interface LatestSalesProps {
   items: Tx[];
-  products: Record<string, string>;
   hidden: boolean;
   loading: boolean;
   error: boolean;
   onRetry: () => void;
   onOpen: (tx: Tx) => void;
-  onCreateLink: () => void;
+  onCharge: () => void;
   className?: string;
 }
 
 /** Últimas vendas da conta, com quem pagou, a forma, a situação e quanto fica para você. */
-export function LatestSales({ items, products, hidden, loading, error, onRetry, onOpen, onCreateLink, className }: LatestSalesProps) {
+export function LatestSales({ items, hidden, loading, error, onRetry, onOpen, onCharge, className }: LatestSalesProps) {
   const columns = useMemo<Column<Tx>[]>(() => [
     {
       key: "who", header: "Cliente", primary: true,
       cell: (t) => {
         const who = t.customer_name?.trim() || t.customer_email || "Venda sem identificação";
-        const what = (t.product_id && products[t.product_id]) || "Link de pagamento";
-        return <Cell lead={<Avatar shape="soft" name={who} />} main={who} sub={what} />;
+        const sub = t.customer_name?.trim() && t.customer_email ? t.customer_email : undefined;
+        return <Cell lead={<Avatar shape="soft" name={who} />} main={who} sub={sub} />;
       },
     },
     {
@@ -59,7 +58,7 @@ export function LatestSales({ items, products, hidden, loading, error, onRetry, 
         return <Money value={value} hidden={hidden} tone={paid ? "default" : "muted"} />;
       },
     },
-  ], [products, hidden]);
+  ], [hidden]);
 
   return (
     <Card className={className}>
@@ -77,8 +76,8 @@ export function LatestSales({ items, products, hidden, loading, error, onRetry, 
         error={error ? { title: "Não foi possível carregar as vendas", onRetry } : null}
         empty={{
           title: "Nenhuma venda ainda",
-          text: "Crie um link de pagamento e mande para o cliente: a venda aparece aqui assim que ele pagar.",
-          actions: <Button variant="soft" size="sm" onClick={onCreateLink}>Criar um link de pagamento</Button>,
+          text: "Gere uma cobrança Pix e mande para o cliente: ela aparece aqui assim que ele pagar.",
+          actions: <Button variant="soft" size="sm" onClick={onCharge}>Gerar cobrança Pix</Button>,
         }}
       />
     </Card>

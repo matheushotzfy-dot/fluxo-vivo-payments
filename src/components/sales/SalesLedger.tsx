@@ -27,7 +27,7 @@ export interface SalesLedgerProps {
   pageSize: number;
   total: number;
   onPage: (p: number) => void;
-  onCreateLink: () => void;
+  onCharge: () => void;
   /** Venda aberta no detalhe (fica marcada na lista). */
   selectedId?: string | null;
   /** Texto do período no título do cartão ("Hoje"). */
@@ -126,8 +126,8 @@ export function SalesLedger(p: SalesLedgerProps) {
           actions: <Button variant="soft" onClick={() => { p.onStatus("all"); p.onSearch(""); p.onProduct(""); }}>Limpar filtros</Button>,
         } : {
           title: "Nenhuma venda neste período",
-          text: "Quando alguém pagar por um link ou checkout seu, a venda aparece aqui na hora.",
-          actions: <Button variant="primary" icon={<Icon name="arrow-up-right" />} onClick={p.onCreateLink}>Criar link de pagamento</Button>,
+          text: "Quando alguém pagar uma cobrança sua, a venda aparece aqui na hora.",
+          actions: <Button variant="primary" icon={<Icon name="arrow-up-right" />} onClick={p.onCharge}>Gerar cobrança Pix</Button>,
         }}
       />
 

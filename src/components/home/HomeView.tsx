@@ -10,15 +10,16 @@ export interface HomeViewProps {
   period: ReactNode;
   metrics: ReactNode;
   chart: ReactNode;
-  award: ReactNode;
+  /** Cartão ao lado do faturamento (opcional; sem ele o faturamento ocupa a linha toda). */
+  award?: ReactNode;
   sales: ReactNode;
   /** Coluna da direita da última linha: hoje, como te pagaram, pendências. */
   side: ReactNode;
 }
 
 /**
- * Início do seller, só a composição (a maquete aprovada, sem reordenar): saldo + período e números;
- * faturamento + próxima premiação; últimas vendas + a coluna de hoje. Os dados vêm prontos de `Dashboard`.
+ * Início do seller, só a composição: saldo + período e números; faturamento (com um cartão ao lado, se houver);
+ * últimas vendas + a coluna de hoje. Os dados vêm prontos de `Dashboard`.
  */
 export function HomeView(p: HomeViewProps) {
   return (
@@ -31,8 +32,8 @@ export function HomeView(p: HomeViewProps) {
           {p.period}
           {p.metrics}
         </div>
-        <div className="cn-col-8 cn-rise" style={{ "--d": 2 } as CSSProperties}>{p.chart}</div>
-        <div className="cn-col-4 cn-rise hm-award" style={{ "--d": 3 } as CSSProperties}>{p.award}</div>
+        <div className={`${p.award ? "cn-col-8" : "cn-col-12"} cn-rise`} style={{ "--d": 2 } as CSSProperties}>{p.chart}</div>
+        {p.award && <div className="cn-col-4 cn-rise hm-award" style={{ "--d": 3 } as CSSProperties}>{p.award}</div>}
         <div className="cn-col-8">{p.sales}</div>
         <div className="cn-col-4 hm-stack">{p.side}</div>
       </div>

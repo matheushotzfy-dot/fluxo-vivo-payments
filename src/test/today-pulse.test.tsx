@@ -3,13 +3,13 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { TodayPulse, type TodayPulseProps } from "@/components/home/TodayPulse";
 
 const hours = Array.from({ length: 24 }, (_, i) => ({ label: `${i}h`, revenue: 0, orders: 0 }));
-const base: TodayPulseProps = { revenue: 0, orders: 0, hours, nowHour: 9, hidden: false, loading: false, onCreateLink: () => {} };
+const base: TodayPulseProps = { revenue: 0, orders: 0, hours, nowHour: 9, hidden: false, loading: false, onCharge: () => {} };
 
 describe("Vendas de hoje", () => {
-  it("sem vendas, convida a criar o primeiro link", () => {
+  it("sem vendas, convida a gerar a primeira cobrança Pix", () => {
     render(<TodayPulse {...base} />);
     expect(screen.getByText("Nenhuma venda paga até agora")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Criar um link de pagamento" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Gerar cobrança Pix" })).toBeTruthy();
   });
 
   it("quando a consulta falha, avisa e deixa tentar de novo — não finge que não vendeu nada", () => {

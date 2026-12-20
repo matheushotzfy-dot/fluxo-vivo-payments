@@ -27,6 +27,9 @@ import { exportStatusId, matchesExportStatus, uniqueById } from "@/components/tr
 import { filterTransactions, spreadsheetSafe, type SalesExportFilters } from "@/lib/sales-export";
 import "@/components/sales/vendas.css";
 
+/** A cobrança Pix avulsa mora no Início (`Dashboard` abre o popup com `?cobrar=pix`). */
+const CHARGE_PIX = "/dashboard?cobrar=pix";
+
 const SP_TZ = "America/Sao_Paulo";
 const spDateTime = (iso: string) => new Intl.DateTimeFormat("pt-BR", {
   timeZone: SP_TZ, day: "2-digit", month: "2-digit", year: "numeric",
@@ -326,7 +329,7 @@ export default function Vendas() {
           pulseLive={rangeEnd.getTime() >= Date.now()}
           actions={(
             <>
-              <Button variant="white" size="lg" bubble icon={<Icon name="pix" />} onClick={() => navigate("/vendas/link-pagamento")}><span className="vd-lg-only">Novo link de pagamento</span><span className="vd-sm-only">Novo link</span></Button>
+              <Button variant="white" size="lg" bubble icon={<Icon name="pix" />} onClick={() => navigate(CHARGE_PIX)}><span className="vd-lg-only">Cobrar via Pix</span><span className="vd-sm-only">Cobrar</span></Button>
               <Button variant="glass" size="lg" bubble icon={<Download aria-hidden />} disabled={exporting || totalRows === 0} onClick={openExport}>Exportar</Button>
             </>
           )}
@@ -354,7 +357,7 @@ export default function Vendas() {
             pageSize={PAGE_SIZE}
             total={totalRows}
             onPage={setPage}
-            onCreateLink={() => navigate("/vendas/link-pagamento")}
+            onCharge={() => navigate(CHARGE_PIX)}
           />
         </div>
       </main>

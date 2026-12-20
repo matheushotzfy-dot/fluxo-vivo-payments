@@ -12,7 +12,7 @@ export interface TodayPulseProps {
   /** A consulta falhou: avisa e deixa tentar de novo (nunca finge que não vendeu nada). */
   error?: boolean;
   onRetry?: () => void;
-  onCreateLink: () => void;
+  onCharge: () => void;
   className?: string;
 }
 
@@ -40,8 +40,8 @@ export function TodayPulse(p: TodayPulseProps) {
       ) : p.orders === 0 ? (
         <div className="hm-today-empty">
           <p className="cn-h3">Nenhuma venda paga até agora</p>
-          <p className="cn-small cn-muted">Um link de pagamento sai em menos de um minuto.</p>
-          <Button variant="soft" size="sm" iconEnd={<Icon name="arrow-right" size={15} />} onClick={p.onCreateLink}>Criar um link de pagamento</Button>
+          <p className="cn-small cn-muted">Uma cobrança Pix sai em menos de um minuto.</p>
+          <Button variant="soft" size="sm" iconEnd={<Icon name="arrow-right" size={15} />} onClick={p.onCharge}>Gerar cobrança Pix</Button>
         </div>
       ) : (
         <>

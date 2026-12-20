@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { differenceInDays } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -9,7 +9,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { usePrivacyMode } from "@/hooks/usePrivacyMode";
 import { useProfile } from "@/hooks/useProfile";
 import { useKycStatus } from "@/hooks/useKycStatus";
-import { useDashboardStats, useLedgerBalance, useProducts, useTransactions, type DashboardBucket } from "@/hooks/useQueryData";
+import { useDashboardStats, useLedgerBalance, useTransactions, type DashboardBucket } from "@/hooks/useQueryData";
 import { Button, DotLabel, GaugeArc, Icon, IconButton, MetricStrip, Money, Notice, PageHeader, PeriodSwitch, formatBRL } from "@/components/kit";
 import { PeriodPicker } from "@/components/PeriodPicker";
 import { buildPeriod, periodLabel, todayInSaoPaulo, type PeriodPresetId, type PeriodValue } from "@/components/period/periodMeta";
@@ -22,12 +22,10 @@ import { TodayPulse } from "@/components/home/TodayPulse";
 import { LatestSales } from "@/components/home/LatestSales";
 import { PaymentMix } from "@/components/home/PaymentMix";
 import { AccountTasks, type AccountTask } from "@/components/home/AccountTasks";
-import { NextAward } from "@/components/home/NextAward";
 import { useAccountSteps } from "@/components/home/useAccountSteps";
 import { deltaOf, greetingFor, pctText, releaseAgenda, type HeldPart } from "@/components/home/homeMath";
 import { SP_TZ, saoPauloHour, useSpDay } from "@/components/home/time";
 import { buildSeries } from "@/components/home/series";
-import { useAwards } from "@/features/awards/use-awards";
 import { PixChargeDialog } from "@/features/pix-charge/PixChargeDialog";
 
 const QUICK: Array<{ value: PeriodPresetId; label: string }> = [
@@ -36,6 +34,9 @@ const QUICK: Array<{ value: PeriodPresetId; label: string }> = [
 
 /** Acumulado do período: a linha do cartão sobe como o faturamento somado, sem o serrilhado de dia a dia. */
 const cumulative = (values: number[]) => values.reduce<number[]>((acc, v) => { acc.push((acc[acc.length - 1] ?? 0) + v); return acc; }, []);
+
+/** A sub não tem produtos: o detalhe da venda recebe o mapa vazio. */
+const NO_PRODUCTS: Record<string, string> = {};
 
 const STEP_ICON: Record<string, AccountTask["icon"]> = { perfil: "user", kyc: "shield", payout: "wallet", ativacao: "bulb" };
 const STEP_TONE: Record<string, AccountTask["tone"]> = { perfil: "blue", kyc: "amber", payout: "sky", ativacao: "navy" };
@@ -70,6 +71,7 @@ export default function Dashboard() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [detail, setDetail] = useState<Tables<"transactions"> | null>(null);
   const [pixOpen, setPixOpen] = useState(false);
+  const [params, setParams] = useSearchParams();
 
   // Na virada do dia (São Paulo) os atalhos de período andam junto: "30 dias" continua terminando hoje.
   useEffect(() => {
@@ -97,11 +99,8 @@ export default function Dashboard() {
   const balanceQ = useLedgerBalance();
   const txQ = useTransactions(8);
   const heldQ = useHeldParts();
-  const { data: products = [] } = useProducts();
-  const awards = useAwards();
   const steps = useAccountSteps();
 
-  const productNames = useMemo(() => Object.fromEntries((products as Array<{ id: string; name: string | null }>).map((p) => [p.id, p.name || "Produto"])), [products]);
   const series = useMemo(() => buildSeries(statsQ.data?.series ?? [], start, end, bucket), [statsQ.data, start, end, bucket]);
   const todayHours = useMemo(() => buildSeries(todayQ.data?.series ?? [], today.s, today.e, "hour"), [todayQ.data, today]);
 
@@ -128,14 +127,23 @@ export default function Dashboard() {
     if (locked) { toast.warning("Conclua a verificação da conta para liberar esta função."); navigate("/perfil?tab=identidade&scrollTo=kyc"); return; }
     navigate(to);
   }, [locked, navigate]);
-  const createLink = () => guard("/vendas/link-pagamento");
+  /** Cobrança avulsa por Pix (conta ainda não verificada vai para a verificação). */
+  const charge = useCallback(() => {
+    if (locked) { guard("/perfil?tab=identidade&scrollTo=kyc"); return; }
+    setPixOpen(true);
+  }, [locked, guard]);
 
-  // Pendências: as etapas de ativação (conta ainda não aprovada) e o que espera a equipe.
+  // "Cobrar" da barra do celular chega como `?cobrar=pix`: abre a cobrança uma vez e limpa o endereço.
+  useEffect(() => {
+    if (params.get("cobrar") !== "pix" || !kyc.resolved) return;
+    const next = new URLSearchParams(params); next.delete("cobrar");
+    setParams(next, { replace: true });
+    charge();
+  }, [params, setParams, kyc.resolved, charge]);
+
+  // Pendências: as etapas de ativação (conta ainda não aprovada).
   const tasks: AccountTask[] = [];
   (steps ?? []).forEach((s) => tasks.push({ id: s.id, title: s.label, desc: s.desc, to: s.to, done: s.done, icon: STEP_ICON[s.id] ?? "check", tone: STEP_TONE[s.id] ?? "blue" }));
-  const inReview = (products as Array<{ status?: string }>).filter((p) => p.status === "pending_review").length;
-  if (inReview > 0) tasks.push({ id: "review", title: `${inReview} ${inReview === 1 ? "produto em análise" : "produtos em análise"}`, desc: "A equipe está revisando", to: "/vendas/produtos", icon: "box", tone: "amber", action: "Ver" });
-  if (kyc.approved && products.length === 0) tasks.push({ id: "first", title: "Crie seu primeiro produto", desc: "Leva poucos minutos", to: "/vendas/produtos", icon: "box", tone: "blue", action: "Criar" });
 
   const now = new Date();
   const firstName = (profile?.full_name || "").trim().split(/\s+/)[0] || "Seller";
@@ -173,7 +181,7 @@ export default function Dashboard() {
             disputed={Number(stats?.global?.disputed_amount ?? 0)}
             today={Number(stats?.global?.received_today ?? 0)}
             hidden={hidden}
-            onPix={() => { if (locked) guard("/vendas/link-pagamento"); else setPixOpen(true); }}
+            onPix={charge}
             onWithdraw={() => guard("/financeiro/saques")}
           />
         }
@@ -225,16 +233,12 @@ export default function Dashboard() {
             data={series} bucket={bucket} periodText={periodLabel(period)} endsToday={endsToday}
             total={revenue} net={net} delta={revDelta} hidden={hidden}
             loading={statsLoading} error={statsQ.isError && !stats} retrying={statsQ.isFetching} onRetry={() => void statsQ.refetch()}
-            onCreateLink={createLink}
+            onCharge={charge}
           />
         }
-        award={
-          <NextAward awards={awards.awards} next={awards.next} revenue={awards.revenue} loading={awards.loading}
-            error={awards.errors.revenue} onRetry={() => void awards.reload()} hidden={hidden} />
-        }
         sales={
-          <LatestSales items={txQ.data ?? []} products={productNames} hidden={hidden} loading={txQ.isPending}
-            error={txQ.isError && !txQ.data} onRetry={() => void txQ.refetch()} onOpen={setDetail} onCreateLink={createLink} />
+          <LatestSales items={txQ.data ?? []} hidden={hidden} loading={txQ.isPending}
+            error={txQ.isError && !txQ.data} onRetry={() => void txQ.refetch()} onOpen={setDetail} onCharge={charge} />
         }
         side={<>
           <AccountTasks items={tasks} />
@@ -247,7 +251,7 @@ export default function Dashboard() {
             loading={todayQ.isPending}
             error={todayQ.isError && !todayQ.data}
             onRetry={() => { void todayQ.refetch(); }}
-            onCreateLink={createLink}
+            onCharge={charge}
           />
           <PaymentMix
             loading={statsLoading}
@@ -258,8 +262,8 @@ export default function Dashboard() {
         </>}
       />
 
-      <TransactionDetailPanel tx={detail} products={productNames} onClose={() => setDetail(null)} variant="seller" />
-      <PixChargeDialog open={pixOpen} onOpenChange={setPixOpen} onCreateLink={createLink} />
+      <TransactionDetailPanel tx={detail} products={NO_PRODUCTS} onClose={() => setDetail(null)} variant="seller" />
+      <PixChargeDialog open={pixOpen} onOpenChange={setPixOpen} />
     </>
   );
 }

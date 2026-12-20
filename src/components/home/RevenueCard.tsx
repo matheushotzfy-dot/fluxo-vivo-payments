@@ -20,7 +20,7 @@ export interface RevenueCardProps {
   error: boolean;
   retrying?: boolean;
   onRetry: () => void;
-  onCreateLink: () => void;
+  onCharge: () => void;
   className?: string;
 }
 
@@ -72,7 +72,7 @@ export function RevenueCard(p: RevenueCardProps) {
           ) : empty ? (
             <EmptyState className="hm-chart-state" title="Nenhuma venda paga neste período"
               text="Quando entrar a primeira, cada dia ganha a sua barra aqui."
-              actions={<Button variant="soft" size="sm" onClick={p.onCreateLink}>Criar um link de pagamento</Button>} />
+              actions={<Button variant="soft" size="sm" onClick={p.onCharge}>Gerar cobrança Pix</Button>} />
           ) : (
             <CapsuleBars
               className="hm-chart"
