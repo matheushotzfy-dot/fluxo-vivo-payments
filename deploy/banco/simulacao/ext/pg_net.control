@@ -1,0 +1,3 @@
+comment = 'simulacao: pg_net de mentira'
+default_version = '1.0'
+relocatable = false

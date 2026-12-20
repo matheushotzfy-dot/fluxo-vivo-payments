@@ -1,0 +1,134 @@
+/* ==========================================================================
+   COINPAG — painel admin e painel da equipe ("console"). Carregado por último.
+   Doca grafite de seções + coluna de telas, cantos retos, cartões da mesma
+   altura por linha, botão principal chanfrado. Sem "border" em nome de classe.
+   ========================================================================== */
+
+/* ── Cantos retos em todo o admin (o :not(#_) sobe a especificidade acima das regras antigas) ── */
+html.vp-admin body .adm-frame *:not(#_):not([role="switch"]):not([role="switch"] *):not([role="radio"]):not([role="radio"] *):not(input[type="radio"]):not([role="slider"]):not([role="progressbar"]):not([role="progressbar"] *):not(.animate-spin):not(.cd-round):not(svg):not(svg *),
+html.vp-admin body :is([role="dialog"], [role="alertdialog"]):not(#_),
+html.vp-admin body :is([role="dialog"], [role="alertdialog"]) *:not(#_):not([role="switch"]):not([role="switch"] *):not([role="radio"]):not([role="radio"] *):not(input[type="radio"]):not([role="slider"]):not([role="progressbar"]):not([role="progressbar"] *):not(.animate-spin):not(.cd-round):not(svg):not(svg *),
+html.vp-admin body [data-radix-popper-content-wrapper] *:not(#_):not([role="switch"]):not([role="switch"] *):not(.cd-round):not(svg):not(svg *) {
+  border-radius: var(--cd-r, 3px) !important;
+}
+
+/* ── Tokens do console ── */
+html.vp-admin:not(.dark) .adm-frame, html.vp-admin:not(.dark) {
+  --cq-paper: 220 30% 96%; --cq-line: 220 22% 86%;
+}
+html.vp-admin .adm-frame { background: hsl(var(--background)); }
+html.vp-admin .adm-frame main.admin-shell {
+  background:
+    linear-gradient(hsl(var(--primary) / .04) 1px, transparent 1px) 0 0 / 100% 48px,
+    linear-gradient(90deg, hsl(var(--primary) / .04) 1px, transparent 1px) 0 0 / 48px 100%,
+    hsl(var(--background)) !important;
+}
+
+/* ── Menu em duas colunas ── */
+.cq-nav { position: relative; z-index: 40; flex: none; align-items: stretch; height: 100%; color: hsl(220 16% 70%); }
+.cq-dock { display: flex; flex-direction: column; width: 84px; background: hsl(218 44% 5%); background-image: linear-gradient(180deg, hsl(222 76% 24% / .55), transparent 200px); }
+.cq-dock-logo { display: grid; flex: none; place-items: center; height: 72px; }
+.cq-dock-list { display: grid; gap: 2px; align-content: start; flex: 1; overflow-y: auto; scrollbar-width: none; padding-bottom: 12px; }
+html body .cq-dock button.cq-dock-item { position: relative; display: grid; justify-items: center; gap: 5px; width: 100%; height: auto; min-height: 0; padding: 7px 2px 8px; background: transparent !important; border: 0 !important; color: inherit; font-family: 'Chakra Petch', sans-serif; font-size: 10.5px !important; font-weight: 600 !important; letter-spacing: .02em; line-height: 1; box-shadow: none !important; }
+.cq-dock-gem { position: relative; display: grid; place-items: center; width: 42px; height: 42px; background: hsl(219 30% 12%); clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px); transition: background .14s ease, transform .14s ease; }
+html body .cq-dock button.cq-dock-item:hover { color: #fff; }
+.cq-dock-item:hover .cq-dock-gem { background: hsl(220 44% 20%); transform: translateY(-1px); }
+html body .cq-dock button.cq-dock-item[data-shown="true"] { color: #fff; }
+.cq-dock-item[data-shown="true"] .cq-dock-gem { background: hsl(221 60% 26%); color: #fff; }
+.cq-dock-item[data-active="true"] .cq-dock-gem { background: linear-gradient(135deg, hsl(216 92% 66%), hsl(211 84% 50%)); color: #fff; }
+.cq-dock-item[data-active="true"]::before { content: ""; position: absolute; left: 0; top: 12px; width: 3px; height: 32px; background: hsl(199 92% 58%); }
+.cq-dock-item:focus-visible, .cq-screen:focus-visible, .cq-queue:focus-visible { outline: 2px solid hsl(199 92% 58%) !important; outline-offset: -2px !important; }
+.cq-dock-mark { position: absolute; right: 4px; top: 4px; width: 7px; height: 7px; background: hsl(199 92% 58%); transform: rotate(45deg); }
+.cq-screens { display: flex; flex-direction: column; width: 204px; background: hsl(218 38% 8%); box-shadow: inset 1px 0 0 hsl(221 40% 15%), inset -1px 0 0 hsl(221 40% 15%); }
+.cq-screens-head { flex: none; padding: 20px 18px 16px; box-shadow: inset 0 -1px 0 hsl(221 40% 15%); }
+.cq-screens-tag { display: inline-block; padding: 3px 7px; font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: hsl(199 92% 66%); background: hsl(199 92% 50% / .1); }
+.cq-screens-title { margin: 10px 0 0; font-family: 'Chakra Petch', sans-serif; font-size: 19px; font-weight: 700; line-height: 1.1; color: #fff; }
+.cq-screens-list { display: grid; gap: 1px; align-content: start; flex: 1; margin: 0; padding: 10px 8px; list-style: none; overflow-y: auto; scrollbar-width: none; }
+html body .cq-screens button.cq-screen { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; height: 38px; min-height: 0; padding: 0 10px; background: transparent !important; border: 0 !important; color: hsl(220 18% 74%); font-size: 13.5px !important; font-weight: 500 !important; text-align: left; box-shadow: none !important; transition: background .12s ease, color .12s ease; }
+.cq-screen-n { flex: none; font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: hsl(220 14% 46%); }
+html body .cq-screens button.cq-screen:hover { background: hsl(221 44% 14%) !important; color: #fff; }
+html body .cq-screens button.cq-screen[aria-current="page"] { background: hsl(221 60% 20%) !important; color: #fff; font-weight: 600 !important; box-shadow: inset 2px 0 0 hsl(199 92% 58%) !important; }
+.cq-screen[aria-current="page"] .cq-screen-n { color: hsl(199 92% 66%); }
+.cq-screen-count { margin-left: auto; padding: 2px 6px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; color: hsl(218 60% 8%); background: hsl(199 92% 58%); }
+html body .cq-screens button.cq-queue { display: grid; gap: 4px; flex: none; height: auto; margin: 0 10px 12px; padding: 14px; text-align: left; color: #fff; background: linear-gradient(135deg, hsl(215 84% 48%), hsl(211 80% 32%)) !important; border: 0 !important; clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px)); }
+.cq-queue strong { font-family: 'Chakra Petch', sans-serif; font-size: 15px; font-weight: 700; line-height: 1.2; }
+.cq-queue span { font-size: 12px; line-height: 1.35; color: hsl(0 0% 100% / .78); }
+.cq-queue em { margin-top: 6px; font-style: normal; font-family: 'Chakra Petch', sans-serif; font-size: 12.5px; font-weight: 600; color: hsl(199 100% 76%); }
+@media (max-height: 700px) { .cq-queue span { display: none; } }
+
+/* Painel da equipe: o menu antigo de uma coluna ganha o mesmo grafite. */
+html.vp-admin body .adm-rail { background: hsl(218 42% 6%) !important; border-right: 1px solid hsl(221 40% 16%) !important; color: hsl(220 16% 74%);
+  --foreground: 220 40% 96%; --muted-foreground: 220 16% 70%; --card: 218 42% 6%; --border: 221 40% 20%; --muted: 220 30% 13%; --accent: 221 60% 20%; --accent-foreground: 222 95% 84%; --primary: 215 92% 66%; }
+
+/* ── Barra do topo ── */
+html.vp-admin body .adm-top { height: 64px !important; padding: 0 24px !important; gap: 14px; background: hsl(var(--card)) !important; box-shadow: inset 0 -1px 0 hsl(var(--border)); backdrop-filter: none !important; }
+html.vp-admin body .adm-top .adm-search { max-width: 340px; }
+html.vp-admin body .adm-top .adm-search-input { height: 40px !important; min-height: 40px !important; background: hsl(var(--background)) !important; border: 1px solid hsl(var(--border)) !important; box-shadow: none !important; font-size: 13.5px; }
+html.vp-admin body .adm-top .adm-search-input:focus { border-color: hsl(var(--primary)) !important; box-shadow: inset 0 -2px 0 hsl(var(--primary)) !important; }
+html.vp-admin body .adm-top .vp-orb { width: 40px !important; height: 40px !important; }
+html.vp-admin body .adm-top .adm-me-avatar { background: hsl(218 40% 8%); color: hsl(199 92% 66%); clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+html.vp-admin body .adm-tabbar { background: hsl(218 42% 6%) !important; color: hsl(220 16% 66%); box-shadow: inset 0 2px 0 hsl(214 70% 44%); border: 0 !important; }
+html.vp-admin body .adm-tabbar .adm-tabbar-item { color: inherit; }
+html.vp-admin body .adm-tabbar .adm-tabbar-item[data-active="true"] { color: #fff; }
+html.vp-admin body .adm-tabbar .adm-tabbar-item[data-active="true"] .adm-tabbar-icon { background: transparent; color: hsl(223 95% 76%); box-shadow: inset 0 3px 0 hsl(199 92% 60%); }
+
+/* ── Cabeçalho de cada tela ── */
+html.vp-admin body .adm-frame .ax-head { position: relative; align-items: flex-end; padding: 6px 0 18px; box-shadow: inset 0 -1px 0 hsl(var(--border)); }
+html.vp-admin body .adm-frame .ax-head::after { content: ""; position: absolute; left: 0; bottom: -1px; width: 72px; height: 3px; background: linear-gradient(90deg, hsl(var(--primary)), hsl(199 92% 48%)); }
+html.vp-admin body .adm-frame .admin-shell .ax-head h1 { font-size: 28px !important; font-weight: 700 !important; letter-spacing: -.01em !important; }
+
+/* ── Painéis: fio fino e marca de canto ── */
+html.vp-admin body .adm-frame :is(.ax-panel, .ax-toolbar, .ax-table-wrap) { box-shadow: none !important; border: 1px solid hsl(var(--border)) !important; }
+html.vp-admin body .adm-frame .ax-panel {
+  display: flex; flex-direction: column;
+  background-image: linear-gradient(hsl(var(--primary)), hsl(var(--primary))), linear-gradient(hsl(var(--primary)), hsl(var(--primary)));
+  background-repeat: no-repeat; background-size: 18px 2px, 2px 18px; background-position: 0 0, 0 0;
+}
+html.vp-admin body .adm-frame .ax-panel > .ax-panel-body { flex: 1 1 auto; min-height: 0; }
+html.vp-admin body .adm-frame .ax-panel-head { padding: 18px 22px 14px; box-shadow: inset 0 -1px 0 hsl(var(--border) / .7); }
+html.vp-admin body .adm-frame .admin-shell .ax-panel-head h2 { font-size: 16px !important; font-weight: 700 !important; letter-spacing: 0 !important; }
+html.vp-admin body .adm-frame .ax-panel-body { padding: 18px 22px 22px; }
+html.vp-admin body .adm-frame .ax-panel-body:has(> .ax-table-wrap:only-child) { padding: 0; }
+
+/* ── Indicadores: blocos separados, todos da mesma altura ── */
+html.vp-admin body .adm-frame .ax-kpis { overflow: visible; background: transparent !important; border: 0 !important; }
+html.vp-admin body .adm-frame .ax-kpis-grid { margin: 0; gap: 12px; align-items: stretch; counter-reset: cq; }
+html.vp-admin body .adm-frame .ax-kpis-grid > .ax-metric { position: relative; display: flex; flex-direction: column; height: 100%; min-height: 118px; padding: 18px 20px 20px; border: 1px solid hsl(var(--border)) !important; background: hsl(var(--card)); counter-increment: cq; }
+html.vp-admin body .adm-frame .ax-kpis-grid > .ax-metric::after { content: counter(cq, decimal-leading-zero); position: absolute; right: 12px; top: 12px; font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: hsl(var(--muted-foreground) / .7); }
+html.vp-admin body .adm-frame .ax-kpis-grid > .ax-metric:first-child { background: hsl(218 40% 8%); border-color: hsl(218 40% 8%) !important; background-image: linear-gradient(135deg, hsl(215 80% 44% / .55), transparent 62%); }
+html.vp-admin body .adm-frame .ax-kpis-grid > .ax-metric:first-child :is(.ax-metric-label, .ax-metric-sub) { color: hsl(220 22% 80%); }
+html.vp-admin body .adm-frame .ax-kpis-grid > .ax-metric:first-child .ax-metric-value { color: #fff !important; }
+html.vp-admin body .adm-frame .ax-kpis-grid > .ax-metric:first-child::after { color: hsl(199 92% 66%); }
+html.vp-admin body .adm-frame .ax-metric-label { padding-right: 22px; font-weight: 600; }
+html.vp-admin body .adm-frame .ax-metric-value { margin-top: 12px; font-family: 'Chakra Petch', sans-serif; font-size: 26px; font-weight: 700; }
+html.vp-admin body .adm-frame .ax-metric-sub { margin-top: auto; padding-top: 8px; }
+html.vp-admin body .adm-frame button.ax-metric-btn:hover { border-color: hsl(var(--primary)) !important; }
+
+/* ── Cartões lado a lado sempre com a mesma altura ── */
+html.vp-admin body .adm-frame .admin-shell :is(.grid, [class*="grid-cols-"]) > :is(.ax-panel, .ax-metric, .ax-kpis, .ax-toolbar, .ax-table-wrap, section, article, .vp-sheet, div[class*="rounded"][class*="border"]):not(#_) { align-self: stretch !important; height: auto; }
+html.vp-admin body .adm-frame .admin-shell .flex:not(.flex-col) > :is(.ax-panel, .ax-metric, section.ax-panel, article):not(#_) { align-self: stretch !important; }
+html.vp-admin body .adm-frame .admin-shell :is(.grid, [class*="grid-cols-"]) > :is(.space-y-3, .space-y-4, .space-y-5, .space-y-6):not(#_) { display: flex; flex-direction: column; align-self: stretch !important; }
+html.vp-admin body .adm-frame .admin-shell :is(.grid, [class*="grid-cols-"]) > :is(.space-y-3, .space-y-4, .space-y-5, .space-y-6) > :is(.ax-panel, section, article):last-child:not(#_) { flex: 1 1 auto; }
+
+/* ── Botões, campos, abas, tabelas ── */
+html.vp-admin body :is(.adm-frame .admin-shell, [role="dialog"], [role="alertdialog"]) button:is(.bg-primary, .vp-cta):not(#_) {
+  background: linear-gradient(120deg, hsl(216 92% 62%), hsl(211 84% 52%)) !important; color: #fff !important; border: 0 !important;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  font-family: 'Chakra Petch', sans-serif; font-weight: 600 !important; letter-spacing: .01em;
+}
+html.vp-admin body :is(.adm-frame .admin-shell, [role="dialog"], [role="alertdialog"]) button:not(.bg-primary):not(.vp-cta):not([role="tab"]):not([role="switch"]):not(.ax-metric):not(.cq-dock-item) { font-family: 'Chakra Petch', 'Figtree', sans-serif; }
+html.vp-admin body .adm-frame .admin-shell :is([role="tablist"], .ax-seg):not(#_) { padding: 0 !important; gap: 2px; background: transparent !important; border: 0 !important; box-shadow: inset 0 -1px 0 hsl(var(--border)) !important; }
+html.vp-admin body :is(.adm-frame .admin-shell, [role="dialog"]) :is([role="tab"], .ax-seg > button):not(#_) { min-height: 38px; padding: 0 14px; background: transparent !important; color: hsl(var(--muted-foreground)) !important; font-family: 'Chakra Petch', sans-serif; font-weight: 600 !important; box-shadow: inset 0 -2px 0 transparent !important; border: 0 !important; }
+html.vp-admin body :is(.adm-frame .admin-shell, [role="dialog"]) :is([role="tab"][data-state="active"], .ax-seg > button[aria-pressed="true"]):not(#_) { background: hsl(var(--accent)) !important; color: hsl(var(--accent-foreground)) !important; box-shadow: inset 0 -2px 0 hsl(var(--primary)) !important; }
+html.vp-admin body .adm-frame .admin-shell :is(input, textarea, select, [role="combobox"]):focus-visible:not(#_) { border-color: hsl(var(--primary)) !important; box-shadow: inset 0 -2px 0 hsl(var(--primary)) !important; outline: none !important; }
+html.vp-admin body .adm-frame .admin-shell thead th:not(#_) { font-family: 'IBM Plex Mono', monospace; font-size: 11.5px !important; font-weight: 500 !important; color: hsl(var(--muted-foreground)) !important; border-bottom: 1px solid hsl(var(--border)) !important; }
+html.vp-admin body .adm-frame .admin-shell tbody tr:hover:not(#_) { background-color: hsl(var(--accent) / .55) !important; }
+html.vp-admin body .adm-frame :is(.ax-tag, .ax-status) { font-family: 'Chakra Petch', sans-serif; font-weight: 600; box-shadow: inset 2px 0 0 currentColor; padding: 0 10px 0 9px; }
+html.vp-admin body .adm-frame .ax-status::before { display: none; }
+html.vp-admin body .adm-frame .ax-count { background: hsl(var(--foreground) / .08); font-family: 'IBM Plex Mono', monospace; }
+
+/* ── Diálogos do admin ── */
+html.vp-admin body [role="dialog"][class*="left-[50%]"]:not(#_), html.vp-admin body [role="alertdialog"][class*="left-[50%]"]:not(#_) { border: 1px solid hsl(var(--border)) !important; border-top: 3px solid hsl(var(--primary)) !important; }
+html.vp-admin body [role="menu"]:not(#_), html.vp-admin body [role="listbox"]:not(#_) { border-top: 2px solid hsl(var(--primary)) !important; }
+html.vp-admin body .adm-frame .ax-panel-head { min-height: 60px; }
+html.vp-admin body .adm-frame main.admin-shell > .admin-fluid { padding-top: 22px; }

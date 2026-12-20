@@ -1,0 +1,17 @@
+/* Confirmação de senha (ReauthenticationDialog), prefixo ra- */
+[data-cn] .ra-lock {
+  display: flex; align-items: center; gap: 14px;
+  padding: 14px 16px; border-radius: var(--cn-r-md);
+  background: rgb(var(--cn-surface-2));
+}
+[data-cn] .ra-lock p { color: rgb(var(--cn-ink-2)); line-height: 1.45; }
+[data-cn] .ra-eye {
+  display: grid; place-items: center; width: 40px; height: 40px; margin-right: -8px;
+  border-radius: 999px; color: rgb(var(--cn-ink-3)); cursor: pointer;
+  transition: background .15s, color .15s;
+}
+[data-cn] .ra-eye:hover { background: rgb(var(--cn-surface-3)); color: rgb(var(--cn-blue-ink)); }
+[data-cn] .ra-eye:focus-visible { outline: none; box-shadow: 0 0 0 3px rgb(var(--cn-sky) / .45); }
+[data-cn] .ra-eye svg { width: 18px; height: 18px; }
+/* Sem ícone antes do campo: o texto começa no mesmo recuo dos outros campos do kit. */
+[data-cn].ra-dialog .cn-group > .cn-input:first-child, [data-cn] .ra-dialog .cn-group > .cn-input:first-child { padding-left: 18px; }

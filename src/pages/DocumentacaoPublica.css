@@ -1,0 +1,5 @@
+/* Ajustes da documentação pública (o resto vem de components/integrations/docs/docs.css). */
+/* Bricolage 800 em tamanho de cena: o -.045em do kit cola as letras; aqui fica no ritmo dos outros títulos do site. */
+[data-cn] .dc-pub-copy h1.cn-display { letter-spacing: -.032em; }
+/* a regra da seta (`.dc-pub-home svg`, 16 px) também encolhia o símbolo da marca */
+[data-cn] .dc-pub-home span svg { width: 30px; height: 30px; }

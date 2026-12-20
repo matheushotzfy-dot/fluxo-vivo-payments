@@ -1,0 +1,42 @@
+import { useEffect, useRef } from "react";
+import { useAuth } from "@/hooks/useAuth";
+import { useProfile } from "@/hooks/useProfile";
+import { BASE_STEPS, CNPJ_STEP } from "@/components/kyc/kycSteps";
+import { canEditDocs, kycInfo } from "./accountMeta";
+import { DocsSection } from "./DocsSection";
+import { KycHero } from "./KycHero";
+import { useKycDocs } from "./useAccountData";
+
+/** Aba Identidade: situação da verificação e os documentos (o que falta para sacar fica no topo da página). */
+export function IdentityTab({ scrollToDocs, onScrolled }: { scrollToDocs: boolean; onScrolled: () => void }) {
+  const { user } = useAuth();
+  const { profile } = useProfile();
+  const docsRef = useRef<HTMLElement>(null);
+
+  const info = kycInfo(profile?.account_status);
+  const showDocs = !!profile && info.key !== "approved" && info.key !== "blocked";
+  const docs = useKycDocs(user?.id, showDocs);
+  const isCnpj = profile?.document_type === "cnpj";
+  const steps = isCnpj ? [...BASE_STEPS, CNPJ_STEP] : BASE_STEPS;
+  const sent = steps.filter((s) => docs.data?.docs[s.type]).length;
+
+  // Chegou por "enviar documentos": leva até a seção quando ela já está na tela.
+  useEffect(() => {
+    if (!scrollToDocs || !showDocs || docs.isLoading) return;
+    const t = window.setTimeout(() => {
+      const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      docsRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+      onScrolled();
+    }, 250);
+    return () => window.clearTimeout(t);
+  }, [scrollToDocs, showDocs, docs.isLoading, onScrolled]);
+
+  if (!profile) return null;
+
+  return (
+    <div className="cn-stack">
+      <KycHero info={info} reason={profile.kyc_rejection_reason} sent={sent} required={steps.length} checking={docs.isLoading} />
+      {showDocs && <DocsSection ref={docsRef} kyc={info.key} isCnpj={!!isCnpj} docs={docs} editable={canEditDocs(info.key)} />}
+    </div>
+  );
+}

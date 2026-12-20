@@ -1,0 +1,15 @@
+/* Notas com data, na ficha do seller. Prefixo `sn-`. Tudo aninhado em [data-cn]. */
+[data-cn] .sn { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+[data-cn] .sn-empty { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 20px; background: rgb(var(--cn-surface-2)); }
+[data-cn] .sn-empty-ic { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 14px; color: rgb(var(--cn-warn)); background: rgb(var(--cn-warn-soft)); }
+[data-cn] .sn-empty-ic svg { width: 18px; height: 18px; }
+[data-cn] .sn-empty-title { font-size: 14px; font-weight: 700; color: rgb(var(--cn-ink)); }
+[data-cn] .sn-list { display: flex; flex-direction: column; gap: 6px; }
+[data-cn] .sn-list li { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-radius: 18px; background: rgb(var(--cn-surface-2)); }
+[data-cn] .sn-note { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+[data-cn] .sn-meta { font-size: 12px; color: rgb(var(--cn-ink-3)); }
+[data-cn] .sn-text { font-size: 13.5px; line-height: 1.55; color: rgb(var(--cn-ink)); white-space: pre-wrap; overflow-wrap: anywhere; }
+[data-cn] .sn-form { display: flex; flex-direction: column; gap: 10px; }
+[data-cn] .sn-field { position: relative; }
+[data-cn] .sn-count { position: absolute; right: 2px; top: 0; font-size: 12px; color: rgb(var(--cn-ink-4)); }
+[data-cn] .sn-save { align-self: flex-end; }

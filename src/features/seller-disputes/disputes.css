@@ -1,0 +1,38 @@
+/* Disputas do seller (prefixo dp-). Dentro de [data-cn], só tokens --cn-*. */
+
+[data-cn] .dp-board { overflow: hidden; }
+[data-cn] .dp-skel { padding: 4px var(--cn-pad) var(--cn-pad); }
+[data-cn] .dp-list { list-style: none; margin: 0; padding: 4px 10px 10px; }
+[data-cn] .dp-row { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(190px, auto); gap: 16px; align-items: start; padding: 16px 12px; border-radius: 20px; border-top: 1px solid rgb(var(--cn-line)); }
+[data-cn] .dp-row:first-child { border-top-color: transparent; }
+[data-cn] .dp-row[data-open] { background: linear-gradient(90deg, rgb(var(--cn-warn-fill) / .09), transparent 42%); border-top-color: transparent; }
+[data-cn] .dp-row[data-open] + .dp-row { border-top-color: transparent; }
+[data-cn] .dp-main { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+[data-cn] .dp-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+[data-cn] .dp-title h3 { font-family: var(--cn-font-display); font-weight: 800; font-size: 16px; letter-spacing: -.02em; color: rgb(var(--cn-ink)); }
+[data-cn] .dp-meta { font-size: 13px; color: rgb(var(--cn-ink-3)); line-height: 1.5; }
+[data-cn] .dp-quote { position: relative; padding: 10px 14px; border-radius: 16px; background: rgb(var(--cn-surface-2)); font-size: 13.5px; line-height: 1.5; color: rgb(var(--cn-ink)); overflow-wrap: anywhere; }
+/* sem fio lateral (desenho recusado): a defesa enviada se distingue pelo fundo azul suave */
+[data-cn] .dp-quote[data-mine] { background: rgb(var(--cn-blue-soft) / .7); }
+[data-cn] .dp-quote > span { display: block; margin-bottom: 2px; font-size: 11.5px; font-weight: 700; letter-spacing: .02em; color: rgb(var(--cn-ink-3)); }
+[data-cn] .dp-main .dp-quote[data-mine] { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+[data-cn] .dp-side { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; min-width: 0; }
+[data-cn] .dp-deadline { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; width: 190px; max-width: 100%; }
+[data-cn] .dp-deadline > span { font-size: 12px; font-weight: 650; color: rgb(var(--cn-ink-2)); text-align: right; }
+[data-cn] .dp-deadline > i { display: block; width: 100%; height: 6px; border-radius: 99px; background: rgb(var(--cn-surface-2)); overflow: hidden; }
+[data-cn] .dp-deadline > i > b { display: block; height: 100%; border-radius: 99px; background: linear-gradient(100deg, #63CCFF, #2F86FF); }
+[data-cn] .dp-deadline[data-tone="warn"] > span { color: rgb(var(--cn-warn)); }
+[data-cn] .dp-deadline[data-tone="warn"] > i > b { background: linear-gradient(100deg, #FFD27A, #FFB020); }
+[data-cn] .dp-hint { display: flex; justify-content: space-between; gap: 12px; }
+[data-cn] .dp-hint > :last-child { flex: none; }
+[data-cn] .dp-textarea { min-height: 170px; resize: vertical; }
+[data-cn] .dp-note { font-size: 12.5px; color: rgb(var(--cn-ink-3)); }
+
+@media (max-width: 760px) {
+  [data-cn] .dp-list { padding: 0 6px 6px; }
+  [data-cn] .dp-row { grid-template-columns: auto minmax(0, 1fr); gap: 12px; padding: 14px 8px; }
+  [data-cn] .dp-row[data-open] { background: linear-gradient(180deg, rgb(var(--cn-warn-fill) / .09), transparent 60%); }
+  [data-cn] .dp-side { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  [data-cn] .dp-deadline { order: 3; width: 100%; align-items: stretch; }
+  [data-cn] .dp-deadline > span { text-align: left; }
+}

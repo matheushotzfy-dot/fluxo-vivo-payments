@@ -1,0 +1,82 @@
+# Ajustes da CoinPag por cima do docker-compose.yml oficial do Supabase (self-hosted).
+# O instalador copia este arquivo para a pasta do Supabase e o liga em COMPOSE_FILE no .env.
+# Nada aqui troca imagem ou versão: só portas, limites, e-mails, segredos das funções e o Caddy.
+
+services:
+
+  # O gateway (API + Studio) só responde dentro do servidor. Quem atende a internet é o Caddy, e só
+  # nos caminhos da API. O Studio fica acessível por túnel SSH (ver deploy/LEIA-ME.md).
+  api-gw:
+    ports: !override
+      - "127.0.0.1:8000:8000"
+
+  # O oficial publica o pooler do Postgres (5432 e 6543) para a internet inteira. Aqui só no próprio servidor.
+  supavisor:
+    ports: !override
+      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:6543:6543"
+
+  # Acesso direto ao Postgres, só de dentro do servidor: restauração, conferência e backup.
+  db:
+    ports:
+      - "127.0.0.1:54322:5432"
+
+  storage:
+    environment:
+      # O bucket das aulas aceita vídeo de até 500 MB; o padrão do self-hosted é 50 MB.
+      FILE_SIZE_LIMIT: ${STORAGE_FILE_SIZE_LIMIT:-524288000}
+
+  auth:
+    environment:
+      # Código de recuperação de senha: 6 números, vale 1 hora (o padrão do self-hosted é 24 horas).
+      GOTRUE_MAILER_OTP_EXP: 3600
+      GOTRUE_MAILER_OTP_LENGTH: 6
+      GOTRUE_PASSWORD_MIN_LENGTH: 8
+      # Um e-mail por endereço por minuto (a tela libera o reenvio a cada 60 s).
+      GOTRUE_SMTP_MAX_FREQUENCY: 60s
+      GOTRUE_RATE_LIMIT_EMAIL_SENT: ${AUTH_EMAILS_POR_HORA:-60}
+      # IP de quem chama, escrito pelo Caddy (o cliente não consegue forjar).
+      GOTRUE_RATE_LIMIT_HEADER: X-Real-IP
+      # Textos dos e-mails em português (arquivos de deploy/servidor/emails, servidos pelo Caddy só na rede interna).
+      GOTRUE_MAILER_SUBJECTS_CONFIRMATION: "Confirme seu e-mail na CoinPag"
+      GOTRUE_MAILER_SUBJECTS_RECOVERY: "Seu código para trocar a senha"
+      GOTRUE_MAILER_SUBJECTS_INVITE: "Seu acesso à equipe CoinPag"
+      GOTRUE_MAILER_SUBJECTS_MAGIC_LINK: "Seu link de acesso à CoinPag"
+      GOTRUE_MAILER_SUBJECTS_EMAIL_CHANGE: "Confirme o novo e-mail da sua conta"
+      GOTRUE_MAILER_TEMPLATES_CONFIRMATION: http://caddy:8090/confirmacao.html
+      GOTRUE_MAILER_TEMPLATES_RECOVERY: http://caddy:8090/recuperacao.html
+      GOTRUE_MAILER_TEMPLATES_INVITE: http://caddy:8090/convite.html
+      GOTRUE_MAILER_TEMPLATES_MAGIC_LINK: http://caddy:8090/link-de-acesso.html
+      GOTRUE_MAILER_TEMPLATES_EMAIL_CHANGE: http://caddy:8090/troca-de-email.html
+
+  functions:
+    # Segredos das funções (CRON_SECRET, API_KEY_PEPPER, adquirente, IA): ficam em .env.functions, fora do git.
+    env_file:
+      - .env.functions
+    environment:
+      # Só o domínio do site fala com as funções (sem localhost nem endereços do Lovable).
+      ALLOW_DEV_ORIGINS: "false"
+      SITE_ORIGINS: ${SITE_ORIGINS}
+
+  caddy:
+    container_name: coinpag-caddy
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN}
+      API_DOMAIN: ${API_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+    volumes:
+      - ./volumes/proxy/coinpag/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./volumes/proxy/coinpag/emails:/srv/emails:ro
+      - ${SITE_DIR:-../site}:/srv/site:ro
+      - coinpag_caddy_data:/data
+      - coinpag_caddy_config:/config
+
+volumes:
+  coinpag_caddy_data:
+  coinpag_caddy_config:

@@ -1,0 +1,88 @@
+# Porta de entrada do servidor: certificado (Let's Encrypt), site e API.
+# O instalador copia este arquivo para volumes/proxy/coinpag/ na pasta do Supabase.
+# Domínios e e-mail vêm do .env (SITE_DOMAIN, API_DOMAIN, ACME_EMAIL).
+
+{
+	email {$ACME_EMAIL}
+
+	# Com a Cloudflare na frente (nuvem laranja ligada), o IP que chega aqui é o dela. Para o IP real do
+	# visitante continuar valendo nos limites de tentativa, descomente as duas linhas e mantenha a lista de
+	# faixas em dia (https://www.cloudflare.com/ips/). Com DNS direto (nuvem cinza), deixe como está.
+	# servers {
+	# 	trusted_proxies static 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
+	# 	client_ip_headers CF-Connecting-IP
+	# }
+}
+
+(cabecalhos) {
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}
+
+# O site (arquivos do build, em /srv/site).
+{$SITE_DOMAIN} {
+	import cabecalhos
+	header {
+		# SAMEORIGIN: o construtor de checkout mostra a prévia num iframe do próprio site.
+		X-Frame-Options "SAMEORIGIN"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		Cross-Origin-Opener-Policy "same-origin"
+		X-XSS-Protection "0"
+	}
+	encode zstd gzip
+	root * /srv/site
+
+	# Arquivos com o hash no nome nunca mudam: cache longo. Arquivo que não existe responde 404 (e não a
+	# página inicial), para um pedaço antigo do site nunca virar HTML no lugar de JavaScript.
+	handle /assets/* {
+		@existe file
+		header @existe Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	# O resto (páginas do app) cai no index.html e sempre confere se há versão nova.
+	handle {
+		header Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+#WWW# www.{$SITE_DOMAIN} {
+#WWW# 	import cabecalhos
+#WWW# 	redir https://{$SITE_DOMAIN}{uri} permanent
+#WWW# }
+
+# A API (Supabase). Só os caminhos que o site e os webhooks usam; o resto (Studio, /pg) não sai para a internet.
+{$API_DOMAIN} {
+	import cabecalhos
+
+	request_body {
+		max_size 600MB
+	}
+
+	@api path /auth/v1/* /rest/v1/* /realtime/v1/* /storage/v1/* /functions/v1/*
+	handle @api {
+		reverse_proxy api-gw:8000 {
+			# IP de quem chamou, escrito aqui. O que o cliente mandar nesses cabeçalhos é descartado
+			# (o X-Forwarded-For o Caddy já refaz sozinho): as funções e o login usam esse IP nos limites
+			# de tentativa e nos bloqueios.
+			header_up X-Real-IP {http.vars.client_ip}
+			header_up CF-Connecting-IP {http.vars.client_ip}
+		}
+	}
+
+	handle {
+		respond "Not found" 404
+	}
+}
+
+# Modelos de e-mail lidos pelo serviço de login. Porta só da rede interna do Docker (não é publicada).
+http://:8090 {
+	root * /srv/emails
+	file_server
+}

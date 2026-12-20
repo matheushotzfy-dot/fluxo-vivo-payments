@@ -1,0 +1,1060 @@
+{
+ "ana": {
+  "id": "5323d820-d3bc-4285-aebd-58331353f4c3",
+  "name": "Ana Ribeiro",
+  "email": "ana.ribeiro@exemplo.com",
+  "phone": "(11) 98100-1000",
+  "doc": "***.100.100-**",
+  "city": "Curitiba",
+  "uf": "PR",
+  "ip": "189.40.0.10",
+  "status": "approved",
+  "days": 214
+ },
+ "novo": {
+  "id": "70a50fb1-3d86-4450-a5dd-36a339c69d5a",
+  "name": "Bruno Tavares",
+  "email": "bruno.tavares@exemplo.com",
+  "phone": "(61) 98610-1330",
+  "doc": "***.790.970-**",
+  "city": "Florianópolis",
+  "uf": "SC",
+  "ip": "189.230.90.100",
+  "status": "pending",
+  "days": 1
+ },
+ "admin": {
+  "id": "0c55c92f-c408-417f-ae42-db7ce9e05de3",
+  "name": "Henrique Prado",
+  "email": "henrique.prado@exemplo.com",
+  "phone": "(51) 98180-1440",
+  "doc": "***.720.660-**",
+  "city": "Porto Alegre",
+  "uf": "RS",
+  "ip": "189.160.205.50",
+  "role": "admin"
+ },
+ "gerente": {
+  "id": "d31d796a-772b-46bf-a2e1-94bc1cba2ca1",
+  "name": "Carla Menezes",
+  "email": "carla.menezes@exemplo.com",
+  "phone": "(58) 98317-2351",
+  "doc": "***.893.719-**",
+  "city": "Goiânia",
+  "uf": "GO",
+  "ip": "189.173.242.141",
+  "role": "manager"
+ },
+ "aluno": {
+  "id": "4f4e73a3-53ba-4993-a725-4bc96a876455",
+  "name": "Lucas Almeida",
+  "email": "lucas.almeida@exemplo.com",
+  "phone": "(41) 99550-1550",
+  "doc": "***.650.350-**",
+  "city": "Belo Horizonte",
+  "uf": "MG",
+  "ip": "189.90.65.240"
+ },
+ "sellers": [
+  {
+   "id": "5323d820-d3bc-4285-aebd-58331353f4c3",
+   "name": "Ana Ribeiro",
+   "email": "ana.ribeiro@exemplo.com",
+   "phone": "(11) 98100-1000",
+   "doc": "***.100.100-**",
+   "city": "Curitiba",
+   "uf": "PR",
+   "ip": "189.40.0.10",
+   "status": "approved",
+   "days": 214
+  },
+  {
+   "id": "dc288a87-ae56-4f67-a53a-7b081700bfcd",
+   "name": "Rafael Monteiro",
+   "email": "rafael.monteiro@exemplo.com",
+   "phone": "(18) 98237-1911",
+   "doc": "***.273.159-**",
+   "city": "Curitiba",
+   "uf": "PR",
+   "ip": "189.53.37.101",
+   "status": "approved",
+   "days": 65
+  },
+  {
+   "id": "147cd2a2-cdba-48b6-af64-ad72ad609d9b",
+   "name": "Juliana Castro",
+   "email": "juliana.castro@exemplo.com",
+   "phone": "(25) 98374-2822",
+   "doc": "***.446.218-**",
+   "city": "Belo Horizonte",
+   "uf": "MG",
+   "ip": "189.66.74.192",
+   "status": "approved",
+   "days": 118
+  },
+  {
+   "id": "9c62c78e-c5a5-43d8-a821-e44c26b51e00",
+   "name": "Thiago Barros",
+   "email": "thiago.barros@exemplo.com",
+   "phone": "(32) 98511-3733",
+   "doc": "***.619.277-**",
+   "city": "Recife",
+   "uf": "PE",
+   "ip": "189.79.111.43",
+   "status": "approved",
+   "days": 171
+  },
+  {
+   "id": "1c379364-eeed-45f9-a737-89bcb1230129",
+   "name": "Camila Duarte",
+   "email": "camila.duarte@exemplo.com",
+   "phone": "(39) 98648-4644",
+   "doc": "***.792.336-**",
+   "city": "Porto Alegre",
+   "uf": "RS",
+   "ip": "189.92.148.134",
+   "status": "approved",
+   "days": 224
+  },
+  {
+   "id": "41be0b66-3064-4fde-ac19-c7e7bc96466f",
+   "name": "Pedro Henrique Lopes",
+   "email": "pedro.lopes@exemplo.com",
+   "phone": "(46) 98785-5555",
+   "doc": "***.965.395-**",
+   "city": "Goiânia",
+   "uf": "GO",
+   "ip": "189.105.185.225",
+   "status": "pending",
+   "days": 277
+  },
+  {
+   "id": "3db0bae0-9f46-4f56-a42d-958d43c2580b",
+   "name": "Beatriz Fonseca",
+   "email": "beatriz.fonseca@exemplo.com",
+   "phone": "(53) 98922-6466",
+   "doc": "***.238.454-**",
+   "city": "Florianópolis",
+   "uf": "SC",
+   "ip": "189.118.222.76",
+   "status": "approved",
+   "days": 330
+  },
+  {
+   "id": "b4e5e32d-d835-49ef-ac5a-7d38ab0325fe",
+   "name": "Gustavo Pires",
+   "email": "gustavo.pires@exemplo.com",
+   "phone": "(60) 99059-7377",
+   "doc": "***.411.513-**",
+   "city": "Salvador",
+   "uf": "BA",
+   "ip": "189.131.4.167",
+   "status": "approved",
+   "days": 383
+  },
+  {
+   "id": "88eefb7c-e67d-4ab0-a6a8-0bb7bece3b17",
+   "name": "Larissa Moura",
+   "email": "larissa.moura@exemplo.com",
+   "phone": "(67) 99196-8288",
+   "doc": "***.584.572-**",
+   "city": "Fortaleza",
+   "uf": "CE",
+   "ip": "189.144.41.18",
+   "status": "blocked",
+   "days": 36
+  },
+  {
+   "id": "cb9a3089-2e1a-4638-ad64-93758be21adc",
+   "name": "Felipe Antunes",
+   "email": "felipe.antunes@exemplo.com",
+   "phone": "(74) 99333-9199",
+   "doc": "***.757.631-**",
+   "city": "Campinas",
+   "uf": "SP",
+   "ip": "189.157.78.109",
+   "status": "approved",
+   "days": 89
+  },
+  {
+   "id": "cba1406c-17a2-416f-a02b-c86f55bbc4c6",
+   "name": "Mariana Queiroz",
+   "email": "mariana.queiroz@exemplo.com",
+   "phone": "(81) 99470-1110",
+   "doc": "***.930.690-**",
+   "city": "Maringá",
+   "uf": "PR",
+   "ip": "189.170.115.200",
+   "status": "approved",
+   "days": 142
+  },
+  {
+   "id": "9a9cfd0f-df6e-4d90-a108-47c569af0704",
+   "name": "Rodrigo Sales",
+   "email": "rodrigo.sales@exemplo.com",
+   "phone": "(88) 99607-2021",
+   "doc": "***.203.749-**",
+   "city": "Vitória",
+   "uf": "ES",
+   "ip": "189.183.152.51",
+   "status": "rejected",
+   "days": 195
+  },
+  {
+   "id": "664d916b-b873-47be-a61f-90ab2dd7c4cd",
+   "name": "Isabela Teixeira",
+   "email": "isabela.teixeira@exemplo.com",
+   "phone": "(15) 99744-2932",
+   "doc": "***.376.808-**",
+   "city": "São Paulo",
+   "uf": "SP",
+   "ip": "189.196.189.142",
+   "status": "approved",
+   "days": 248
+  },
+  {
+   "id": "98aade61-6fa6-4f58-ae4d-367cf991d625",
+   "name": "Vinícius Rocha",
+   "email": "vinicius.rocha@exemplo.com",
+   "phone": "(22) 99881-3843",
+   "doc": "***.549.867-**",
+   "city": "Curitiba",
+   "uf": "PR",
+   "ip": "189.209.226.233",
+   "status": "approved",
+   "days": 301
+  },
+  {
+   "id": "ae7f439b-9731-4fef-abf2-e2dd842de8db",
+   "name": "Fernanda Lima",
+   "email": "fernanda.lima@exemplo.com",
+   "phone": "(29) 98218-4754",
+   "doc": "***.722.926-**",
+   "city": "Belo Horizonte",
+   "uf": "MG",
+   "ip": "189.222.8.84",
+   "status": "approved",
+   "days": 354
+  },
+  {
+   "id": "585c05e2-45d9-4581-af0b-42a90794d90a",
+   "name": "Leonardo Cardoso",
+   "email": "leonardo.cardoso@exemplo.com",
+   "phone": "(36) 98355-5665",
+   "doc": "***.895.985-**",
+   "city": "Recife",
+   "uf": "PE",
+   "ip": "189.235.45.175",
+   "status": "approved",
+   "days": 407
+  },
+  {
+   "id": "e6780cd2-0d32-42b0-a653-7f1a215e03f8",
+   "name": "Patrícia Viana",
+   "email": "patricia.viana@exemplo.com",
+   "phone": "(43) 98492-6576",
+   "doc": "***.168.144-**",
+   "city": "Porto Alegre",
+   "uf": "RS",
+   "ip": "189.48.82.26",
+   "status": "approved",
+   "days": 60
+  },
+  {
+   "id": "7d35102b-7194-47e9-a3bf-2133c96a4f97",
+   "name": "Eduardo Brandão",
+   "email": "eduardo.brandao@exemplo.com",
+   "phone": "(50) 98629-7487",
+   "doc": "***.341.203-**",
+   "city": "Goiânia",
+   "uf": "GO",
+   "ip": "189.61.119.117",
+   "status": "pending",
+   "days": 113
+  },
+  {
+   "id": "f6ce291a-2aa4-4e10-a1a4-7499cd8f3eb4",
+   "name": "Natália Guimarães",
+   "email": "natalia.guimaraes@exemplo.com",
+   "phone": "(57) 98766-8398",
+   "doc": "***.514.262-**",
+   "city": "Florianópolis",
+   "uf": "SC",
+   "ip": "189.74.156.208",
+   "status": "approved",
+   "days": 166
+  },
+  {
+   "id": "71008092-e74f-4495-a328-b5e28d2e93a9",
+   "name": "André Bastos",
+   "email": "andre.bastos@exemplo.com",
+   "phone": "(64) 98903-9309",
+   "doc": "***.687.321-**",
+   "city": "Salvador",
+   "uf": "BA",
+   "ip": "189.87.193.59",
+   "status": "approved",
+   "days": 219
+  },
+  {
+   "id": "af9ab339-4eb4-4ca6-a407-280aa6872172",
+   "name": "Renata Figueiredo",
+   "email": "renata.figueiredo@exemplo.com",
+   "phone": "(71) 99040-1220",
+   "doc": "***.860.380-**",
+   "city": "Fortaleza",
+   "uf": "CE",
+   "ip": "189.100.230.150",
+   "status": "blocked",
+   "days": 272
+  },
+  {
+   "id": "485b6ad2-c212-4354-a496-5e03070c0ea5",
+   "name": "Marcelo Cunha",
+   "email": "marcelo.cunha@exemplo.com",
+   "phone": "(78) 99177-2131",
+   "doc": "***.133.439-**",
+   "city": "Campinas",
+   "uf": "SP",
+   "ip": "189.113.12.241",
+   "status": "approved",
+   "days": 325
+  },
+  {
+   "id": "d1bddafc-9c35-4b16-a059-855aa9df70e3",
+   "name": "Tatiane Rezende",
+   "email": "tatiane.rezende@exemplo.com",
+   "phone": "(85) 99314-3042",
+   "doc": "***.306.498-**",
+   "city": "Maringá",
+   "uf": "PR",
+   "ip": "189.126.49.92",
+   "status": "approved",
+   "days": 378
+  },
+  {
+   "id": "ee4a40e2-e287-4498-a186-53a14557b1b9",
+   "name": "Caio Albuquerque",
+   "email": "caio.albuquerque@exemplo.com",
+   "phone": "(12) 99451-3953",
+   "doc": "***.479.557-**",
+   "city": "Vitória",
+   "uf": "ES",
+   "ip": "189.139.86.183",
+   "status": "rejected",
+   "days": 31
+  }
+ ],
+ "staff": [
+  {
+   "id": "0c55c92f-c408-417f-ae42-db7ce9e05de3",
+   "name": "Henrique Prado",
+   "email": "henrique.prado@exemplo.com",
+   "phone": "(51) 98180-1440",
+   "doc": "***.720.660-**",
+   "city": "Porto Alegre",
+   "uf": "RS",
+   "ip": "189.160.205.50",
+   "role": "admin"
+  },
+  {
+   "id": "d31d796a-772b-46bf-a2e1-94bc1cba2ca1",
+   "name": "Carla Menezes",
+   "email": "carla.menezes@exemplo.com",
+   "phone": "(58) 98317-2351",
+   "doc": "***.893.719-**",
+   "city": "Goiânia",
+   "uf": "GO",
+   "ip": "189.173.242.141",
+   "role": "manager"
+  },
+  {
+   "id": "97b7b5b7-4c3a-4b06-a99c-85d477e30dd3",
+   "name": "Diego Faria",
+   "email": "diego.faria@exemplo.com",
+   "phone": "(65) 98454-3262",
+   "doc": "***.166.778-**",
+   "city": "Florianópolis",
+   "uf": "SC",
+   "ip": "189.186.24.232",
+   "role": "manager"
+  },
+  {
+   "id": "ff3b8323-2e67-442e-ab61-3a1d4021eabc",
+   "name": "Paula Nogueira",
+   "email": "paula.nogueira@exemplo.com",
+   "phone": "(72) 98591-4173",
+   "doc": "***.339.837-**",
+   "city": "Salvador",
+   "uf": "BA",
+   "ip": "189.199.61.83",
+   "role": "employee"
+  },
+  {
+   "id": "9115bc5b-8708-40e6-a333-fb3a3c172b98",
+   "name": "Renan Azevedo",
+   "email": "renan.azevedo@exemplo.com",
+   "phone": "(79) 98728-5084",
+   "doc": "***.512.896-**",
+   "city": "Fortaleza",
+   "uf": "CE",
+   "ip": "189.212.98.174",
+   "role": "employee"
+  }
+ ],
+ "buyers": [
+  {
+   "id": "c9e7dd02-64f1-4c5f-abc0-63636cd06724",
+   "name": "Lucas Almeida",
+   "email": "lucas.almeida@exemplo.com",
+   "phone": "(41) 99550-1550",
+   "doc": "***.650.350-**",
+   "city": "Belo Horizonte",
+   "uf": "MG",
+   "ip": "189.90.65.240"
+  },
+  {
+   "id": "28ac9903-ea9e-4d7d-aab2-34bf2e6fec1c",
+   "name": "Sofia Martins",
+   "email": "sofia.martins@exemplo.com",
+   "phone": "(48) 99687-2461",
+   "doc": "***.823.409-**",
+   "city": "Recife",
+   "uf": "PE",
+   "ip": "189.103.102.91"
+  },
+  {
+   "id": "bc1ae410-ae08-478a-afb9-a50c8f51d382",
+   "name": "Bruno Carvalho",
+   "email": "bruno.carvalho@exemplo.com",
+   "phone": "(55) 99824-3372",
+   "doc": "***.996.468-**",
+   "city": "Porto Alegre",
+   "uf": "RS",
+   "ip": "189.116.139.182"
+  },
+  {
+   "id": "ae55675a-bc38-4ecb-a944-46570272b068",
+   "name": "Helena Dias",
+   "email": "helena.dias@exemplo.com",
+   "phone": "(62) 98161-4283",
+   "doc": "***.269.527-**",
+   "city": "Goiânia",
+   "uf": "GO",
+   "ip": "189.129.176.33"
+  },
+  {
+   "id": "bd81a780-7976-41f3-ab00-e7ef95fd6989",
+   "name": "Henrique Oliveira",
+   "email": "henrique.oliveira@exemplo.com",
+   "phone": "(69) 98298-5194",
+   "doc": "***.442.586-**",
+   "city": "Florianópolis",
+   "uf": "SC",
+   "ip": "189.142.213.124"
+  },
+  {
+   "id": "fe5c19d9-ad87-4ea4-a7c3-c224faa1c59a",
+   "name": "Laura Pereira",
+   "email": "laura.pereira@exemplo.com",
+   "phone": "(76) 98435-6105",
+   "doc": "***.615.645-**",
+   "city": "Salvador",
+   "uf": "BA",
+   "ip": "189.155.250.215"
+  },
+  {
+   "id": "8be6b7f4-428b-48bd-ac92-b0996ddcf65c",
+   "name": "Gabriel Souza",
+   "email": "gabriel.souza@exemplo.com",
+   "phone": "(83) 98572-7016",
+   "doc": "***.788.704-**",
+   "city": "Fortaleza",
+   "uf": "CE",
+   "ip": "189.168.32.66"
+  },
+  {
+   "id": "143d72e8-62d5-4b8a-a9cc-6f35a7f9898f",
+   "name": "Alice Ferreira",
+   "email": "alice.ferreira@exemplo.com",
+   "phone": "(90) 98709-7927",
+   "doc": "***.961.763-**",
+   "city": "Campinas",
+   "uf": "SP",
+   "ip": "189.181.69.157"
+  },
+  {
+   "id": "50ce030f-acd7-4000-a014-a0fb7d2d5bad",
+   "name": "Davi Santos",
+   "email": "davi.santos@exemplo.com",
+   "phone": "(17) 98846-8838",
+   "doc": "***.234.822-**",
+   "city": "Maringá",
+   "uf": "PR",
+   "ip": "189.194.106.248"
+  },
+  {
+   "id": "e57ae5be-89fc-444d-a6dc-1544de5c3c9e",
+   "name": "Valentina Costa",
+   "email": "valentina.costa@exemplo.com",
+   "phone": "(24) 98983-9749",
+   "doc": "***.407.881-**",
+   "city": "Vitória",
+   "uf": "ES",
+   "ip": "189.207.143.99"
+  },
+  {
+   "id": "b41bcebe-1fa0-4ad1-a27d-04c1ad11dd9f",
+   "name": "Arthur Gomes",
+   "email": "arthur.gomes@exemplo.com",
+   "phone": "(31) 99120-1660",
+   "doc": "***.580.940-**",
+   "city": "São Paulo",
+   "uf": "SP",
+   "ip": "189.220.180.190"
+  },
+  {
+   "id": "dd551eca-b852-4bb2-a965-84cd33c11187",
+   "name": "Manuela Araújo",
+   "email": "manuela.araujo@exemplo.com",
+   "phone": "(38) 99257-2571",
+   "doc": "***.753.999-**",
+   "city": "Curitiba",
+   "uf": "PR",
+   "ip": "189.233.217.41"
+  },
+  {
+   "id": "2658a30d-3f10-4f55-a1ce-1d908bac731c",
+   "name": "Heitor Nunes",
+   "email": "heitor.nunes@exemplo.com",
+   "phone": "(45) 99394-3482",
+   "doc": "***.926.158-**",
+   "city": "Belo Horizonte",
+   "uf": "MG",
+   "ip": "189.46.254.132"
+  },
+  {
+   "id": "02966abe-0738-477c-a8f6-3834ee22848a",
+   "name": "Luiza Melo",
+   "email": "luiza.melo@exemplo.com",
+   "phone": "(52) 99531-4393",
+   "doc": "***.199.217-**",
+   "city": "Recife",
+   "uf": "PE",
+   "ip": "189.59.36.223"
+  },
+  {
+   "id": "cf3dcf68-a337-4e2e-ab03-e3e555c15330",
+   "name": "Bernardo Ramos",
+   "email": "bernardo.ramos@exemplo.com",
+   "phone": "(59) 99668-5304",
+   "doc": "***.372.276-**",
+   "city": "Porto Alegre",
+   "uf": "RS",
+   "ip": "189.72.73.74"
+  },
+  {
+   "id": "ede7a945-e25b-461f-a809-366768b1c2c0",
+   "name": "Giovanna Correia",
+   "email": "giovanna.correia@exemplo.com",
+   "phone": "(66) 99805-6215",
+   "doc": "***.545.335-**",
+   "city": "Goiânia",
+   "uf": "GO",
+   "ip": "189.85.110.165"
+  },
+  {
+   "id": "df49baaa-ace4-4e2c-abb8-d951f8f14117",
+   "name": "Samuel Vieira",
+   "email": "samuel.vieira@exemplo.com",
+   "phone": "(73) 98142-7126",
+   "doc": "***.718.394-**",
+   "city": "Florianópolis",
+   "uf": "SC",
+   "ip": "189.98.147.16"
+  },
+  {
+   "id": "c5bf2856-131d-44dc-acc0-8bdee732ed02",
+   "name": "Lívia Batista",
+   "email": "livia.batista@exemplo.com",
+   "phone": "(80) 98279-8037",
+   "doc": "***.891.453-**",
+   "city": "Salvador",
+   "uf": "BA",
+   "ip": "189.111.184.107"
+  },
+  {
+   "id": "cc945998-cad3-46ad-a9d3-cdf2114377e7",
+   "name": "Enzo Freitas",
+   "email": "enzo.freitas@exemplo.com",
+   "phone": "(87) 98416-8948",
+   "doc": "***.164.512-**",
+   "city": "Fortaleza",
+   "uf": "CE",
+   "ip": "189.124.221.198"
+  },
+  {
+   "id": "daf32bde-8e14-4983-a1c3-4993e8152403",
+   "name": "Clara Machado",
+   "email": "clara.machado@exemplo.com",
+   "phone": "(14) 98553-9859",
+   "doc": "***.337.571-**",
+   "city": "Campinas",
+   "uf": "SP",
+   "ip": "189.137.3.49"
+  },
+  {
+   "id": "058c876c-7684-4210-a55a-8bd627cbd309",
+   "name": "João Pedro Mendes",
+   "email": "joao.mendes@exemplo.com",
+   "phone": "(21) 98690-1770",
+   "doc": "***.510.630-**",
+   "city": "Maringá",
+   "uf": "PR",
+   "ip": "189.150.40.140"
+  },
+  {
+   "id": "55dc7c8c-3d0e-4ec7-a19c-290af434bbb1",
+   "name": "Cecília Borges",
+   "email": "cecilia.borges@exemplo.com",
+   "phone": "(28) 98827-2681",
+   "doc": "***.683.689-**",
+   "city": "Vitória",
+   "uf": "ES",
+   "ip": "189.163.77.231"
+  },
+  {
+   "id": "1fa62bde-bab4-422b-a881-7fd2baf38187",
+   "name": "Miguel Tavares",
+   "email": "miguel.tavares@exemplo.com",
+   "phone": "(35) 98964-3592",
+   "doc": "***.856.748-**",
+   "city": "São Paulo",
+   "uf": "SP",
+   "ip": "189.176.114.82"
+  },
+  {
+   "id": "06687e7f-d4b5-4912-a4fa-138bc33f2ac9",
+   "name": "Yasmin Pinto",
+   "email": "yasmin.pinto@exemplo.com",
+   "phone": "(42) 99101-4503",
+   "doc": "***.129.807-**",
+   "city": "Curitiba",
+   "uf": "PR",
+   "ip": "189.189.151.173"
+  },
+  {
+   "id": "4a50070d-bca1-4eef-a173-f29ba4d70e97",
+   "name": "Henrique Moraes",
+   "email": "henrique.moraes@exemplo.com",
+   "phone": "(49) 99238-5414",
+   "doc": "***.302.866-**",
+   "city": "Belo Horizonte",
+   "uf": "MG",
+   "ip": "189.202.188.24"
+  },
+  {
+   "id": "0efa3d2d-42d7-4a46-ac1d-18ffbacc137c",
+   "name": "Marina Campos",
+   "email": "marina.campos@exemplo.com",
+   "phone": "(56) 99375-6325",
+   "doc": "***.475.925-**",
+   "city": "Recife",
+   "uf": "PE",
+   "ip": "189.215.225.115"
+  },
+  {
+   "id": "67819684-5929-4cf7-a954-c43ba8e891fb",
+   "name": "Otávio Nogueira",
+   "email": "otavio.nogueira@exemplo.com",
+   "phone": "(63) 99512-7236",
+   "doc": "***.648.984-**",
+   "city": "Porto Alegre",
+   "uf": "RS",
+   "ip": "189.228.7.206"
+  },
+  {
+   "id": "d852e2b3-768b-4117-af07-889079d16b62",
+   "name": "Elisa Prado",
+   "email": "elisa.prado@exemplo.com",
+   "phone": "(70) 99649-8147",
+   "doc": "***.821.143-**",
+   "city": "Goiânia",
+   "uf": "GO",
+   "ip": "189.41.44.57"
+  },
+  {
+   "id": "28bf8028-32d0-4c94-a284-5ccd081dfb4a",
+   "name": "Vitor Hugo Reis",
+   "email": "vitor.reis@exemplo.com",
+   "phone": "(77) 99786-9058",
+   "doc": "***.994.202-**",
+   "city": "Florianópolis",
+   "uf": "SC",
+   "ip": "189.54.81.148"
+  },
+  {
+   "id": "f836bc71-8870-49d2-a668-9e9e0c1c05e8",
+   "name": "Antonella Siqueira",
+   "email": "antonella.siqueira@exemplo.com",
+   "phone": "(84) 98123-9969",
+   "doc": "***.267.261-**",
+   "city": "Salvador",
+   "uf": "BA",
+   "ip": "189.67.118.239"
+  },
+  {
+   "id": "7d01d0f0-9cf6-45df-aedc-fb2e9054e8c8",
+   "name": "Daniel Farias",
+   "email": "daniel.farias@exemplo.com",
+   "phone": "(11) 98260-1880",
+   "doc": "***.440.320-**",
+   "city": "Fortaleza",
+   "uf": "CE",
+   "ip": "189.80.155.90"
+  },
+  {
+   "id": "edf2c3b8-ed26-4faf-abbf-aeb451124e0e",
+   "name": "Rebeca Paiva",
+   "email": "rebeca.paiva@exemplo.com",
+   "phone": "(18) 98397-2791",
+   "doc": "***.613.379-**",
+   "city": "Campinas",
+   "uf": "SP",
+   "ip": "189.93.192.181"
+  },
+  {
+   "id": "bb6e040b-dd56-4199-aab0-740a0503ecd6",
+   "name": "Murilo Xavier",
+   "email": "murilo.xavier@exemplo.com",
+   "phone": "(25) 98534-3702",
+   "doc": "***.786.438-**",
+   "city": "Maringá",
+   "uf": "PR",
+   "ip": "189.106.229.32"
+  },
+  {
+   "id": "db8af0df-8c26-46f0-a936-56748691f7af",
+   "name": "Lorena Amaral",
+   "email": "lorena.amaral@exemplo.com",
+   "phone": "(32) 98671-4613",
+   "doc": "***.959.497-**",
+   "city": "Vitória",
+   "uf": "ES",
+   "ip": "189.119.11.123"
+  },
+  {
+   "id": "dd7799d4-1218-44a6-a369-909cfb6ba9ce",
+   "name": "Igor Vasconcelos",
+   "email": "igor.vasconcelos@exemplo.com",
+   "phone": "(39) 98808-5524",
+   "doc": "***.232.556-**",
+   "city": "São Paulo",
+   "uf": "SP",
+   "ip": "189.132.48.214"
+  },
+  {
+   "id": "5e87cc8b-b7c0-416a-a398-fc0a1d355200",
+   "name": "Estela Coelho",
+   "email": "estela.coelho@exemplo.com",
+   "phone": "(46) 98945-6435",
+   "doc": "***.405.615-**",
+   "city": "Curitiba",
+   "uf": "PR",
+   "ip": "189.145.85.65"
+  },
+  {
+   "id": "5f182ffb-7067-4cb3-ac2f-10541e3bae0d",
+   "name": "Nicolas Peixoto",
+   "email": "nicolas.peixoto@exemplo.com",
+   "phone": "(53) 99082-7346",
+   "doc": "***.578.674-**",
+   "city": "Belo Horizonte",
+   "uf": "MG",
+   "ip": "189.158.122.156"
+  },
+  {
+   "id": "30e2362a-a0bf-49f7-a1d1-fdf1426b6e39",
+   "name": "Olívia Sampaio",
+   "email": "olivia.sampaio@exemplo.com",
+   "phone": "(60) 99219-8257",
+   "doc": "***.751.733-**",
+   "city": "Recife",
+   "uf": "PE",
+   "ip": "189.171.159.247"
+  },
+  {
+   "id": "9a59ebc5-91f1-4e16-a410-c272692997c1",
+   "name": "Raul Medeiros",
+   "email": "raul.medeiros@exemplo.com",
+   "phone": "(67) 99356-9168",
+   "doc": "***.924.792-**",
+   "city": "Porto Alegre",
+   "uf": "RS",
+   "ip": "189.184.196.98"
+  },
+  {
+   "id": "5767db89-d083-45c6-a54f-b3f896b262b7",
+   "name": "Aurora Leite",
+   "email": "aurora.leite@exemplo.com",
+   "phone": "(74) 99493-1079",
+   "doc": "***.197.851-**",
+   "city": "Goiânia",
+   "uf": "GO",
+   "ip": "189.197.233.189"
+  }
+ ],
+ "products": [
+  {
+   "id": "2a7b59ee-acd1-43ed-a398-14dda57b311b",
+   "name": "Escala Pro",
+   "slug": "escala-pro",
+   "price": 297,
+   "delivery": "course",
+   "desc": "O método completo para estruturar ofertas, tráfego e funil e escalar suas vendas online com previsibilidade.",
+   "seller": "5323d820-d3bc-4285-aebd-58331353f4c3"
+  },
+  {
+   "id": "59f3a5d0-ceff-4517-a2f0-c41e9d901426",
+   "name": "Mentoria Escala 1:1",
+   "slug": "mentoria-escala",
+   "price": 1997,
+   "delivery": "link",
+   "desc": "Três meses de acompanhamento individual, com reuniões quinzenais e revisão do seu funil.",
+   "seller": "5323d820-d3bc-4285-aebd-58331353f4c3"
+  },
+  {
+   "id": "4b622179-ad3c-46d4-a45d-6f9129dcbf61",
+   "name": "Planilha de Lançamento",
+   "slug": "planilha-lancamento",
+   "price": 47,
+   "delivery": "file",
+   "desc": "Planilha pronta para planejar metas, verba e cronograma do seu próximo lançamento.",
+   "seller": "5323d820-d3bc-4285-aebd-58331353f4c3"
+  },
+  {
+   "id": "d62ffd7e-d98b-4ef0-a805-ec5819d0cc38",
+   "name": "Comunidade Escala",
+   "slug": "comunidade-escala",
+   "price": 67,
+   "delivery": "link",
+   "desc": "Grupo fechado com encontros ao vivo toda semana e biblioteca de aulas gravadas.",
+   "seller": "5323d820-d3bc-4285-aebd-58331353f4c3"
+  },
+  {
+   "id": "03dd709b-3c26-4aed-a4f2-ad102c5fcf8d",
+   "name": "Ebook Copy que Vende",
+   "slug": "ebook-copy",
+   "price": 37,
+   "delivery": "file",
+   "desc": "Guia prático com 42 modelos de texto para página de vendas, anúncios e e-mails.",
+   "seller": "5323d820-d3bc-4285-aebd-58331353f4c3"
+  },
+  {
+   "id": "703f9eae-ed47-4a4c-ab94-634da7d5c8d2",
+   "name": "Workshop Tráfego Direto",
+   "slug": "workshop-trafego",
+   "price": 197,
+   "delivery": "course",
+   "desc": "Workshop gravado de quatro horas sobre campanhas de conversão direta.",
+   "seller": "5323d820-d3bc-4285-aebd-58331353f4c3"
+  },
+  {
+   "id": "a0bc6b6d-e065-40d2-a0b1-3d5426d30723",
+   "name": "Curso Inglês em 90 Dias",
+   "slug": "curso-ingles-em-90-dias",
+   "price": 397,
+   "delivery": "course",
+   "desc": "Curso Inglês em 90 Dias: conteúdo digital com acesso imediato após a compra.",
+   "seller": "dc288a87-ae56-4f67-a53a-7b081700bfcd"
+  },
+  {
+   "id": "09c0b8db-8899-4bb7-a1a0-9caf82934750",
+   "name": "Método Emagrecer Leve",
+   "slug": "metodo-emagrecer-leve",
+   "price": 147,
+   "delivery": "file",
+   "desc": "Método Emagrecer Leve: conteúdo digital com acesso imediato após a compra.",
+   "seller": "147cd2a2-cdba-48b6-af64-ad72ad609d9b"
+  },
+  {
+   "id": "4dc1617b-d571-4082-a375-79f488a45320",
+   "name": "Planner Financeiro 2027",
+   "slug": "planner-financeiro-2027",
+   "price": 29,
+   "delivery": "link",
+   "desc": "Planner Financeiro 2027: conteúdo digital com acesso imediato após a compra.",
+   "seller": "9c62c78e-c5a5-43d8-a821-e44c26b51e00"
+  },
+  {
+   "id": "4aec2159-c3fb-4cd7-a1f7-ea86ed96e383",
+   "name": "Formação Designer Freelancer",
+   "slug": "formacao-designer-freelancer",
+   "price": 697,
+   "delivery": "course",
+   "desc": "Formação Designer Freelancer: conteúdo digital com acesso imediato após a compra.",
+   "seller": "1c379364-eeed-45f9-a737-89bcb1230129"
+  },
+  {
+   "id": "d0409d07-0602-470e-a576-99bf713a2ee5",
+   "name": "Clube do Violão",
+   "slug": "clube-do-violao",
+   "price": 59,
+   "delivery": "file",
+   "desc": "Clube do Violão: conteúdo digital com acesso imediato após a compra.",
+   "seller": "41be0b66-3064-4fde-ac19-c7e7bc96466f"
+  },
+  {
+   "id": "8083d259-84d0-4d0c-a3fc-f32609c035a8",
+   "name": "Curso Excel na Prática",
+   "slug": "curso-excel-na-pratica",
+   "price": 127,
+   "delivery": "link",
+   "desc": "Curso Excel na Prática: conteúdo digital com acesso imediato após a compra.",
+   "seller": "3db0bae0-9f46-4f56-a42d-958d43c2580b"
+  },
+  {
+   "id": "65d954a8-cc3e-404b-a0d9-9c377fe4caf2",
+   "name": "Mentoria Primeiro Milhão",
+   "slug": "mentoria-primeiro-milhao",
+   "price": 2497,
+   "delivery": "course",
+   "desc": "Mentoria Primeiro Milhão: conteúdo digital com acesso imediato após a compra.",
+   "seller": "b4e5e32d-d835-49ef-ac5a-7d38ab0325fe"
+  },
+  {
+   "id": "e257a6b2-b96a-4c73-a197-7661a88d7c0b",
+   "name": "Receitas Fit do Dia a Dia",
+   "slug": "receitas-fit-do-dia-a-dia",
+   "price": 39,
+   "delivery": "file",
+   "desc": "Receitas Fit do Dia a Dia: conteúdo digital com acesso imediato após a compra.",
+   "seller": "88eefb7c-e67d-4ab0-a6a8-0bb7bece3b17"
+  },
+  {
+   "id": "a48a5f5b-8a5c-47d9-a868-834f1957ce03",
+   "name": "Oratória sem Medo",
+   "slug": "oratoria-sem-medo",
+   "price": 247,
+   "delivery": "link",
+   "desc": "Oratória sem Medo: conteúdo digital com acesso imediato após a compra.",
+   "seller": "cb9a3089-2e1a-4638-ad64-93758be21adc"
+  },
+  {
+   "id": "98f035d3-2cbc-4cec-a4e9-ca35f7a1c163",
+   "name": "Pacote de Presets Pro",
+   "slug": "pacote-de-presets-pro",
+   "price": 67,
+   "delivery": "course",
+   "desc": "Pacote de Presets Pro: conteúdo digital com acesso imediato após a compra.",
+   "seller": "cba1406c-17a2-416f-a02b-c86f55bbc4c6"
+  },
+  {
+   "id": "db9bc88b-d595-4524-aca7-ee8a1f7b84d4",
+   "name": "Yoga em Casa",
+   "slug": "yoga-em-casa",
+   "price": 97,
+   "delivery": "file",
+   "desc": "Yoga em Casa: conteúdo digital com acesso imediato após a compra.",
+   "seller": "9a9cfd0f-df6e-4d90-a108-47c569af0704"
+  },
+  {
+   "id": "9d8e2cd1-8082-42f1-aa86-f01ba298e9b4",
+   "name": "Concurso Aprovado",
+   "slug": "concurso-aprovado",
+   "price": 497,
+   "delivery": "link",
+   "desc": "Concurso Aprovado: conteúdo digital com acesso imediato após a compra.",
+   "seller": "664d916b-b873-47be-a61f-90ab2dd7c4cd"
+  },
+  {
+   "id": "06b08ab9-4684-4e59-a275-534d57d76089",
+   "name": "Marcenaria para Iniciantes",
+   "slug": "marcenaria-para-iniciantes",
+   "price": 197,
+   "delivery": "course",
+   "desc": "Marcenaria para Iniciantes: conteúdo digital com acesso imediato após a compra.",
+   "seller": "98aade61-6fa6-4f58-ae4d-367cf991d625"
+  },
+  {
+   "id": "1c74c2d4-7cbc-4430-a6d6-87fa2ed4985a",
+   "name": "Curso de Confeitaria",
+   "slug": "curso-de-confeitaria",
+   "price": 177,
+   "delivery": "file",
+   "desc": "Curso de Confeitaria: conteúdo digital com acesso imediato após a compra.",
+   "seller": "ae7f439b-9731-4fef-abf2-e2dd842de8db"
+  },
+  {
+   "id": "82cf783f-3f50-41c9-af51-f4a13f8e671c",
+   "name": "Fotografia com Celular",
+   "slug": "fotografia-com-celular",
+   "price": 87,
+   "delivery": "link",
+   "desc": "Fotografia com Celular: conteúdo digital com acesso imediato após a compra.",
+   "seller": "585c05e2-45d9-4581-af0b-42a90794d90a"
+  },
+  {
+   "id": "c8a30ace-97cf-40b1-af4d-c82a38b64cdc",
+   "name": "Programação do Zero",
+   "slug": "programacao-do-zero",
+   "price": 547,
+   "delivery": "course",
+   "desc": "Programação do Zero: conteúdo digital com acesso imediato após a compra.",
+   "seller": "e6780cd2-0d32-42b0-a653-7f1a215e03f8"
+  },
+  {
+   "id": "be9c1666-c6c8-4bab-ac3c-f2c54bfea96b",
+   "name": "Guia do Investidor Iniciante",
+   "slug": "guia-do-investidor-iniciante",
+   "price": 57,
+   "delivery": "file",
+   "desc": "Guia do Investidor Iniciante: conteúdo digital com acesso imediato após a compra.",
+   "seller": "7d35102b-7194-47e9-a3bf-2133c96a4f97"
+  },
+  {
+   "id": "baedbf33-ee7b-4a03-a3c7-4ade4994661f",
+   "name": "Treino em Casa 30 Dias",
+   "slug": "treino-em-casa-30-dias",
+   "price": 77,
+   "delivery": "link",
+   "desc": "Treino em Casa 30 Dias: conteúdo digital com acesso imediato após a compra.",
+   "seller": "f6ce291a-2aa4-4e10-a1a4-7499cd8f3eb4"
+  },
+  {
+   "id": "a4804068-d2da-4bc3-a999-432802578566",
+   "name": "Maquiagem Profissional",
+   "slug": "maquiagem-profissional",
+   "price": 327,
+   "delivery": "course",
+   "desc": "Maquiagem Profissional: conteúdo digital com acesso imediato após a compra.",
+   "seller": "71008092-e74f-4495-a328-b5e28d2e93a9"
+  },
+  {
+   "id": "a2035156-ef4f-44f1-a994-c1a99ab7277e",
+   "name": "Adestramento Positivo",
+   "slug": "adestramento-positivo",
+   "price": 117,
+   "delivery": "file",
+   "desc": "Adestramento Positivo: conteúdo digital com acesso imediato após a compra.",
+   "seller": "af9ab339-4eb4-4ca6-a407-280aa6872172"
+  }
+ ],
+ "acquirers": [
+  {
+   "id": "b5e36cde-6ad6-4bfb-ab1d-19340bb931f4",
+   "name": "Atlas Pagamentos",
+   "slug": "atlas"
+  },
+  {
+   "id": "371323b2-6b90-44aa-a7ab-e9651d120cae",
+   "name": "Vértice Pay",
+   "slug": "vertice"
+  },
+  {
+   "id": "b7984327-c985-47ec-a5ff-6a8121f7867e",
+   "name": "Boreal Adquirência",
+   "slug": "boreal"
+  }
+ ]
+}

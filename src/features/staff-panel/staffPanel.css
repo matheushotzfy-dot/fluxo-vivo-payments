@@ -1,0 +1,47 @@
+/* Painel da equipe (gerentes e funcionários). Prefixo `stp-`. Tudo aninhado em [data-cn]. */
+[data-cn] .stp { display: flex; flex-direction: column; gap: var(--cn-gap); min-width: 0; }
+[data-cn] .stp-card { min-width: 0; }
+[data-cn] .stp-pad { padding: 4px var(--cn-pad) var(--cn-pad); }
+[data-cn] .stp-note { padding: 8px var(--cn-pad) var(--cn-pad); font-size: 13px; color: rgb(var(--cn-ink-3)); }
+[data-cn] .stp-empty { padding-block: 30px; }
+[data-cn] .stp-busy { opacity: .6; transition: opacity .2s; }
+[data-cn] .stp-gap { margin-top: 4px; }
+[data-cn] .stp-num { font-variant-numeric: tabular-nums; font-weight: 650; color: rgb(var(--cn-ink)); }
+[data-cn] .stp-strong { font-weight: 600; color: rgb(var(--cn-ink)); }
+[data-cn] .stp-since { display: block; margin-top: 1px; color: rgb(var(--cn-ink-4)); }
+@media (min-width: 900px) { [data-cn] .stp-card .cn-toolbar .stp-search { width: 300px; } }
+[data-cn] .stp-card > .cn-toolbar:first-child { padding-top: var(--cn-pad); }
+
+[data-cn] .stp-split { display: grid; gap: var(--cn-gap); grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 1240px) {
+  [data-cn] .stp-split { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  [data-cn] .stp-split--rev { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
+}
+
+/* Linhas de lista (fila, ranking, pedidos, movimentos) */
+[data-cn] .stp-rows { display: flex; flex-direction: column; padding: 0 12px 12px; }
+[data-cn] .stp-row { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; min-height: 60px; padding: 10px 10px; text-align: left; border-radius: var(--cn-r-md); transition: background .15s; }
+[data-cn] .stp-rows > li + li .stp-row, [data-cn] .stp-rows > li + li.stp-row { box-shadow: 0 -1px 0 rgb(var(--cn-line)); }
+[data-cn] button.stp-row { cursor: pointer; }
+[data-cn] button.stp-row:hover { background: rgb(var(--cn-surface-3)); box-shadow: none; }
+[data-cn] button.stp-row:focus-visible { outline: none; box-shadow: 0 0 0 2px rgb(var(--cn-sky)) inset; }
+[data-cn] .stp-row-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+[data-cn] .stp-row-main b { font-size: 14px; font-weight: 650; color: rgb(var(--cn-ink)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-cn] .stp-row-main small { font-size: 12.5px; color: rgb(var(--cn-ink-3)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-cn] .stp-row-end { flex: none; text-align: right; }
+[data-cn] .stp-row-end--stack { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+[data-cn] .stp-row-end--stack small { font-size: 12px; color: rgb(var(--cn-ink-3)); }
+[data-cn] .stp-row-go { width: 16px; height: 16px; flex: none; color: rgb(var(--cn-ink-4)); }
+[data-cn] .stp-rank { display: grid; place-items: center; width: 26px; height: 26px; flex: none; border-radius: 50%; font-size: 12px; font-weight: 800; color: rgb(var(--cn-ink-3)); background: rgb(var(--cn-surface-2)); }
+[data-cn] .stp-rank[data-top] { color: #fff; background: linear-gradient(135deg, #57C7FF, #1B5BFF); }
+
+/* Comissão */
+[data-cn] .stp-figures { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); padding: 4px var(--cn-pad) var(--cn-pad); }
+@media (min-width: 640px) { [data-cn] .stp-figures { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+[data-cn] .stp-figures > div { padding: 14px 16px; border-radius: var(--cn-r-md); background: rgb(var(--cn-surface-2)); }
+[data-cn] .stp-figures dt { font-size: 12.5px; color: rgb(var(--cn-ink-3)); }
+[data-cn] .stp-figures dd { margin-top: 4px; }
+[data-cn] .stp-form { display: flex; flex-direction: column; gap: 16px; }
+[data-cn] .stp-all { margin-left: 8px; font-weight: 650; }
+[data-cn] .stp-box { border: 0; background: rgb(var(--cn-surface-2)); }
+[data-cn] .stp-box:is(li) { background: rgb(var(--cn-surface-2) / .8); }

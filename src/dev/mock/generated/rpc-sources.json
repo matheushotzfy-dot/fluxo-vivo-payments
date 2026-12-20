@@ -1,0 +1,344 @@
+{
+ "admin_get_crypto_terms": {
+  "file": "src/features/admin-crypto/cryptoAdminModel.ts",
+  "name": "parseAdminTerms",
+  "exported": true,
+  "kind": "parser"
+ },
+ "admin_get_crypto_withdraw": {
+  "file": "src/features/admin-crypto/cryptoAdminModel.ts",
+  "name": "parseSellerCrypto",
+  "exported": true,
+  "kind": "parser"
+ },
+ "admin_search_sales": {
+  "file": "src/features/admin-disputes/disputesModel.ts",
+  "name": "parseSales",
+  "exported": true,
+  "kind": "parser"
+ },
+ "admin_search_sellers": {
+  "file": "src/features/admin-referrals/referralsModel.ts",
+  "name": "parseSellers",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_abuse_ips": {
+  "file": "src/features/admin-abuse/abuseModel.ts",
+  "name": "parseIps",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_abuse_overview": {
+  "file": "src/features/admin-abuse/abuseModel.ts",
+  "name": "parseOverview",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_abuse_waiting": {
+  "file": "src/features/admin-abuse/abuseModel.ts",
+  "name": "parseWaiting",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_affiliate_detail": {
+  "file": "src/features/admin-affiliates/affiliatesModel.ts",
+  "name": "parseAffiliateDetail",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_affiliate_products_page": {
+  "file": "src/features/admin-affiliates/affiliatesModel.ts",
+  "name": "parseProductsPage",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_affiliates_page": {
+  "file": "src/features/admin-affiliates/affiliatesModel.ts",
+  "name": "parseAffiliatesPage",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_analytics_detail": {
+  "file": "src/features/admin-finance/analyticsModel.ts",
+  "name": "analyticsSchema",
+  "exported": true,
+  "kind": "zod"
+ },
+ "get_admin_antifraud_overview": {
+  "file": "src/features/admin-antifraud/antifraudModel.ts",
+  "name": "parseOverview",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_audit_entry": {
+  "file": "src/features/admin-audit/auditModel.ts",
+  "name": "parseAuditEntry",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_audit_page": {
+  "file": "src/features/admin-audit/auditModel.ts",
+  "name": "parseAuditPage",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_blacklist_page": {
+  "file": "src/features/admin-antifraud/antifraudModel.ts",
+  "name": "parseBlacklistPage",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_chargeback_radar": {
+  "file": "src/features/admin-antifraud/antifraudModel.ts",
+  "name": "parseRadarPage",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_checkout_deliveries_page": {
+  "file": "src/features/admin-deliveries/deliveriesModel.ts",
+  "name": "parseDeliveriesPage",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_command_center": {
+  "file": "src/features/admin-finance/commandCenterModel.ts",
+  "name": "commandCenterSchema",
+  "exported": true,
+  "kind": "zod"
+ },
+ "get_admin_coupon_detail": {
+  "file": "src/features/admin-coupons/couponsModel.ts",
+  "name": "parseCouponDetail",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_coupons_page": {
+  "file": "src/features/admin-coupons/couponsModel.ts",
+  "name": "parseCouponsPage",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_course_detail": {
+  "file": "src/features/admin-courses/coursesModel.ts",
+  "name": "parseCourseDetail",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_courses_page": {
+  "file": "src/features/admin-courses/coursesModel.ts",
+  "name": "parseCoursesPage",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_dispute_events": {
+  "file": "src/features/admin-disputes/disputesModel.ts",
+  "name": "parseEvents",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_disputes_page": {
+  "file": "src/features/admin-disputes/disputesModel.ts",
+  "name": "parseDisputesPage",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_error_log_detail": {
+  "file": "src/features/admin-errors/errorsModel.ts",
+  "name": "parseErrorDetail",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_error_logs_page": {
+  "file": "src/features/admin-errors/errorsModel.ts",
+  "name": "parseErrorsPage",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_fraud_trail": {
+  "file": "src/features/admin-antifraud/antifraudModel.ts",
+  "name": "parseTrailPage",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_goal_detail": {
+  "file": "src/features/admin-goals/goalsModel.ts",
+  "name": "parseGoalDetail",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_goals": {
+  "file": "src/features/admin-goals/goalsModel.ts",
+  "name": "parseGoals",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_inactive_sellers_page": {
+  "file": "src/features/admin-inactive/model.ts",
+  "name": "inactiveSchema",
+  "exported": true,
+  "kind": "zod"
+ },
+ "get_admin_notification_audiences": {
+  "file": "src/features/admin-notifications/notificationsModel.ts",
+  "name": "parseAudiences",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_notification_batch": {
+  "file": "src/features/admin-notifications/notificationsModel.ts",
+  "name": "parseBatch",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_overview_metrics": {
+  "file": "src/features/admin-finance/overviewModel.ts",
+  "name": "overviewSchema",
+  "exported": true,
+  "kind": "zod"
+ },
+ "get_admin_payment_links_page": {
+  "file": "src/features/admin-payment-links/linksModel.ts",
+  "name": "parseLinksPage",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_product_detail": {
+  "file": "src/features/admin-products/productsModel.ts",
+  "name": "parseProductDetail",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_products_page": {
+  "file": "src/features/admin-products/productsModel.ts",
+  "name": "parseProductsPage",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_race_detail": {
+  "file": "src/features/admin-race/raceModel.ts",
+  "name": "parseRaceDetail",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_races": {
+  "file": "src/features/admin-race/raceModel.ts",
+  "name": "parseRaces",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_referral_detail": {
+  "file": "src/features/admin-referrals/referralsModel.ts",
+  "name": "parseRefDetail",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_referrals_page": {
+  "file": "src/features/admin-referrals/referralsModel.ts",
+  "name": "parseRefPage",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_reserve": {
+  "file": "src/features/admin-reserve/reserveModel.ts",
+  "name": "parseReserve",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_reward_claim_detail": {
+  "file": "src/features/admin-rewards/rewardsModel.ts",
+  "name": "parseClaimDetail",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_reward_claims_page": {
+  "file": "src/features/admin-rewards/rewardsModel.ts",
+  "name": "parseClaimsPage",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_seller_notes": {
+  "file": "src/features/admin-tools/toolsModel.ts",
+  "name": "parseNotes",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_sellers_page": {
+  "file": "src/features/admin-finance/sellersModel.ts",
+  "name": "sellersPageSchema",
+  "exported": true,
+  "kind": "zod"
+ },
+ "get_admin_settings": {
+  "file": "src/features/admin-settings/settingsModel.ts",
+  "name": "parseSettings",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_subscription_detail": {
+  "file": "src/features/admin-subscriptions/subscriptionsModel.ts",
+  "name": "parseSubDetail",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_subscription_plan_detail": {
+  "file": "src/features/admin-subscriptions/subscriptionsModel.ts",
+  "name": "parsePlanDetail",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_subscription_plans_page": {
+  "file": "src/features/admin-subscriptions/subscriptionsModel.ts",
+  "name": "parsePlansPage",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_subscriptions_page": {
+  "file": "src/features/admin-subscriptions/subscriptionsModel.ts",
+  "name": "parseSubsPage",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_support_page": {
+  "file": "src/features/admin-support/supportAdminModel.ts",
+  "name": "parseSupportPage",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_support_ticket": {
+  "file": "src/features/admin-support/supportAdminModel.ts",
+  "name": "parseTicketDetail",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_tools": {
+  "file": "src/features/admin-tools/toolsModel.ts",
+  "name": "parseTools",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_top_products": {
+  "file": "src/features/admin-top-products/topProductsModel.ts",
+  "name": "parseTopProducts",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_admin_transactions_page": {
+  "file": "src/features/admin-transactions/transactionsModel.ts",
+  "name": "parsePage",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_financial_action_history": {
+  "file": "src/features/admin-finance/auditModel.ts",
+  "name": "parseAuditPage",
+  "exported": true,
+  "kind": "parser"
+ },
+ "get_my_reserve": {
+  "file": "src/features/admin-reserve/reserveModel.ts",
+  "name": "parseMyReserve",
+  "exported": true,
+  "kind": "parser"
+ }
+}

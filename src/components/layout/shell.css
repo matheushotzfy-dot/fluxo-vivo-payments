@@ -1,0 +1,105 @@
+/*
+ * Casca do seller: fundo, área que rola, pílulas soltas do topo, faixa de verificação, avisos fixados,
+ * transição de página e a folha "Mais" do celular. Prefixo sh-. A ilha e a barra de baixo vêm do kit.
+ */
+[data-cn].sh-root { height: 100%; min-height: 100dvh; }
+[data-cn].sh-root .cn-shell { min-height: 0; height: 100dvh; }
+[data-cn].sh-root .cn-shell-main { padding-bottom: 0; height: 100dvh; }
+
+/* área que rola (a ilha fica fixa ao lado) */
+[data-cn] .sh-scroll { position: relative; height: 100dvh; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: none; }
+/* sem trilho de rolagem visível (como num app): a largura toda fica para a página e a grade bate com a maquete */
+[data-cn] .sh-scroll::-webkit-scrollbar { display: none; }
+[data-cn] .sh-scroll[data-full] { display: flex; flex-direction: column; overflow: hidden; }
+[data-cn] .sh-scroll[data-full] .sh-page { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+/* ── pílulas do topo ─────────────────────────────────────────────── */
+[data-cn] .sh-bar { position: relative; z-index: 6; display: flex; align-items: center; gap: 12px; width: 100%; max-width: 1480px; padding: 22px var(--cn-gutter) 0; }
+[data-cn] .sh-scroll[data-bar="over"] .sh-bar { position: absolute; left: 0; top: 0; pointer-events: none; }
+[data-cn] .sh-scroll[data-bar="over"] .sh-bar > * { pointer-events: auto; }
+[data-cn] .sh-pills { margin-left: auto; display: flex; align-items: center; gap: 10px; flex: none; }
+[data-cn] .sh-bar-tile { display: none; }
+[data-cn] .sh-only-rail, [data-cn] .sh-only-rail-flex { display: none; }
+[data-cn] .sh-avatar { display: block; border-radius: 50%; padding: 3px; background: var(--cn-float); box-shadow: var(--cn-shadow-1); transition: box-shadow var(--cn-fast), transform var(--cn-fast); }
+[data-cn] .sh-avatar:hover { box-shadow: var(--cn-ring); transform: translateY(-1px); }
+[data-cn] .sh-avatar .cn-avatar { box-shadow: 0 0 0 2px rgb(var(--cn-surface)); }
+[data-cn] .sh-eye { position: relative; }
+[data-cn] .sh-eye[aria-pressed="true"] { color: rgb(var(--cn-blue-ink)); box-shadow: var(--cn-ring); }
+[data-cn] .sh-eye-slash { position: absolute; width: 24px; height: 2px; border-radius: 2px; background: currentColor; transform: rotate(-40deg); box-shadow: 0 0 0 2px rgb(var(--cn-surface)); }
+
+/* o título da página divide a linha com as pílulas: reserva o espaço delas */
+[data-cn] .sh-scroll[data-bar="over"] .sh-page .cn-page > .cn-head:first-child { padding-right: calc(var(--sh-pills-w, 0px) + 16px); min-height: 52px; }
+/* página sem cabeçalho do kit no topo (ainda não refeita): desce o conteúdo para baixo das pílulas */
+[data-cn] .sh-scroll[data-bar="over"] .sh-page:not(:has(.cn-page > .cn-head:first-child)) { padding-top: 74px; }
+
+/* ── faixa de verificação (pílula à esquerda das outras) ─────────── */
+[data-cn] .sh-kyc {
+  --sh-k: var(--cn-warn); --sh-kf: var(--cn-warn-fill); --sh-ks: var(--cn-warn-soft);
+  min-width: 0; flex: 0 1 auto; display: inline-flex; align-items: center; gap: 10px; height: 48px; padding: 0 16px 0 6px; border-radius: 99px;
+  background: var(--cn-float); box-shadow: var(--cn-shadow-1), inset 0 0 0 1px rgb(var(--sh-kf) / .35);
+  color: rgb(var(--cn-ink)); font-size: 13.5px; font-weight: 600; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  transition: box-shadow var(--cn-fast), transform var(--cn-fast);
+}
+[data-cn] .sh-kyc[data-tone="alert"] { --sh-k: var(--cn-bad); --sh-kf: var(--cn-bad-fill); --sh-ks: var(--cn-bad-soft); }
+[data-cn] .sh-kyc:hover { transform: translateY(-1px); box-shadow: var(--cn-shadow-2), inset 0 0 0 1px rgb(var(--sh-kf) / .6); }
+[data-cn] .sh-kyc-ic { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; flex: none; background: rgb(var(--sh-ks)); color: rgb(var(--sh-k)); }
+[data-cn] .sh-kyc-ic > svg { width: 17px; height: 17px; }
+[data-cn] .sh-kyc-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-cn] .sh-kyc-go { width: 16px; height: 16px; flex: none; color: rgb(var(--sh-k)); transition: transform var(--cn-fast); }
+[data-cn] .sh-kyc:hover .sh-kyc-go { transform: translateX(3px); }
+
+/* ── avisos fixados (logo abaixo das pílulas, antes da página) ───── */
+[data-cn] .sh-pinned { max-width: 1480px; padding: 16px var(--cn-gutter) 0; }
+
+/* ── página ──────────────────────────────────────────────────────── */
+[data-cn] .sh-page { animation: sh-page-in 360ms var(--cn-ease) both; }
+@keyframes sh-page-in { from { opacity: 0; transform: translateY(8px); } }
+[data-cn] .sh-fallback { min-height: 50vh; display: grid; place-items: center; }
+
+/* ── trilho (761 a 1100 px) ──────────────────────────────────────── */
+@media (max-width: 1100px) {
+  [data-cn] .sh-only-wide { display: none; }
+  [data-cn] .sh-only-rail { display: inline-flex; }
+  [data-cn] .sh-only-rail-flex { display: flex; }
+}
+
+/* ── celular (até 760 px) ────────────────────────────────────────── */
+@media (max-width: 760px) {
+  [data-cn] .sh-scroll { padding-bottom: calc(108px + env(safe-area-inset-bottom)); }
+  [data-cn] .sh-scroll[data-full] { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+  [data-cn] .sh-bar { padding-top: 16px; flex-wrap: wrap; gap: 10px; }
+  [data-cn] .sh-bar-tile { display: grid; }
+  [data-cn] .sh-only-rail, [data-cn] .sh-only-desk { display: none; }
+  [data-cn] .sh-pills { gap: 8px; }
+  [data-cn] .sh-pills .cn-btn--icon { width: 46px; height: 46px; }
+  [data-cn] .sh-kyc { order: 5; flex: 1 1 100%; height: auto; min-height: 48px; padding: 6px 14px 6px 6px; border-radius: 24px; }
+  [data-cn] .sh-kyc-text { white-space: normal; line-height: 1.35; font-size: 13px; }
+  [data-cn] .sh-scroll[data-bar="over"] .sh-page .cn-page > .cn-head:first-child { padding-left: 58px; min-height: 46px; padding-top: 0; }
+  [data-cn] .sh-scroll[data-bar="over"] .sh-page .cn-page > .cn-head:first-child { margin-top: -6px; }
+  [data-cn] .sh-scroll[data-bar="over"] .sh-page:not(:has(.cn-page > .cn-head:first-child)) { padding-top: 66px; }
+  [data-cn] .sh-pinned { padding-top: 12px; }
+}
+
+/* ── barra de baixo: botão Mais e ponto do suporte ───────────────── */
+[data-cn] .sh-more-btn { position: relative; }
+[data-cn] .sh-more-btn > svg { width: 23px; height: 23px; }
+[data-cn] .sh-more-btn[data-active] { color: #fff; }
+[data-cn] .sh-more-btn[data-active] > svg { color: #57C7FF; }
+[data-cn] .sh-more-dot { position: absolute; top: 6px; left: calc(50% + 8px); width: 8px; height: 8px; border-radius: 50%; background: rgb(var(--cn-bad-fill)); box-shadow: 0 0 0 2px #0B2559; }
+
+/* ── folha "Mais" ────────────────────────────────────────────────── */
+[data-cn] .sh-more .cn-dialog-stack { gap: 14px; }
+[data-cn] .sh-more-search { display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 16px; border-radius: 99px; background: rgb(var(--cn-surface-2)); color: rgb(var(--cn-ink-3)); font-size: 14px; text-align: left; }
+[data-cn] .sh-more-search > svg { color: rgb(var(--cn-blue-ink)); width: 19px; height: 19px; }
+[data-cn] .sh-more-group { display: flex; flex-direction: column; gap: 4px; }
+[data-cn] .sh-more-cap { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: rgb(var(--cn-ink-4)); padding: 4px 6px 2px; }
+[data-cn] .sh-more-list { display: flex; flex-direction: column; border-radius: 22px; background: rgb(var(--cn-surface-2)); padding: 4px; }
+[data-cn] .sh-more-item { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 12px 8px 10px; border-radius: 18px; transition: background var(--cn-fast); }
+[data-cn] .sh-more-item:hover { background: rgb(var(--cn-surface-3)); }
+[data-cn] .sh-more-item[aria-current="page"] { background: rgb(var(--cn-surface)); box-shadow: var(--cn-shadow-1); }
+[data-cn] .sh-more-text { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+[data-cn] .sh-more-text b { font-size: 14.5px; font-weight: 650; color: rgb(var(--cn-ink)); }
+[data-cn] .sh-more-text small { font-size: 12.5px; color: rgb(var(--cn-ink-3)); line-height: 1.35; }
+[data-cn] .sh-more-go { width: 16px; height: 16px; color: rgb(var(--cn-ink-4)); flex: none; }
+[data-cn] .sh-more-count { min-width: 22px; height: 22px; padding: 0 7px; border-radius: 99px; display: grid; place-items: center; font-size: 11.5px; font-weight: 750; color: #fff; background: rgb(var(--cn-blue)); }
+[data-cn] .sh-more-theme { background: rgb(var(--cn-surface-2)); border-radius: 22px; cursor: pointer; padding: 8px 14px 8px 14px; }

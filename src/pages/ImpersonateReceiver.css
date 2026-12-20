@@ -1,0 +1,9 @@
+/* Aba que recebe a impersonação (prefixo `ir-`). */
+[data-cn].ir-page { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 20px; }
+[data-cn] .ir-card { width: 100%; max-width: 380px; padding: 30px 28px 28px; border-radius: var(--cn-r-xl); background: rgb(var(--cn-surface)); box-shadow: var(--cn-shadow-1); display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; }
+[data-cn] .ir-orb { width: 60px; height: 60px; margin-bottom: 12px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #57C7FF, #1B5BFF); box-shadow: 0 0 0 8px rgb(var(--cn-sky) / .14), 0 16px 28px -12px rgb(27 91 255 / .9); }
+[data-cn] .ir-orb .cn-spinner { width: 24px; height: 24px; border-width: 3px; }
+[data-cn] .ir-orb[data-tone="bad"] { background: linear-gradient(135deg, #FF8E9E, #E8364F); box-shadow: 0 0 0 8px rgb(var(--cn-bad-fill) / .14), 0 16px 28px -12px rgb(232 54 79 / .8); }
+[data-cn] .ir-orb svg { width: 24px; height: 24px; stroke-width: 2.6; }
+[data-cn] .ir-title { font-family: var(--cn-font-display); font-weight: 800; font-size: 20px; letter-spacing: -.02em; color: rgb(var(--cn-ink)); }
+[data-cn] .ir-text { font-size: 13.5px; line-height: 1.5; color: rgb(var(--cn-ink-3)); margin-bottom: 10px; }

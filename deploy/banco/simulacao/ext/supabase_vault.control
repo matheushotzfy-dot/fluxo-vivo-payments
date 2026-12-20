@@ -1,0 +1,4 @@
+comment = 'simulacao: cofre de mentira (guarda em texto puro)'
+default_version = '1.0'
+relocatable = false
+schema = vault

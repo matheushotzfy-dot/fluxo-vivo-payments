@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Você foi convidado para a equipe</title>
+</head>
+<body style="margin:0;padding:0;background:#f3f5f4;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f5f4;">
+<tr><td align="center" style="padding:32px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;">
+<tr><td style="padding:32px 32px 8px 32px;font-family:Arial,Helvetica,sans-serif;font-size:20px;font-weight:bold;color:#0c55bb;">CoinPag</td></tr>
+<tr><td style="padding:16px 32px 8px 32px;font-family:Arial,Helvetica,sans-serif;font-size:22px;line-height:30px;font-weight:bold;color:#14201b;">Você foi convidado para a equipe</td></tr>
+<tr><td style="padding:0 32px 8px 32px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:24px;color:#3a4742;">Uma conta de equipe foi criada para este e-mail. Abra o link para entrar e definir a sua senha.</td></tr>
+<tr><td style="padding:16px 32px 8px 32px;">
+<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="border-radius:999px;background:#0c55bb;">
+<a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 28px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none;">Aceitar o convite</a>
+</td></tr></table>
+</td></tr>
+<tr><td style="padding:8px 32px 0 32px;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;color:#6b7772;">Se o botão não abrir, copie este endereço e cole no navegador:<br><span style="word-break:break-all;color:#0b3d2c;">{{ .ConfirmationURL }}</span></td></tr>
+<tr><td style="padding:16px 32px 32px 32px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;color:#6b7772;">Se você não esperava este convite, ignore este e-mail.</td></tr>
+</table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;">
+<tr><td style="padding:16px 32px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:#8a948f;">Este e-mail foi enviado para {{ .Email }} porque alguém usou este endereço em {{ .SiteURL }}.</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seu código para trocar a senha</title>
+</head>
+<body style="margin:0;padding:0;background:#f3f5f4;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f5f4;">
+<tr><td align="center" style="padding:32px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;">
+<tr><td style="padding:32px 32px 8px 32px;font-family:Arial,Helvetica,sans-serif;font-size:20px;font-weight:bold;color:#0c55bb;">CoinPag</td></tr>
+<tr><td style="padding:16px 32px 8px 32px;font-family:Arial,Helvetica,sans-serif;font-size:22px;line-height:30px;font-weight:bold;color:#14201b;">Seu código para trocar a senha</td></tr>
+<tr><td style="padding:0 32px 8px 32px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:24px;color:#3a4742;">Digite este código na tela de troca de senha. Ele vale por 1 hora e só pode ser usado uma vez.</td></tr>
+<tr><td style="padding:16px 32px 8px 32px;">
+<table role="presentation" cellpadding="0" cellspacing="0" width="100%"><tr><td align="center" style="border-radius:12px;background:#eef6f2;padding:20px;font-family:'Courier New',Courier,monospace;font-size:34px;letter-spacing:8px;font-weight:bold;color:#0b3d2c;">{{ .Token }}</td></tr></table>
+</td></tr>
+<tr><td style="padding:16px 32px 32px 32px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;color:#6b7772;">Não passe este código para ninguém: a nossa equipe nunca pede. Se não foi você quem pediu a troca, ignore este e-mail e a sua senha continua a mesma.</td></tr>
+</table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;">
+<tr><td style="padding:16px 32px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:#8a948f;">Este e-mail foi enviado para {{ .Email }} porque alguém usou este endereço em {{ .SiteURL }}.</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>

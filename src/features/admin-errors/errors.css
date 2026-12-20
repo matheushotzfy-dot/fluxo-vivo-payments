@@ -1,0 +1,115 @@
+/* Error Logs do admin. Prefixo `er-`. Tudo aninhado em [data-cn]. */
+[data-cn] .er { display: flex; flex-direction: column; gap: var(--cn-gap); min-width: 0; }
+[data-cn] .er-layout { display: grid; grid-template-columns: 292px minmax(0, 1fr); gap: var(--cn-gap); align-items: start; }
+@media (max-width: 1100px) { [data-cn] .er-layout { grid-template-columns: minmax(0, 1fr); } }
+[data-cn] .er-side { display: flex; flex-direction: column; gap: var(--cn-gap); min-width: 0; }
+[data-cn] .er-area-list { display: flex; flex-direction: column; gap: 2px; padding: 4px 10px 6px; }
+@media (max-width: 1100px) {
+  [data-cn] .er-side { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; }
+}
+@media (max-width: 760px) { [data-cn] .er-side { grid-template-columns: minmax(0, 1fr); } }
+[data-cn] .er-area { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; padding: 7px 10px; border-radius: 16px; text-align: left; transition: background .18s; }
+[data-cn] .er-area:hover { background: rgb(var(--cn-surface-3)); }
+[data-cn] .er-area[aria-pressed="true"] { background: rgb(var(--cn-blue-soft)); }
+[data-cn] .er-area[aria-pressed="true"] b { color: rgb(var(--cn-blue-ink)); }
+[data-cn] .er-area-text { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 0; }
+[data-cn] .er-area-text b { font-size: 13.5px; font-weight: 650; color: rgb(var(--cn-ink)); }
+[data-cn] .er-area-bar { display: block; height: 5px; border-radius: 99px; background: rgb(var(--cn-line)); overflow: hidden; }
+[data-cn] .er-area-bar i { display: block; height: 100%; border-radius: inherit; background: rgb(var(--cn-blue-2)); }
+[data-cn] .er-area-bar i[data-tone="teal"] { background: rgb(var(--cn-ok-fill)); }
+[data-cn] .er-area-bar i[data-tone="amber"] { background: rgb(var(--cn-warn-fill)); }
+[data-cn] .er-area-bar i[data-tone="coral"] { background: rgb(var(--cn-bad-fill)); }
+[data-cn] .er-area-bar i[data-tone="sky"] { background: rgb(var(--cn-sky)); }
+[data-cn] .er-area-bar i[data-tone="navy"] { background: rgb(var(--cn-navy-3)); }
+[data-cn] .er-area-bar i[data-tone="slate"] { background: rgb(var(--cn-ink-4)); }
+[data-cn] .er-area-n { min-width: 28px; text-align: right; font-family: var(--cn-font-display); font-weight: 800; font-size: 15px; color: rgb(var(--cn-ink)); }
+[data-cn] .er-side-note { padding: 6px var(--cn-pad) var(--cn-pad); }
+[data-cn] .er-clean { display: flex; flex-direction: column; gap: 12px; padding: var(--cn-pad); }
+[data-cn] .er-clean-top { display: flex; align-items: center; gap: 12px; }
+[data-cn] .er-clean-top .cn-hint { margin: 0; }
+
+[data-cn] .er-board { padding: 0 0 8px; min-width: 0; }
+[data-cn] .er-board > .cn-pager { padding: 6px var(--cn-pad) 10px; }
+[data-cn] .er-scroll { max-width: 100%; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+[data-cn] .er-scroll::-webkit-scrollbar { display: none; }
+[data-cn] .er-scroll .cn-seg { width: max-content; flex-wrap: nowrap; }
+[data-cn] .er-stale { opacity: .6; transition: opacity .2s; }
+
+[data-cn] .er-what { display: flex; align-items: flex-start; gap: 12px; min-width: 220px; max-width: 440px; }
+@media (max-width: 760px) { [data-cn] .er-what { min-width: 0; } }
+[data-cn] .er-glyph { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 14px; color: rgb(var(--cn-bad)); background: rgb(var(--cn-bad-soft)); }
+[data-cn] .er-glyph[data-resolved] { color: rgb(var(--cn-ok)); background: rgb(var(--cn-ok-soft)); }
+[data-cn] .er-glyph svg { width: 18px; height: 18px; }
+[data-cn] .er-what-text { min-width: 0; }
+[data-cn] .er-msg { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-size: 14px; font-weight: 650; line-height: 1.35; color: rgb(var(--cn-ink)); }
+[data-cn] .er-what-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 5px; font-size: 12px; color: rgb(var(--cn-ink-3)); }
+[data-cn] .er-two { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+[data-cn] .er-two b { font-size: 13.5px; font-weight: 650; color: rgb(var(--cn-ink)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-cn] .er-two b[data-guest] { font-weight: 500; color: rgb(var(--cn-ink-3)); }
+[data-cn] .er-two small { font-size: 12px; color: rgb(var(--cn-ink-3)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-cn] .er-route { display: inline-block; max-width: 100%; padding: 2px 8px; border-radius: 8px; font-family: var(--cn-font-mono, "IBM Plex Mono", monospace); font-size: 11.5px; color: rgb(var(--cn-ink-2)); background: rgb(var(--cn-surface-2)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+[data-cn] .er-seen b { white-space: nowrap; }
+[data-cn] .er-act { display: inline-flex; align-items: center; gap: 6px; }
+
+/* ficha */
+[data-cn] .er-dlg-title { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+[data-cn] .er-fail { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; border-radius: 18px; font-size: 14px; font-weight: 600; color: rgb(var(--cn-bad)); background: rgb(var(--cn-bad-soft)); }
+[data-cn] .er-sheet { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+[data-cn] .er-hero { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 6px; padding: 20px 22px; border-radius: 26px; color: #fff;
+  background: radial-gradient(90% 120% at 100% 0%, rgba(255, 93, 115, .3), transparent 55%), linear-gradient(165deg, #0B2559, #071A3F 60%, #051230); }
+[data-cn] .er-hero-eyebrow { font-size: 11px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 255, 255, .6); }
+[data-cn] .er-hero-msg { font-family: var(--cn-font-display); font-weight: 800; font-size: 19px; line-height: 1.3; letter-spacing: -.01em; white-space: pre-wrap; overflow-wrap: anywhere; }
+[data-cn] .er-hero-frame { font-family: var(--cn-font-mono, "IBM Plex Mono", monospace); font-size: 12px; color: rgba(255, 255, 255, .7); overflow-wrap: anywhere; }
+[data-cn] .er-hero-figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+[data-cn] .er-hero-figs > div { padding: 10px 14px; border-radius: 18px; background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); min-width: 0; }
+[data-cn] .er-hero-figs > div[data-hot] { background: rgba(255, 176, 32, .16); box-shadow: inset 0 0 0 1px rgba(255, 176, 32, .45); }
+[data-cn] .er-hero-figs dt { font-size: 11.5px; color: rgba(255, 255, 255, .65); }
+[data-cn] .er-hero-figs dd { font-family: var(--cn-font-display); font-weight: 800; font-size: 19px; }
+[data-cn] .er-hero-figs small { display: block; font-size: 11.5px; color: rgba(255, 255, 255, .6); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 560px) { [data-cn] .er-hero-figs { grid-template-columns: minmax(0, 1fr); } }
+[data-cn] .er-cols { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 860px) { [data-cn] .er-cols { grid-template-columns: minmax(0, 1fr); } }
+[data-cn] .er-side-col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+[data-cn] .er-block { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+[data-cn] .er-block-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+[data-cn] .er-block-h h3 { font-family: var(--cn-font-display); font-weight: 800; font-size: 15px; color: rgb(var(--cn-ink)); }
+[data-cn] .er-block-h small { font-size: 12px; color: rgb(var(--cn-ink-3)); }
+[data-cn] .er-stack { max-height: 340px; overflow: auto; padding: 12px; border-radius: 18px; background: rgb(var(--cn-surface-2)); font-family: var(--cn-font-mono, "IBM Plex Mono", monospace); font-size: 12px; line-height: 1.5; }
+[data-cn] .er-stack:focus-visible { outline: 2px solid rgb(var(--cn-sky)); outline-offset: 2px; }
+[data-cn] .er-stack-head { padding: 4px 8px 8px; font-weight: 600; color: rgb(var(--cn-bad)); overflow-wrap: anywhere; }
+[data-cn] .er-stack ol { display: flex; flex-direction: column; gap: 2px; }
+[data-cn] .er-stack li { display: flex; gap: 10px; padding: 5px 8px; border-radius: 10px; }
+[data-cn] .er-stack li:first-child { background: rgb(var(--cn-surface)); box-shadow: 0 0 0 1.5px rgb(var(--cn-bad-fill) / .35) inset; }
+[data-cn] .er-stack li[data-vendor] { opacity: .55; }
+[data-cn] .er-stack-n { flex: none; min-width: 18px; text-align: right; color: rgb(var(--cn-ink-4)); }
+[data-cn] .er-stack-line { min-width: 0; overflow-wrap: anywhere; color: rgb(var(--cn-ink-2)); }
+[data-cn] .er-stack-at { color: rgb(var(--cn-ink-4)); }
+[data-cn] .er-stack-line b { font-weight: 650; color: rgb(var(--cn-ink)); }
+[data-cn] .er-stack-file { color: rgb(var(--cn-blue-ink)); }
+[data-cn] .er-stack-pos { margin-left: 6px; padding: 0 6px; border-radius: 6px; font-size: 11px; color: rgb(var(--cn-ink-3)); background: rgb(var(--cn-line)); }
+[data-cn] .er-tech { padding: 10px 14px; border-radius: 16px; background: rgb(var(--cn-surface-2)); }
+[data-cn] .er-tech summary { cursor: pointer; font-size: 13px; font-weight: 650; color: rgb(var(--cn-ink)); }
+[data-cn] .er-tech pre { margin-top: 8px; max-height: 200px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--cn-font-mono, "IBM Plex Mono", monospace); font-size: 11.5px; color: rgb(var(--cn-ink-3)); }
+[data-cn] .er-who { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: rgb(var(--cn-surface-2)); }
+[data-cn] .er-who > .min-w-0 { flex: 1; }
+[data-cn] .er-who b { display: block; font-size: 14px; font-weight: 650; color: rgb(var(--cn-ink)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-cn] .er-who small { display: block; font-size: 12px; color: rgb(var(--cn-ink-3)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A tabela respeita a largura do cartão: com layout automático, o texto sem quebra (rota, e-mail) empurrava a coluna de ações para fora da tela em 1440. */
+@media (min-width: 761px) {
+  [data-cn] .er-board .cn-table { table-layout: fixed; width: 100%; }
+  /* larguras das colunas (Erro, Onde, Quem viu, Último registro, ações) */
+  [data-cn] .er-board .cn-table th:nth-child(1) { width: 34%; }
+  [data-cn] .er-board .cn-table th:nth-child(2) { width: 19%; }
+  [data-cn] .er-board .cn-table th:nth-child(3) { width: 17%; }
+  [data-cn] .er-board .cn-table th:nth-child(4) { width: 14%; }
+  [data-cn] .er-board .cn-table th:nth-child(5) { width: 128px; }
+  [data-cn] .er-board .er-what { min-width: 0; }
+  [data-cn] .er-board .er-msg { overflow-wrap: anywhere; }
+}
+/* Entre 761 e 1180 px a coluna "Quem viu" sai da tabela (está no detalhe), para as outras não virarem "Painel do…". */
+@media (min-width: 761px) and (max-width: 1180px) {
+  [data-cn] .er-board .cn-table th:nth-child(3), [data-cn] .er-board .cn-table td:nth-child(3) { display: none; }
+  [data-cn] .er-board .cn-table th:nth-child(1) { width: 40%; }
+  [data-cn] .er-board .cn-table th:nth-child(2) { width: 24%; }
+  [data-cn] .er-board .cn-table th:nth-child(4) { width: 18%; }
+}

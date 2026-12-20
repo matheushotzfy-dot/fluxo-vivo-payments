@@ -1,0 +1,4 @@
+comment = 'simulacao: agendador de mentira'
+default_version = '1.0'
+relocatable = false
+schema = pg_catalog

@@ -1,0 +1,39 @@
+/* Peças pequenas do admin sobre os tokens do kit. Prefixo `adk-`. */
+[data-cn] .adk-choices { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 560px) {
+  [data-cn] .adk-choices[data-cols="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  [data-cn] .adk-choices[data-cols="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 559px) { [data-cn] .adk-choices[data-cols="3"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+[data-cn] .adk-choice {
+  display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 48px; padding: 11px 12px 11px 14px; text-align: left; cursor: pointer;
+  border-radius: var(--cn-r-md); background: rgb(var(--cn-surface-2)); box-shadow: 0 0 0 1.5px rgb(var(--cn-line)) inset;
+  transition: box-shadow .18s var(--cn-ease), background .18s var(--cn-ease), transform .15s var(--cn-ease);
+}
+[data-cn] .adk-choice:hover:not(:disabled) { box-shadow: 0 0 0 1.5px rgb(var(--cn-sky)) inset; }
+[data-cn] .adk-choice:active:not(:disabled) { transform: scale(.985); }
+[data-cn] .adk-choice:focus-visible { outline: none; box-shadow: 0 0 0 2px rgb(var(--cn-blue)) inset, 0 0 0 4px rgb(var(--cn-sky) / .35); }
+[data-cn] .adk-choice[aria-checked="true"] { background: rgb(var(--cn-surface)); box-shadow: 0 0 0 2px rgb(var(--cn-blue)) inset, 0 10px 22px -14px rgb(27 91 255 / .7); }
+[data-cn] .adk-choice:disabled { opacity: .5; cursor: not-allowed; }
+[data-cn] .adk-choice-ic { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: rgb(var(--cn-blue-soft)); color: rgb(var(--cn-blue-ink)); }
+[data-cn] .adk-choice-ic > svg { width: 17px; height: 17px; }
+[data-cn] .adk-choice[aria-checked="true"] .adk-choice-ic { background: linear-gradient(135deg, #57C7FF, #1B5BFF); color: #fff; }
+[data-cn] .adk-choice-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+[data-cn] .adk-choice-title { font-size: 14px; font-weight: 650; line-height: 1.25; color: rgb(var(--cn-ink)); }
+[data-cn] .adk-choice-desc { margin-top: 2px; font-size: 12.5px; line-height: 1.35; color: rgb(var(--cn-ink-3)); }
+[data-cn] .adk-choice-dot { display: grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 50%; box-shadow: 0 0 0 1.5px rgb(var(--cn-line-strong)) inset; }
+[data-cn] .adk-choice[aria-checked="true"] .adk-choice-dot { background: linear-gradient(135deg, #57C7FF, #1B5BFF); box-shadow: none; color: #fff; }
+[data-cn] .adk-choice-dot > svg { width: 12px; height: 12px; stroke-width: 3.2; }
+
+/* Escolha de seller pela busca no servidor (AdminSellerPicker) */
+[data-cn] .adk-picked b, [data-cn] .adk-hit b { display: block; font-size: 14px; font-weight: 650; color: rgb(var(--cn-ink)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-cn] .adk-picked small, [data-cn] .adk-hit small { display: block; font-size: 12px; color: rgb(var(--cn-ink-3)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-cn] .adk-picked { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 10px 12px 10px 14px; border-radius: var(--cn-r-md); background: rgb(var(--cn-blue-soft)); }
+[data-cn] .adk-picked > .min-w-0 { flex: 1; }
+[data-cn] .adk-searching { display: inline-flex; align-items: center; gap: 8px; }
+[data-cn] .adk-searching .cn-spinner { width: 14px; height: 14px; }
+[data-cn] .adk-hits { display: flex; flex-direction: column; gap: 6px; max-height: 220px; margin-top: 8px; padding: 2px; overflow-y: auto; overscroll-behavior: contain; }
+[data-cn] .adk-hit { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border-radius: var(--cn-r-md); text-align: left; background: rgb(var(--cn-surface-2)); cursor: pointer; transition: background .18s, box-shadow .18s; }
+[data-cn] .adk-hit:hover { background: rgb(var(--cn-surface-3)); box-shadow: 0 0 0 1.5px rgb(var(--cn-sky)) inset; }
+[data-cn] .adk-hit:focus-visible { outline: none; box-shadow: 0 0 0 2px rgb(var(--cn-blue)) inset, 0 0 0 4px rgb(var(--cn-sky) / .35); }
+[data-cn] .adk-hit > .min-w-0 { flex: 1; }
