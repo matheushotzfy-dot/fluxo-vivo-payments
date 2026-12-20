@@ -40,12 +40,9 @@ const screens: Array<[string, () => Promise<unknown>]> = [
   ["Admin: Sellers Tab",     () => import("@/pages/admin/tabs/AdminSellersTab")],
   ["Seller: Dashboard",      () => import("@/pages/Dashboard")],
   ["Seller: Vendas",         () => import("@/pages/vendas/Vendas")],
-  ["Seller: Checkout",       () => import("@/pages/vendas/Checkout")],
   ["Financeiro: Saques",     () => import("@/pages/financeiro/Saques")],
-  ["Membros: MemberHome",    () => import("@/pages/membros/MemberHome")],
-  ["Membros: MemberAuth",    () => import("@/pages/membros/MemberAuth")],
-  ["Membros: MemberLayout",  () => import("@/pages/membros/MemberLayout")],
-  ["Membros: MemberCourse",  () => import("@/pages/membros/MemberCourse")],
+  ["Seller: Integrações",    () => import("@/pages/IntegracoesHub")],
+  ["Site: Página inicial",   () => import("@/pages/LandingPage")],
 ];
 
 describe("smoke: main admin & seller screens load", () => {

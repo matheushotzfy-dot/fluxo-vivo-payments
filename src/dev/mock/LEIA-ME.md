@@ -25,18 +25,17 @@ Escolha pela URL; a escolha fica em `sessionStorage` (vale para a aba inteira, i
 | `?persona=seller-novo` | Bruno Tavares, conta pendente, tudo vazio | estados vazios, faixa e popup de verificação |
 | `?persona=admin` | Henrique Prado, papel `admin` | `/central/dashboard?tab=<id>` (41 abas) |
 | `?persona=gerente` | Carla Menezes, papel `manager` | `/gerentes/dashboard?s=carteira\|sellers\|vendas\|suporte\|comissao\|pedidos` |
-| `?persona=aluno` | Lucas Almeida, 2 cursos | `/membros-area`, `/membros-area/curso/<id>` |
+| `?persona=aluno` | Lucas Almeida, 2 cursos | (a área de membros saiu do painel da sub em 2026-12-20; a persona ficou só nos dados) |
 | `?persona=socio` | Rafael Costa, papel `partner` | `/socio` (painel do sócio) |
-| `?persona=anon` | visitante | `/`, `/auth`, `/pay/escala-pro`, `/pl/consultoria-avulsa`, `/obrigado?tx=<uuid>`, `/status` |
+| `?persona=anon` | visitante | `/`, `/auth`, `/status`, `/documentacao` |
 
 Outros parâmetros: `?tema=escuro|claro` força o tema do perfil; `?popup=0` esconde o popup de verificação
 da conta nova (para fotografar o estado vazio por baixo). Entrar por um formulário de login também funciona:
-qualquer senha serve e a conta sai do endereço (`/central` vira admin, `/gerentes` gerente, `/membros-area` aluno).
+qualquer senha serve e a conta sai do endereço (`/central` vira admin, `/gerentes` gerente).
 "Sair" vira `anon`. No console do navegador: `__mock.table("transactions")`, `__mock.setPersona("admin")`.
 
-Endereços úteis da Ana: produtos `escala-pro`, `mentoria-escala`, `planilha-lancamento`, `comunidade-escala`,
-`ebook-copy`, `workshop-trafego`; links `/pl/consultoria-avulsa`, `/pl/sinal-mentoria`, `/pl/ingresso-encontro`;
-cupons `ESCALA20`, `BEMVINDO10`, `BLACK30`.
+Os dados de exemplo ainda trazem produtos, links e cupons da Ana (o painel da sub não mostra mais essas telas;
+as tabelas continuam no banco falso porque o admin ainda as lê).
 
 ## Capturas
 
