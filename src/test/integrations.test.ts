@@ -60,7 +60,8 @@ describe("parseIntegrationTab", () => {
     expect(parseIntegrationTab("KEYS")).toBe("keys");
     expect(parseIntegrationTab("credenciais")).toBe("keys");
     expect(parseIntegrationTab("documentacao")).toBe("api");
-    expect(parseIntegrationTab("nada")).toBe("apps");
-    expect(parseIntegrationTab(null)).toBe("apps");
+    expect(parseIntegrationTab("apps")).toBe("webhooks");
+    expect(parseIntegrationTab("nada")).toBe("webhooks");
+    expect(parseIntegrationTab(null)).toBe("webhooks");
   });
 });

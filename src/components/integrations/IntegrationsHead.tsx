@@ -5,16 +5,15 @@ import { parseIntegrationTab } from "./intMeta";
 import "./integrations.css";
 
 const SCREENS = [
-  { value: "apps", label: "Apps", to: "/integracoes?tab=apps" },
   { value: "webhooks", label: "Webhooks", to: "/integracoes?tab=webhooks" },
   { value: "keys", label: "Credenciais de API", to: "/integracoes?tab=keys" },
   { value: "api", label: "Documentação", to: "/integracoes?tab=api" },
 ];
 
 /**
- * Topo das quatro telas de Integrações: o título da tela (é o primeiro `.cn-head`, então divide a linha com as
+ * Topo das três telas de Integrações: o título da tela (é o primeiro `.cn-head`, então divide a linha com as
  * pílulas da casca) e, logo abaixo, as telas da seção em pílulas. A tela ligada sai do `?tab=` (a URL pode
- * trazer mais parâmetros, como `?view=` dos apps ou `?e=` de um endpoint).
+ * trazer mais parâmetros, como `?e=` de um endpoint).
  */
 export function IntegrationsHead({ title, subtitle, actions }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode }) {
   const [params] = useSearchParams();

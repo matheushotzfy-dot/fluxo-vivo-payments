@@ -106,12 +106,12 @@ export function nextKeyName(name: string, existing: string[]): string {
 export const MAX_API_KEYS = 5;
 
 /* ── Abas do hub ── */
-export type IntegrationTab = "apps" | "webhooks" | "keys" | "api";
-const TABS: IntegrationTab[] = ["apps", "webhooks", "keys", "api"];
-/** Nomes de links antigos que ainda circulam (e-mails, favoritos). */
-const TAB_ALIASES: Record<string, IntegrationTab> = { documentacao: "api", credenciais: "keys", integracoes: "apps" };
+export type IntegrationTab = "webhooks" | "keys" | "api";
+const TABS: IntegrationTab[] = ["webhooks", "keys", "api"];
+/** Nomes de links antigos que ainda circulam (e-mails, favoritos). A aba Apps saiu (sub, 2026-12-20): cai em Webhooks. */
+const TAB_ALIASES: Record<string, IntegrationTab> = { documentacao: "api", credenciais: "keys", integracoes: "webhooks", apps: "webhooks" };
 
 export function parseIntegrationTab(raw: string | null): IntegrationTab {
   const v = (raw ?? "").toLowerCase();
-  return TABS.find((t) => t === v) ?? TAB_ALIASES[v] ?? "apps";
+  return TABS.find((t) => t === v) ?? TAB_ALIASES[v] ?? "webhooks";
 }

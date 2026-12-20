@@ -1,9 +1,9 @@
+/** Montagem do que o servidor manda para cada app (edge `apps-dispatcher`). A tela de Apps saiu do painel da sub, mas o servidor continua. */
 import { describe, expect, it } from "vitest";
 import {
-  ZAPI_DEFAULT_MESSAGES as SERVER_MESSAGES, brPhone, fillMessage, notazzOutcome, notazzPlan, pickAddress, spedyCancel, spedyFind, spedyFoundId,
+  brPhone, fillMessage, notazzOutcome, notazzPlan, pickAddress, spedyCancel, spedyFind, spedyFoundId,
   spedyOrderPlan, utmifyDate, utmifyPlan, zapiPlan, type AppPayload, type Plan,
 } from "../../supabase/functions/_shared/app-payloads";
-import { APPS, ZAPI_DEFAULT_MESSAGES, validateConnection } from "@/components/integrations/appCatalog";
 
 const SALE: AppPayload = {
   event: "Purchase",
@@ -14,7 +14,6 @@ const SALE: AppPayload = {
   utm: { utm_source: "fb", utm_campaign: "black", src: "" },
 };
 const req = (p: Plan) => { if (!("request" in p)) throw new Error(JSON.stringify(p)); return { ...p.request, json: p.request.body ? JSON.parse(p.request.body) : null }; };
-const app = (id: string) => APPS.find((a) => a.id === id)!;
 
 describe("UTMify", () => {
   it("venda aprovada vai no formato da UTMify, em centavos e com as datas em UTC", () => {
@@ -72,9 +71,6 @@ describe("Z-API", () => {
   });
   it("sem nome a mensagem ainda faz sentido", () => {
     expect(fillMessage("Olá, {nome}! {produto} {valor}", { transaction: { amount: 10 } })).toBe("Olá, tudo bem! sua compra R$ 10,00");
-  });
-  it("os textos padrão da tela são os mesmos do servidor", () => {
-    expect(ZAPI_DEFAULT_MESSAGES).toEqual(SERVER_MESSAGES);
   });
 });
 
@@ -146,22 +142,9 @@ describe("Spedy", () => {
   });
 });
 
-describe("endereço e catálogo", () => {
+describe("endereço", () => {
   it("endereço incompleto na venda cai para o da conexão; sem nenhum, não há endereço", () => {
     expect(pickAddress({ customer: { address: { city: "X" } } }, { address_zip: "01310-100", address_state: "sp", address_city: "São Paulo", address_street: "Av. Paulista" })).toMatchObject({ city: "São Paulo", state: "SP", zip: "01310100" });
     expect(pickAddress({ customer: { address: "Rua A, 10" } }, {})).toBeNull();
-  });
-  it("Notazz exige o endereço padrão; Spedy aceita em branco, mas não pela metade", () => {
-    const base = { productId: "all", events: ["Purchase"] };
-    const notazz = validateConnection(app("notazz"), { ...base, fields: { api_key: "k" } }, false);
-    expect(Object.keys(notazz).sort()).toEqual(["address_city", "address_state", "address_street", "address_zip"]);
-    expect(validateConnection(app("notazz"), { ...base, fields: { api_key: "k", address_zip: "87013-000", address_state: "pr", address_city: "Maringá", address_street: "Av. Brasil" } }, false)).toEqual({});
-    expect(validateConnection(app("notazz"), { ...base, fields: { api_key: "k", address_zip: "123", address_state: "XX", address_city: "M", address_street: "R" } }, false)).toEqual({ address_zip: "O CEP tem 8 números.", address_state: "Use a sigla do estado, como SP." });
-    expect(validateConnection(app("spedy"), { ...base, fields: { api_key: "k" } }, false)).toEqual({});
-    expect(Object.keys(validateConnection(app("spedy"), { ...base, fields: { api_key: "k", address_city: "Maringá" } }, false)).sort()).toEqual(["address_state", "address_street", "address_zip"]);
-  });
-  it("Spedy é fiscal, usa a chave da API e cobre venda, reembolso e chargeback", () => {
-    expect(app("spedy")).toMatchObject({ category: "Fiscal", events: ["Purchase", "Refund", "Chargeback"] });
-    expect(app("spedy").comingSoon).toBeUndefined();
   });
 });
