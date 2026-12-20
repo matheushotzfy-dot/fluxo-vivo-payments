@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { BadgeCheck, ShieldCheck } from "lucide-react";
+import { BadgeCheck, QrCode, ShieldCheck } from "lucide-react";
 import { SELLER_EXTRA, SELLER_NAV } from "@/components/seller-shell/navConfig";
 
 /**
@@ -24,7 +24,7 @@ export function normalizeText(value: string): string {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 }
 
-/** Tira o plural de uma palavra já normalizada ("cupons" → "cupom", "premiacoes" → "premiacao"), para "cupom" achar "Cupons". */
+/** Tira o plural de uma palavra já normalizada ("saques" → "saque", "transacoes" → "transacao"), para "saque" achar "Saques". */
 function singular(word: string): string {
   return word.replace(/(oes|aes|aos)$/, "ao").replace(/ns$/, "m").replace(/([^s])s$/, "$1");
 }
@@ -37,32 +37,24 @@ export function sanitizeTerm(value: string): string {
 
 const KEYWORDS: Record<string, string[]> = {
   "/vendas": ["pedidos", "extrato", "transacoes", "pagamentos", "compras"],
-  "/vendas/link-pagamento": ["cobrar", "cobranca", "link"],
   "/vendas/disputas": ["med", "chargeback", "contestacao", "defesa", "disputa"],
   "/financeiro/saques": ["saque", "sacar", "saldo", "retirar", "transferir", "dinheiro"],
   "/financeiro/taxas": ["tarifa", "tarifas", "custos", "percentual", "plano"],
   "/financeiro/config": ["pix", "chave pix", "banco", "conta bancaria", "agencia"],
-  "/vendas/produtos": ["catalogo", "curso", "ebook", "infoproduto"],
-  "/vendas/checkout": ["pagina de pagamento", "personalizar", "cores"],
-  "/vendas/conteudo": ["membros", "aulas", "curso", "modulos"],
-  "/vendas/cupons": ["desconto", "promocao", "codigo", "oferta"],
-  "/vendas/afiliados": ["comissao", "indicacao", "parceiros"],
-  "/vendas/coproducoes": ["socio", "parceiro", "divisao", "split"],
-  "/integracoes?tab=apps": ["pixel", "facebook", "utmify", "zapier", "ferramentas", "conectar"],
   "/integracoes?tab=webhooks": ["webhook", "evento", "notificacao", "aviso"],
   "/integracoes?tab=keys": ["api", "chave", "token", "credencial", "secret"],
   "/integracoes?tab=api": ["docs", "documentacao", "guia", "desenvolvedor"],
-  "/premiacoes": ["placa", "premio", "meta", "faturamento"],
   "/perfil": ["conta", "dados", "endereco", "perfil", "nome", "telefone"],
   "/perfil?tab=identidade": ["kyc", "documento", "verificacao", "selfie", "cnpj", "cpf", "rg"],
   "/perfil?tab=seguranca": ["senha", "2fa", "autenticacao", "sessao", "login"],
   "/suporte": ["ajuda", "ticket", "contato", "atendimento"],
   "/dashboard": ["inicio", "resumo", "painel", "home"],
+  "/dashboard?cobrar=pix": ["cobranca", "cobrar", "qr code", "copia e cola", "receber"],
 };
 
 const DESC: Record<string, string> = {
   "/dashboard": "Resumo do seu negócio",
-  "/premiacoes": "Placas e metas de faturamento",
+  "/dashboard?cobrar=pix": "QR Code e copia e cola",
   "/perfil": "Dados, identidade e segurança",
   "/suporte": "Fale com a equipe",
   "/perfil?tab=identidade": "Documentos e verificação",
@@ -82,6 +74,7 @@ function build(): SearchPage[] {
     if (!s.links) { add({ title: s.label, href: s.url, icon: s.icon, section: s.label }); continue; }
     for (const l of s.links) if (!l.soon) add({ title: l.title, desc: l.desc, href: l.url, icon: l.icon, section: s.label });
   }
+  add({ title: "Cobrar via Pix", href: "/dashboard?cobrar=pix", icon: QrCode, section: "Início" });
   for (const e of SELLER_EXTRA) add({ title: e.label, href: e.url, icon: e.icon, section: "Conta" });
   add({ title: "Identidade e KYC", href: "/perfil?tab=identidade", icon: BadgeCheck, section: "Conta" });
   add({ title: "Segurança", href: "/perfil?tab=seguranca", icon: ShieldCheck, section: "Conta" });
@@ -112,16 +105,4 @@ export function filterPages(pages: SearchPage[], query: string, limit = Infinity
   });
   ranked.sort((a, b) => a.score - b.score || a.order - b.order);
   return ranked.slice(0, limit).map((r) => r.page);
-}
-
-/** Rótulo do status de um produto no resultado da busca (vazio quando não há o que dizer). */
-export function productStatusLabel(status: string | null | undefined): string {
-  switch (status) {
-    case "active": return "Ativo";
-    case "draft": return "Rascunho";
-    case "pending_review": case "pending": return "Em revisão";
-    case "rejected": return "Recusado";
-    case "inactive": case "paused": return "Inativo";
-    default: return "";
-  }
 }

@@ -1,20 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, Clock3, CornerDownLeft, LoaderCircle, Package, Receipt, Search, X, type LucideIcon } from "lucide-react";
+import { ArrowRight, Clock3, CornerDownLeft, LoaderCircle, Receipt, Search, X, type LucideIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { cn, deriveTransactionStatus } from "@/lib/utils";
 import { IconChip, Kbd, Skeleton, formatBRL, useCnAttrs, type ChipTone } from "@/components/kit";
 import { txStatusMeta, whenLabel } from "@/components/seller-ui/txMeta";
-import { SEARCH_PAGES, filterPages, normalizeText, productStatusLabel, sanitizeTerm } from "./globalSearch";
+import { SEARCH_PAGES, filterPages, normalizeText, sanitizeTerm } from "./globalSearch";
 import "./globalSearch.css";
 
 interface Item {
   id: string;
   title: string;
   desc?: string;
-  /** Valor à direita (preço ou valor da venda). */
+  /** Valor à direita (valor da venda). */
   meta?: string;
   href: string;
   icon: LucideIcon;
@@ -49,8 +49,8 @@ function Marked({ text, query }: { text: string; query: string }) {
 }
 
 /**
- * Busca global (Ctrl-K). Páginas respondem na hora (vêm do menu do painel); produtos e vendas
- * são buscados no servidor a partir de 2 letras, só os do próprio seller.
+ * Busca global (Ctrl-K). Páginas respondem na hora (vêm do menu do painel); vendas
+ * são buscadas no servidor a partir de 2 letras, só as do próprio seller.
  */
 export function GlobalSearchDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const { user } = useAuth();
@@ -62,7 +62,6 @@ export function GlobalSearchDialog({ open, onOpenChange }: { open: boolean; onOp
 
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(0);
-  const [products, setProducts] = useState<Item[]>([]);
   const [sales, setSales] = useState<Item[]>([]);
   const [loading, setLoading] = useState(false);
   const [remoteFailed, setRemoteFailed] = useState(false);
@@ -79,7 +78,7 @@ export function GlobalSearchDialog({ open, onOpenChange }: { open: boolean; onOp
   useEffect(() => {
     if (!open || !user?.id || !remoteActive) {
       requestRef.current += 1;
-      setProducts([]); setSales([]); setLoading(false); setRemoteFailed(false);
+      setSales([]); setLoading(false); setRemoteFailed(false);
       return;
     }
     const id = ++requestRef.current;
@@ -87,21 +86,9 @@ export function GlobalSearchDialog({ open, onOpenChange }: { open: boolean; onOp
     const timer = window.setTimeout(async () => {
       try {
         const pattern = `%${term}%`;
-        const [prod, tx] = await Promise.all([
-          supabase.from("products").select("id, name, price, status").eq("user_id", user.id).is("deleted_at", null).ilike("name", pattern).order("created_at", { ascending: false }).limit(REMOTE_LIMIT),
-          supabase.from("transactions").select("id, customer_name, customer_email, amount, status, payment_method, created_at, pix_expires_at").eq("user_id", user.id).or(`customer_name.ilike.${pattern},customer_email.ilike.${pattern}`).order("created_at", { ascending: false }).limit(REMOTE_LIMIT),
-        ]);
+        const tx = await supabase.from("transactions").select("id, customer_name, customer_email, amount, status, payment_method, created_at, pix_expires_at").eq("user_id", user.id).or(`customer_name.ilike.${pattern},customer_email.ilike.${pattern}`).order("created_at", { ascending: false }).limit(REMOTE_LIMIT);
         if (id !== requestRef.current) return;
 
-        setProducts((prod.data ?? []).map((p) => ({
-          id: `product:${p.id}`,
-          title: p.name,
-          desc: productStatusLabel(p.status) || undefined,
-          meta: formatBRL(Number(p.price)),
-          href: `/vendas/produtos?q=${encodeURIComponent(p.name)}`,
-          icon: Package,
-          tone: "amber" as const,
-        })));
         setSales((tx.data ?? []).map((t) => {
           const who = t.customer_name || t.customer_email || "Venda sem identificação";
           const status = txStatusMeta(deriveTransactionStatus(t)).label;
@@ -115,10 +102,10 @@ export function GlobalSearchDialog({ open, onOpenChange }: { open: boolean; onOp
             tone: "teal" as const,
           };
         }));
-        setRemoteFailed(!!prod.error || !!tx.error);
+        setRemoteFailed(!!tx.error);
       } catch {
         if (id !== requestRef.current) return;
-        setProducts([]); setSales([]); setRemoteFailed(true);
+        setSales([]); setRemoteFailed(true);
       } finally {
         if (id === requestRef.current) setLoading(false);
       }
@@ -145,15 +132,13 @@ export function GlobalSearchDialog({ open, onOpenChange }: { open: boolean; onOp
     // Com duas letras ou mais dá para levar o termo direto para as listas, que têm filtros e todas as páginas de resultado.
     const everywhere: Item[] = remoteActive ? [
       { id: "all:sales", title: `Procurar “${term}” em todas as vendas`, href: `/vendas?search=${encodeURIComponent(term)}`, icon: Receipt, tone: "navy" },
-      { id: "all:products", title: `Procurar “${term}” nos produtos`, href: `/vendas/produtos?q=${encodeURIComponent(term)}`, icon: Package, tone: "navy" },
     ] : [];
     return [
       { label: "Páginas", items: pages },
-      { label: "Produtos", items: products },
       { label: "Vendas", items: sales },
       { label: "Ir para a lista", items: everywhere },
     ].filter((g) => g.items.length > 0);
-  }, [typing, query, products, sales, recent, remoteActive, term]);
+  }, [typing, query, sales, recent, remoteActive, term]);
 
   const flat = useMemo(() => groups.flatMap((g) => g.items), [groups]);
   const active = flat.length === 0 ? -1 : Math.min(selected, flat.length - 1);
@@ -192,10 +177,10 @@ export function GlobalSearchDialog({ open, onOpenChange }: { open: boolean; onOp
           onOpenAutoFocus={(e) => { e.preventDefault(); inputRef.current?.focus(); }}
         >
           <DialogPrimitive.Title className="cn-sr">Busca</DialogPrimitive.Title>
-          <DialogPrimitive.Description className="cn-sr">Procure páginas, produtos e vendas. Use as setas para escolher e Enter para abrir.</DialogPrimitive.Description>
+          <DialogPrimitive.Description className="cn-sr">Procure páginas e vendas. Use as setas para escolher e Enter para abrir.</DialogPrimitive.Description>
 
           <label className="gs-field">
-            <span className="cn-sr">Buscar páginas, produtos e vendas</span>
+            <span className="cn-sr">Buscar páginas e vendas</span>
             <span className="gs-field-ic" data-busy={loading || undefined}>
               {loading ? <LoaderCircle aria-hidden className="animate-spin" /> : <Search aria-hidden />}
             </span>
@@ -213,7 +198,7 @@ export function GlobalSearchDialog({ open, onOpenChange }: { open: boolean; onOp
               value={query}
               onChange={(e) => { setQuery(e.target.value); setSelected(0); }}
               onKeyDown={onKeyDown}
-              placeholder="Buscar página, produto ou venda"
+              placeholder="Buscar página ou venda"
               className="gs-input"
             />
             {query ? (
@@ -229,7 +214,7 @@ export function GlobalSearchDialog({ open, onOpenChange }: { open: boolean; onOp
             {empty && (
               <div className="gs-empty">
                 <p className="cn-h3">Nada encontrado para “{query.trim()}”</p>
-                <p className="cn-small cn-muted">Procure pelo nome de um produto, pelo nome ou e-mail de um cliente, ou por uma página, como saques ou cupons.</p>
+                <p className="cn-small cn-muted">Procure pelo nome ou e-mail de um cliente, ou por uma página, como saques ou webhooks.</p>
               </div>
             )}
 
@@ -278,7 +263,7 @@ export function GlobalSearchDialog({ open, onOpenChange }: { open: boolean; onOp
 
             {remoteFailed && remoteActive && !loading && (
               <p role="status" className="cn-notice gs-warn" data-tone="warn">
-                Não deu para buscar produtos e vendas agora. As páginas continuam funcionando.
+                Não deu para buscar vendas agora. As páginas continuam funcionando.
               </p>
             )}
           </div>
@@ -290,7 +275,7 @@ export function GlobalSearchDialog({ open, onOpenChange }: { open: boolean; onOp
           <div className="gs-foot">
             <Hint keys={["↑", "↓"]} label="escolher" />
             <Hint keys={["Enter"]} label="abrir" />
-            <span className="gs-foot-end">{typing ? "Produtos e vendas da sua conta" : "Digite para achar produtos e vendas"}</span>
+            <span className="gs-foot-end">{typing ? "Vendas da sua conta" : "Digite para achar vendas"}</span>
           </div>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>

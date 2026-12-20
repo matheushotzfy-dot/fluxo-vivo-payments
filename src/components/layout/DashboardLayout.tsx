@@ -54,9 +54,9 @@ function DashboardLayoutInner() {
   }, [theme]);
 
   const { pathname, search } = useLocation();
-  // O Suporte guarda rascunhos e a conversa aberta no estado da página e limpa ?novo=/?chamado= depois de usar:
-  // trocar a query ali não pode remontar a tela.
-  const routeKey = pathname === "/suporte" ? pathname : pathname + search;
+  // O Suporte guarda rascunhos e a conversa aberta no estado da página e limpa ?novo=/?chamado= depois de usar;
+  // o Início faz o mesmo com ?cobrar=pix (o "Cobrar" do celular): trocar a query ali não pode remontar a tela.
+  const routeKey = pathname === "/suporte" || pathname === "/dashboard" ? pathname : pathname + search;
   const full = pathname === "/suporte";
   const scrollRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);

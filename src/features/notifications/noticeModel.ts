@@ -3,6 +3,7 @@
  * Nada aqui fala com o banco: os componentes e hooks usam estas funções para decidir ícone, cor,
  * agrupamento por dia, texto de horário, link seguro e o resumo de várias vendas seguidas.
  */
+import { SELLER_OFF_ROUTES } from "@/components/seller-shell/navConfig";
 
 export interface NoticeRow {
   id: string;
@@ -127,11 +128,18 @@ export function saleFacts(meta: NoticeRow["meta"]): SaleFacts {
 /* ───────── links ───────── */
 
 const LINK_RE = /^\/[A-Za-z0-9/_?=&.%#-]*$/;
-/** Só caminho do próprio painel (mesma regra do banco). Qualquer outra coisa vira null. */
+/** Telas que saíram do painel (conta virou sub): um aviso antigo que leva a elas fica sem botão. */
+function isRemovedScreen(p: string): boolean {
+  const bare = p.split(/[?#]/)[0].replace(/\/+$/, "");
+  if (bare === "/integracoes" && /[?&]tab=apps\b/.test(p)) return true;
+  return Object.keys(SELLER_OFF_ROUTES).some((off) => bare === off || bare.startsWith(`${off}/`));
+}
+/** Só caminho do próprio painel (mesma regra do banco) e de tela que ainda existe. Qualquer outra coisa vira null. */
 export function safeLinkPath(path: unknown): string | null {
   if (typeof path !== "string") return null;
   const p = path.trim();
   if (!p || p.length > 200 || !LINK_RE.test(p) || p.startsWith("//")) return null;
+  if (isRemovedScreen(p)) return null;
   return p;
 }
 

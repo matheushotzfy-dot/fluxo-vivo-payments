@@ -24,7 +24,7 @@ describe("celular: barra de baixo e folha Mais do seller", () => {
     const bar = screen.getByRole("navigation", { name: "Navegação principal" });
     expect(within(bar).getByRole("link", { name: "Vendas" })).toHaveAttribute("aria-current", "page");
     expect(within(bar).getByRole("link", { name: "Início" })).not.toHaveAttribute("aria-current");
-    expect(within(bar).getByRole("link", { name: "Cobrar" })).toHaveAttribute("href", "/vendas/link-pagamento");
+    expect(within(bar).getByRole("link", { name: "Cobrar" })).toHaveAttribute("href", "/dashboard?cobrar=pix");
     const more = within(bar).getByRole("button", { name: /^Mais/ });
     expect(more).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(more);
@@ -35,8 +35,11 @@ describe("celular: barra de baixo e folha Mais do seller", () => {
     const onOpenSearch = vi.fn();
     const sheet = open("/dashboard", onOpenSearch);
     expect(within(sheet).getByRole("link", { name: /Abrir minha conta/ })).toHaveAttribute("href", "/perfil");
-    for (const name of ["Minha conta", "Premiações", "Produtos", "Marketing", "Taxas", "Integrações", "Suporte"]) {
+    for (const name of ["Minha conta", "Taxas", "Integrações", "Suporte"]) {
       expect(within(sheet).getByRole("link", { name: new RegExp(`^${name}`) })).toBeInTheDocument();
+    }
+    for (const gone of ["Premiações", "Produtos", "Marketing"]) {
+      expect(within(sheet).queryByRole("link", { name: new RegExp(`^${gone}`) })).toBeNull();
     }
     expect(within(sheet).getByLabelText("2 respostas novas")).toBeInTheDocument();
     fireEvent.click(within(sheet).getByRole("button", { name: /Buscar/ }));
@@ -50,7 +53,7 @@ describe("celular: barra de baixo e folha Mais do seller", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /^Mais/ }));
     const again = screen.getByRole("dialog");
-    fireEvent.click(within(again).getByRole("link", { name: /^Produtos/ }));
+    fireEvent.click(within(again).getByRole("link", { name: /^Integrações/ }));
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 

@@ -108,6 +108,14 @@ describe("noticeModel", () => {
     expect(linkLabel("/qualquer")).toBe("Abrir página");
   });
 
+  it("aviso que leva a tela que saiu do painel (produtos, premiações, apps…) fica sem botão", () => {
+    for (const gone of ["/vendas/produtos", "/vendas/produtos/p1/editar", "/premiacoes?tab=corrida", "/vendas/link-pagamento", "/integracoes?tab=apps", "/financeiro/gastos"]) {
+      expect(safeLinkPath(gone)).toBeNull();
+    }
+    expect(safeLinkPath("/integracoes?tab=webhooks")).toBe("/integracoes?tab=webhooks");
+    expect(safeLinkPath("/vendas/disputas")).toBe("/vendas/disputas");
+  });
+
   it("lê a venda guardada em meta", () => {
     expect(saleFacts(row().meta as Row)).toEqual({ txId: "7a0c2a1e-0000-4000-8000-000000000001", net: 92.15, gross: 97, product: "Curso Escala", method: "Pix", buyer: "Maria" });
     expect(saleFacts(null)).toEqual({ txId: null, net: null, gross: null, product: null, method: null, buyer: null });

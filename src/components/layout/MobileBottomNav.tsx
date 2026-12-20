@@ -17,23 +17,21 @@ const TABS: Array<{ label: string; icon: IconName; path: string }> = [
 const TABS_END: Array<{ label: string; icon: IconName; path: string }> = [
   { label: "Financeiro", icon: "wallet", path: "/financeiro/saques" },
 ];
-const CHARGE = "/vendas/link-pagamento";
+/** "Cobrar" abre a cobrança Pix do Início (o `Dashboard` lê o `?cobrar=pix`). */
+const CHARGE = "/dashboard?cobrar=pix";
 
 type MoreItem = { title: string; subtitle: string; url: string; icon: IconName; tone: ChipTone };
 const MORE: Array<{ label: string; items: MoreItem[] }> = [
   {
     label: "Operação",
     items: [
-      { title: "Produtos", subtitle: "Catálogo, checkouts e área de membros", url: "/vendas/produtos", icon: "box", tone: "blue" },
-      { title: "Marketing", subtitle: "Cupons, afiliados e coproduções", url: "/vendas/cupons", icon: "megaphone", tone: "amber" },
       { title: "Taxas", subtitle: "O que você paga em cada venda", url: "/financeiro/taxas", icon: "tag", tone: "sky" },
-      { title: "Integrações", subtitle: "Apps, webhooks e API", url: "/integracoes", icon: "plug", tone: "navy" },
+      { title: "Integrações", subtitle: "Webhooks, credenciais e API", url: "/integracoes", icon: "plug", tone: "navy" },
     ],
   },
   {
     label: "Você",
     items: [
-      { title: "Premiações", subtitle: "Suas conquistas e a próxima peça", url: "/premiacoes", icon: "trophy", tone: "amber" },
       { title: "Minha conta", subtitle: "Dados, verificação e segurança", url: "/perfil", icon: "user", tone: "teal" },
       { title: "Suporte", subtitle: "Chamados e central de ajuda", url: "/suporte", icon: "support", tone: "blue" },
     ],
@@ -58,7 +56,7 @@ export function MobileBottomNav({ onOpenSearch, name, email, avatarUrl, kyc = "p
   const supportUnread = useSupportUnread();
   const signOut = useSignOut();
   const { theme, toggleTheme } = useTheme();
-  const inMore = ![...TABS, ...TABS_END].some((t) => tabActive(pathname, t.path)) && !tabActive(pathname, CHARGE);
+  const inMore = ![...TABS, ...TABS_END].some((t) => tabActive(pathname, t.path));
 
   // A folha fecha sozinha ao trocar de página (inclusive pelo voltar do navegador).
   useEffect(() => { setMoreOpen(false); }, [pathname]);
@@ -94,7 +92,7 @@ export function MobileBottomNav({ onOpenSearch, name, email, avatarUrl, kyc = "p
         {onOpenSearch && (
           <button type="button" className="sh-more-search" onClick={() => { close(); onOpenSearch(); }}>
             <Icon name="search" />
-            <span>Buscar venda, produto ou página</span>
+            <span>Buscar venda ou página</span>
           </button>
         )}
 

@@ -17,19 +17,10 @@ export const routeLoaders: Record<string, Loader> = {
   "/dashboard": () => import("@/pages/Dashboard"),
   "/vendas/disputas": () => import("@/pages/vendas/Disputas"),
   "/vendas": () => import("@/pages/vendas/Vendas"),
-  "/vendas/produtos": () => import("@/pages/vendas/Produtos"),
-  "/vendas/checkout": () => import("@/pages/vendas/Checkout"),
-  "/vendas/conteudo": () => import("@/pages/vendas/Conteudo"),
-  "/vendas/afiliados": () => import("@/pages/vendas/Afiliados"),
-  "/vendas/cupons": () => import("@/pages/vendas/Cupons"),
-  "/vendas/coproducoes": () => import("@/pages/vendas/Coproducoes"),
-  "/vendas/link-pagamento": () => import("@/pages/vendas/LinkPagamento"),
   "/financeiro/saques": () => import("@/pages/financeiro/SaquesHub"),
   "/financeiro/taxas": () => import("@/pages/financeiro/Taxas"),
   "/financeiro/config": () => import("@/pages/financeiro/ConfigFinanceiro"),
-  "/financeiro/gastos": () => import("@/pages/financeiro/ControleGastos"),
   "/integracoes": () => import("@/pages/IntegracoesHub"),
-  "/premiacoes": () => import("@/pages/PremiacoesHub"),
   "/perfil": () => import("@/pages/PerfilHub"),
   "/suporte": () => import("@/pages/Suporte"),
 };
@@ -38,20 +29,17 @@ export const routeLoaders: Record<string, Loader> = {
 const IDLE_PRIORITY = [
   "/dashboard",
   "/vendas",
-  "/vendas/produtos",
   "/financeiro/saques",
   "/integracoes",
   "/perfil",
-  "/vendas/link-pagamento",
   "/financeiro/taxas",
-  "/premiacoes",
 ];
 
 const started = new Set<string>();
 
 function resolveLoader(path: string): Loader | undefined {
   if (routeLoaders[path]) return routeLoaders[path];
-  // fallback: match do prefixo mais longo (ex.: /vendas/produtos/123/editar)
+  // fallback: match do prefixo mais longo (ex.: /vendas/disputas/123)
   const key = Object.keys(routeLoaders)
     .filter((k) => path.startsWith(k))
     .sort((a, b) => b.length - a.length)[0];

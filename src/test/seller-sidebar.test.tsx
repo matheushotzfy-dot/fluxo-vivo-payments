@@ -21,13 +21,13 @@ const island = () => screen.getByRole("complementary", { name: "Menu principal" 
 
 describe("ilha de navegação", () => {
   it("marca a seção da página e leva cada seção à sua primeira tela", () => {
-    setup("/vendas/produtos");
-    expect(within(island()).getByRole("link", { name: "Produtos" })).toHaveAttribute("aria-current", "page");
+    setup("/integracoes?tab=keys");
+    expect(within(island()).getByRole("link", { name: "Integrações" })).toHaveAttribute("aria-current", "page");
     expect(within(island()).getByRole("link", { name: "Início" })).toHaveAttribute("href", "/dashboard");
     fireEvent.click(within(island()).getByRole("link", { name: "Financeiro" }));
     expect(screen.getByTestId("where").textContent).toBe("/financeiro/saques");
     expect(within(island()).getByRole("link", { name: "Financeiro" })).toHaveAttribute("aria-current", "page");
-    expect(within(island()).getByRole("link", { name: "Produtos" })).not.toHaveAttribute("aria-current");
+    expect(within(island()).getByRole("link", { name: "Integrações" })).not.toHaveAttribute("aria-current");
   });
 
   it("não tem submenu: as telas de uma seção não aparecem na ilha", () => {
@@ -36,11 +36,11 @@ describe("ilha de navegação", () => {
     expect(within(island()).queryByText("Em breve")).toBeNull();
   });
 
-  it("os grupos são Operação, Crescer e Você, e o suporte avisa das respostas novas", () => {
+  it("os grupos são Operação, Integrar e Você, e o suporte avisa das respostas novas", () => {
     setup("/dashboard");
-    for (const g of ["Operação", "Crescer", "Você"]) expect(within(island()).getByText(g)).toBeInTheDocument();
+    for (const g of ["Operação", "Integrar", "Você"]) expect(within(island()).getByText(g)).toBeInTheDocument();
     expect(within(island()).getByRole("link", { name: /Suporte.*2 respostas novas/ })).toHaveAttribute("href", "/suporte");
-    expect(within(island()).getByRole("link", { name: "Premiações" })).toBeTruthy();
+    for (const gone of ["Premiações", "Produtos", "Marketing"]) expect(within(island()).queryByRole("link", { name: gone })).toBeNull();
     expect(within(island()).getByRole("link", { name: "Minha conta" })).toBeTruthy();
     expect(within(island()).getByRole("button", { name: /Conta de Ana Ribeiro/ })).toBeTruthy();
   });
@@ -52,13 +52,13 @@ describe("pílulas das telas da seção", () => {
   it("mostram as telas da seção com a aberta marcada", () => {
     setup("/integracoes?tab=webhooks", "apps");
     const nav = pills("Telas de Integrações");
-    expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Apps", "Webhooks", "Credenciais de API", "Documentação"]);
+    expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Webhooks", "Credenciais de API", "Documentação"]);
     expect(within(nav).getByRole("link", { name: "Webhooks" })).toHaveAttribute("aria-current", "page");
   });
 
   it("sem aba na URL, a primeira tela é a aberta", () => {
     setup("/integracoes", "apps");
-    expect(within(pills("Telas de Integrações")).getByRole("link", { name: "Apps" })).toHaveAttribute("aria-current", "page");
+    expect(within(pills("Telas de Integrações")).getByRole("link", { name: "Webhooks" })).toHaveAttribute("aria-current", "page");
   });
 
   it("levam à tela escolhida", () => {

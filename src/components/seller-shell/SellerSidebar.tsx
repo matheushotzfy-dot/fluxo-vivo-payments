@@ -29,14 +29,14 @@ export function currentLinkUrl(section: SellerNavSection, pathname: string, sear
 
 /** Ícone próprio do kit para cada seção do menu (os da maquete). */
 const SECTION_ICON: Record<string, IconName> = {
-  home: "home", sales: "bag", money: "wallet", products: "box", growth: "megaphone", apps: "plug",
-  "/premiacoes": "trophy", "/perfil": "user", "/suporte": "support",
+  home: "home", sales: "bag", money: "wallet", apps: "plug",
+  "/perfil": "user", "/suporte": "support",
 };
 
-/** Seções da ilha, como na maquete: Operação, Crescer e Você. */
+/** Seções da ilha: Operação, Integrar e Você. */
 const GROUPS: Array<{ label: string; ids: string[] }> = [
-  { label: "Operação", ids: ["home", "sales", "money", "products"] },
-  { label: "Crescer", ids: ["growth", "apps"] },
+  { label: "Operação", ids: ["home", "sales", "money"] },
+  { label: "Integrar", ids: ["apps"] },
 ];
 
 export interface SellerSidebarProps {
