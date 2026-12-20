@@ -173,9 +173,9 @@ export function Sparkline({ data, className }: { data: number[]; className?: str
   for (let i = 1; i < pts.length; i++) { const a = pts[i - 1]!, b = pts[i]!, mx = (a[0] + b[0]) / 2; d += ` C${mx.toFixed(1)} ${a[1].toFixed(1)} ${mx.toFixed(1)} ${b[1].toFixed(1)} ${b[0].toFixed(1)} ${b[1].toFixed(1)}`; }
   return (
     <svg className={cn("cn-tile-spark", className)} viewBox="0 0 160 64" preserveAspectRatio="none" aria-hidden>
-      <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#57C7FF" stopOpacity=".45" /><stop offset="1" stopColor="#57C7FF" stopOpacity="0" /></linearGradient></defs>
+      <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" style={{ stopColor: "rgb(var(--cn-sky-hi))", stopOpacity: 0.45 }} /><stop offset="1" style={{ stopColor: "rgb(var(--cn-sky-hi))", stopOpacity: 0 }} /></linearGradient></defs>
       <path d={`${d}V64H0z`} fill={`url(#${id})`} />
-      <path d={d} fill="none" stroke="#2F9BFF" strokeWidth="2.5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      <path d={d} fill="none" style={{ stroke: "rgb(var(--cn-blue-2))" }} strokeWidth="2.5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }

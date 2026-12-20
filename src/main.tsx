@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { HelmetProvider } from "react-helmet-async";
 import App from "./App.tsx";
+import "@fontsource-variable/geist/wght.css"; // fonte da CoinPag Sub (tema seller/site)
 import "./index.css";
 import "./styles/coinpag-seller.css";
 import "./styles/coinpag-admin.css";

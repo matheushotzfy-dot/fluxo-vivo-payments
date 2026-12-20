@@ -11,8 +11,8 @@ function Mark({ bad }: { bad?: boolean }) {
       <svg viewBox="0 0 40 40">
         <g transform="rotate(45 20 20)">
           <rect x="7.5" y="7.5" width="11.5" height="11.5" rx="3.6" fill="rgb(var(--cn-navy-2))" style={{ fill: "rgb(var(--cn-t-navy))" }} />
-          <rect x="21" y="7.5" width="11.5" height="11.5" rx="5.75" fill={bad ? "#FF5D73" : "#57C7FF"} />
-          <rect x="7.5" y="21" width="11.5" height="11.5" rx="3.6" fill={bad ? "#FFB020" : "#3478FF"} />
+          <rect x="21" y="7.5" width="11.5" height="11.5" rx="5.75" style={{ fill: bad ? "rgb(var(--cn-bad-fill))" : "rgb(var(--cn-sky-hi))" }} />
+          <rect x="7.5" y="21" width="11.5" height="11.5" rx="3.6" style={{ fill: bad ? "rgb(var(--cn-warn-fill))" : "rgb(var(--cn-blue-2))" }} />
           <rect x="21.75" y="21.75" width="10" height="10" rx="3" fill="none" stroke="rgb(var(--cn-line-strong))" strokeWidth="1.5" strokeDasharray="3 3" />
         </g>
       </svg>

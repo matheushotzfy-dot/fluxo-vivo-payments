@@ -2,6 +2,7 @@
  * Fontes servidas localmente no modo vitrine: a rede de desenvolvimento bloqueia o Google Fonts
  * e as capturas sairiam com a fonte do sistema. Só é importado pelo cliente falso.
  */
+import "@fontsource-variable/geist/wght.css"; // Geist (CoinPag Sub)
 import "./fonts-cn.css"; // Bricolage Grotesque + Onest (visual aprovado)
 import "@fontsource/funnel-display/300.css";
 import "@fontsource/funnel-display/400.css";
