@@ -6,5 +6,4 @@
   <url><loc>https://coinpag.com.br/status</loc><changefreq>daily</changefreq><priority>0.5</priority></url>
   <url><loc>https://coinpag.com.br/termos-de-uso</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
   <url><loc>https://coinpag.com.br/politica-de-privacidade</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
-  <url><loc>https://coinpag.com.br/membros-area/login</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
 </urlset>

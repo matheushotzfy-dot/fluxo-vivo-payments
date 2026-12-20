@@ -12,7 +12,6 @@ A conta é grátis e sem mensalidade. As taxas de cada forma de pagamento ficam 
 - [Status](/status): Status operacional dos serviços.
 - [Termos de Uso](/termos-de-uso): Termos e condições da plataforma.
 - [Política de Privacidade](/politica-de-privacidade): Tratamento de dados pessoais (LGPD).
-- [Área de Membros — Login](/membros-area/login): Acesso de alunos aos cursos.
 
 ## Optional
 

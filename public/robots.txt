@@ -6,7 +6,6 @@ Disallow: /manager
 Disallow: /manager/
 Disallow: /financeiro
 Disallow: /financeiro/
-Disallow: /membros/auth
 
 User-agent: Bingbot
 Allow: /

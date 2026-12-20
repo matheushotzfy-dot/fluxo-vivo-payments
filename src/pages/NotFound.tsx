@@ -7,10 +7,9 @@ import { usePageScroll } from "@/components/site/usePageScroll";
 import "@/components/site/site.css";
 import "./NotFound.css";
 
-/** Endereço que não existe. Mesma família da página inicial; quem chega aqui pode ser comprador, aluno ou vendedor. */
+/** Endereço que não existe. Quem chega aqui normalmente é cliente da conta (ou um link antigo). */
 const DESTINATIONS: { to: string; title: string; text: string; icon: IconName; tone: ChipTone }[] = [
-  { to: "/membros-area", title: "Área de membros", text: "Comprou um curso? Entre com o e-mail da compra.", icon: "box", tone: "sky" },
-  { to: "/dashboard", title: "Painel do vendedor", text: "Vendas, saques, produtos e links de pagamento.", icon: "home", tone: "blue" },
+  { to: "/dashboard", title: "Painel do vendedor", text: "Vendas, saldo, saques e integrações.", icon: "home", tone: "blue" },
   { to: "/status", title: "Status dos serviços", text: "Veja se o painel, o login e os pagamentos estão no ar.", icon: "shield", tone: "teal" },
 ];
 

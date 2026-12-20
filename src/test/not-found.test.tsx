@@ -11,7 +11,8 @@ describe("página não encontrada", () => {
     expect(screen.getByText("/link-antigo")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ir para o início" })).toHaveAttribute("href", "/");
     expect(screen.getByRole("link", { name: "Entrar na conta" })).toHaveAttribute("href", "/auth");
-    expect(screen.getByRole("link", { name: "Área de membros" })).toHaveAttribute("href", "/membros-area");
+    expect(screen.getByRole("link", { name: "Painel do vendedor" })).toHaveAttribute("href", "/dashboard");
+    expect(screen.queryByRole("link", { name: "Área de membros" })).not.toBeInTheDocument();
     expect(screen.queryByText(/Dashboard/)).not.toBeInTheDocument();
   });
 });
