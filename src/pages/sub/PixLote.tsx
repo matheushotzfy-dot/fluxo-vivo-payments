@@ -36,6 +36,7 @@ export default function PixLote() {
   const vitrine = q.source === "vitrine";
   const sensitive = useSensitiveConfirm("Confirme sua senha");
   const input = useRef<HTMLInputElement>(null);
+  const checkRef = useRef<HTMLDivElement>(null);
   const [arquivo, setArquivo] = useState<{ nome: string; bytes: number } | null>(null);
   const [leitura, setLeitura] = useState<LoteLeitura | null>(null);
   const [verLinhas, setVerLinhas] = useState<"erros" | "todas">("erros");
@@ -58,6 +59,7 @@ export default function PixLote() {
     const res = lerLote(text, { subcontasAtivas: subcontas.length ? new Set(subcontas.map((s) => s.id)) : null }, file.size);
     setLeitura(res);
     setVerLinhas(res.ok && res.linhas.some((l) => l.erros.length) ? "erros" : "todas");
+    window.setTimeout(() => checkRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
   };
   const limpar = () => { setArquivo(null); setLeitura(null); if (input.current) input.current.value = ""; };
 
@@ -126,6 +128,7 @@ export default function PixLote() {
         ]} />
       )}
 
+      <div ref={checkRef} className="lt-anchor" />
       {arquivo ? (
         <ListCard
           className="lt-check"
