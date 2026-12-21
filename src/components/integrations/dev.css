@@ -1,0 +1,80 @@
+/* Telas de desenvolvedor da sub, desenho v2 (docs/design/sub/v2/20..23). Prefixo dv-. Só dentro de [data-cn]. */
+
+[data-cn] { --dv-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace; }
+
+[data-cn] .dv-mono { font-family: var(--dv-mono); font-size: .93em; font-weight: 450; letter-spacing: 0; color: inherit; background: none; padding: 0; }
+[data-cn] .dv-pills { gap: 8px; }
+
+/* código */
+[data-cn] .dv-code { margin: 0; padding: 16px; font: 450 12.5px/1.65 var(--dv-mono); color: rgb(var(--cn-ink)); white-space: pre-wrap; word-break: break-word; overflow-x: auto; }
+[data-cn] .dv-code .dv-k { color: #FFB27A; }
+[data-cn] .dv-code .dv-s { color: #F5F5F6; }
+[data-cn] .dv-code .dv-n { color: #8FB4FF; }
+[data-cn] .dv-code .dv-c { color: rgb(var(--cn-ink-4)); }
+[data-cn] .dv-codecard { border-radius: 14px; background: #0D0D0F; box-shadow: 0 0 0 1px var(--cn-hair) inset; overflow: hidden; }
+[data-cn] .dv-codecard-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 44px; padding: 0 8px 0 16px; border-bottom: 1px solid var(--cn-hair); font-size: 12.5px; color: rgb(var(--cn-ink-2)); }
+[data-cn] .dv-codecard-h > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+[data-cn] .dv-method { display: inline-grid; place-items: center; height: 22px; min-width: 44px; padding: 0 6px; border-radius: 6px; font: 600 11px/1 var(--dv-mono); letter-spacing: .02em; background: rgb(var(--cn-surface-3)); color: rgb(var(--cn-ink-2)); flex: none; }
+[data-cn] .dv-method[data-m="POST"] { background: rgb(255 122 26 / .12); color: #FF9A4D; }
+[data-cn] .dv-method[data-m="GET"] { background: rgb(122 167 255 / .12); color: rgb(var(--cn-run)); }
+[data-cn] .dv-method[data-m="DELETE"] { background: rgb(255 97 102 / .12); color: rgb(var(--cn-bad)); }
+[data-cn] .dv-method:is([data-m="PUT"], [data-cn] [data-m="PATCH"]) { background: rgb(242 181 68 / .12); color: rgb(var(--cn-warn)); }
+
+[data-cn] .dv-lrow { display: flex; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--cn-hair); }
+[data-cn] .dv-lrow:last-child { border-bottom: 0; padding-bottom: 0; }
+[data-cn] .dv-lrow:first-child { padding-top: 4px; }
+[data-cn] .dv-lrow-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+[data-cn] .dv-lrow-t b { font-weight: 550; font-size: 14px; line-height: 1.3; }
+[data-cn] .dv-lrow-t span { font-size: 12px; color: rgb(var(--cn-ink-3)); margin-top: 2px; line-height: 1.4; }
+
+[data-cn] .dv-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+[data-cn] .dv-k12 { font-size: 12px; color: rgb(var(--cn-ink-3)); }
+[data-cn] .dv-big { font-size: 32px; font-weight: 600; letter-spacing: -.03em; line-height: 1; }
+
+/* ── Chaves de API (20) ── */
+[data-cn] .dv-creds .cn-fbar { border-bottom: 1px solid var(--cn-hair); }
+[data-cn] .dv-cred { padding: 20px 24px; border-bottom: 1px solid var(--cn-hair); }
+[data-cn] .dv-cred:last-child { border-bottom: 0; }
+[data-cn] .dv-cred-hd { display: flex; align-items: center; gap: 12px; }
+[data-cn] .dv-cred-tl { flex: 1; min-width: 0; }
+[data-cn] .dv-cred-t { display: flex; align-items: center; gap: 8px; min-width: 0; }
+[data-cn] .dv-cred-nm { font-size: 16px; font-weight: 600; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-cn] .dv-cred-s { font-size: 13px; color: rgb(var(--cn-ink-3)); }
+[data-cn] .dv-cred-ids { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 14px; }
+[data-cn] .dv-cred-ids .cn-idm { font-size: 13px; }
+[data-cn] .dv-cred-sec { font-size: 13px; color: rgb(var(--cn-ink-3)); }
+[data-cn] .dv-cred-sec .dv-mono { color: rgb(var(--cn-ink-3)); }
+[data-cn] .dv-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+[data-cn] .dv-tags .cn-label-tag { font-size: 12px; }
+[data-cn] .dv-cred-meta { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1.2fr; gap: 24px; margin-top: 18px; padding-top: 16px; border-top: 1px dashed var(--cn-hair-2); }
+[data-cn] .dv-cred-meta .k { font-size: 12px; color: rgb(var(--cn-ink-3)); }
+[data-cn] .dv-cred-meta .v { font-size: 13px; font-weight: 550; margin-top: 4px; }
+[data-cn] .dv-cred-meta .v small { font-size: 13px; font-weight: 400; color: rgb(var(--cn-ink-3)); }
+[data-cn] .dv-cred-meta .cn-meter { margin-top: 8px; }
+[data-cn] .dv-cred[data-off] .dv-cred-nm, [data-cn] .dv-cred[data-off] .cn-idm { color: rgb(var(--cn-ink-3)); }
+[data-cn] .dv-cred .cn-note { margin-top: 16px; }
+[data-cn] .dv-cred-swap { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+[data-cn] .dv-slots { display: flex; gap: 6px; margin-top: 16px; }
+[data-cn] .dv-slots i { flex: 1; height: 6px; border-radius: 3px; background: rgb(var(--cn-surface-3)); }
+[data-cn] .dv-slots i[data-on] { background: rgb(var(--cn-accent)); }
+[data-cn] .dv-slots i[data-dead] { background: rgb(var(--cn-ink-4)); }
+[data-cn] .dv-parts { display: grid; gap: 10px; margin-top: 4px; }
+[data-cn] .dv-parts > div { padding: 14px 16px; border-radius: 14px; background: rgb(var(--cn-surface-2)); box-shadow: 0 0 0 1px var(--cn-hair) inset; }
+[data-cn] .dv-parts dt { font: 500 13px/1.4 var(--dv-mono); color: rgb(var(--cn-ink)); }
+[data-cn] .dv-parts dd { font-size: 13px; color: rgb(var(--cn-ink-3)); margin-top: 4px; }
+[data-cn] .dv-parts b { color: rgb(var(--cn-ink-2)); font-weight: 600; }
+
+/* segredo mostrado uma vez */
+[data-cn] .dv-slab { display: flex; justify-content: space-between; gap: 12px; margin: 4px 0 8px; font-size: 13px; font-weight: 550; color: rgb(var(--cn-ink-2)); }
+[data-cn] .dv-slab span { color: rgb(var(--cn-ink-4)); font-weight: 400; }
+[data-cn] .dv-secret { display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 16px; border-radius: 14px; background: #0D0D0F; box-shadow: 0 0 0 1px var(--cn-hair-2) inset; }
+[data-cn] .dv-secret[data-hot] { box-shadow: 0 0 0 1px rgb(255 122 26 / .45) inset, 0 0 0 3px rgb(255 122 26 / .10); }
+[data-cn] .dv-secret-v { flex: 1; min-width: 0; font: 500 13px/1.5 var(--dv-mono); color: rgb(var(--cn-ink)); word-break: break-all; cursor: text; user-select: all; }
+[data-cn] .dv-secret-v span { color: rgb(var(--cn-ink-3)); }
+[data-cn] .dv-check { padding: 14px 16px; border-radius: 14px; background: rgb(var(--cn-surface-2)); box-shadow: 0 0 0 1px var(--cn-hair) inset; }
+
+@media (max-width: 900px) {
+  [data-cn] .dv-cred { padding: 16px; }
+  [data-cn] .dv-cred-meta { grid-template-columns: 1fr 1fr; gap: 14px 16px; }
+}

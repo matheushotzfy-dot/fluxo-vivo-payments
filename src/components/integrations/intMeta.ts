@@ -49,6 +49,8 @@ export const daysUntil = (iso: string, now = Date.now()) => Math.ceil((new Date(
 export interface ApiKeyRow {
   id: string; name: string; public_key: string; secret_key_prefix: string; is_active: boolean;
   created_at: string; last_used_at: string | null; expires_at: string | null; revoked_at: string | null;
+  /** Escopos guardados com a chave (só leitura na tela). */
+  permissions?: string[] | null;
 }
 export type KeyState = "active" | "paused" | "expired" | "revoked";
 

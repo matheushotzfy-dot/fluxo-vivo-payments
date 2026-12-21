@@ -1,26 +1,11 @@
 import type { ReactNode } from "react";
-import { useSearchParams } from "react-router-dom";
-import { PageHeader, PillNav } from "@/components/kit";
-import { parseIntegrationTab } from "./intMeta";
+import { PageHeader } from "@/components/kit";
 import "./integrations.css";
 
-const SCREENS = [
-  { value: "webhooks", label: "Webhooks", to: "/integracoes?tab=webhooks" },
-  { value: "keys", label: "Credenciais de API", to: "/integracoes?tab=keys" },
-  { value: "api", label: "Documentação", to: "/integracoes?tab=api" },
-];
-
 /**
- * Topo das três telas de Integrações: o título da tela (é o primeiro `.cn-head`, então divide a linha com as
- * pílulas da casca) e, logo abaixo, as telas da seção em pílulas. A tela ligada sai do `?tab=` (a URL pode
- * trazer mais parâmetros, como `?e=` de um endpoint).
+ * Topo das telas de Integrações (Chaves de API, Webhooks, Documentação). Desde o desenho v2 cada uma é um item do
+ * menu (Desenvolvedores), então não há mais pílulas entre elas: só o título, o subtítulo e as ações.
  */
 export function IntegrationsHead({ title, subtitle, actions }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode }) {
-  const [params] = useSearchParams();
-  return (
-    <>
-      <PageHeader className="cn-rise" title={title} subtitle={subtitle} actions={actions} stack />
-      <PillNav label="Telas de Integrações" value={parseIntegrationTab(params.get("tab"))} items={SCREENS} className="ig-tabs cn-rise" />
-    </>
-  );
+  return <PageHeader className="cn-rise" title={title} subtitle={subtitle} actions={actions} />;
 }

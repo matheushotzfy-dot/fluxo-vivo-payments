@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Check, Copy } from "lucide-react";
-import { Button, Dialog, Field, Input, Notice } from "@/components/kit";
+import { Check, Copy, TriangleAlert } from "lucide-react";
+import { Button, Checkbox, Dialog, Field, Input, Note, Notice } from "@/components/kit";
 import { copyText } from "@/components/seller-ui/copy";
 import "./integrations.css";
+import "./devParts";
 import { KEY_NAME_MAX } from "./intMeta";
 
 export interface KeyNameTarget { mode: "create" | "rename" | "replace"; name?: string; /** nome da chave que está sendo trocada */ from?: string }
@@ -65,6 +66,8 @@ export function KeyNameDialog({ target, taken = [], onOpenChange, onSave }: {
 export interface RevealedKey { name: string; public_key: string; secret_key: string; /** nome da chave que esta substitui */ replaces?: string }
 
 const SECRET_PREFIX = /^(sk_[a-z]+_)/;
+/** A função `generate-api-key` cria a chave com 90 dias de validade. */
+const KEY_DAYS = 90;
 
 function selectAll(el: HTMLElement) {
   const sel = window.getSelection();
@@ -77,60 +80,62 @@ function selectAll(el: HTMLElement) {
 
 /** A chave secreta só existe aqui: o servidor guarda apenas o hash. */
 export function SecretDialog({ value, onClose }: { value: RevealedKey | null; onClose: () => void }) {
-  const [copied, setCopied] = useState<"secret" | "public" | null>(null);
+  const [copied, setCopied] = useState<{ secret: boolean; public: boolean }>({ secret: false, public: false });
+  const [saved, setSaved] = useState(false);
   const [warn, setWarn] = useState(false);
-  useEffect(() => { if (value) { setCopied(null); setWarn(false); } }, [value]);
+  useEffect(() => { if (value) { setCopied({ secret: false, public: false }); setSaved(false); setWarn(false); } }, [value]);
 
   const copy = async (which: "secret" | "public") => {
     if (!value) return;
     const ok = await copyText(which === "secret" ? value.secret_key : value.public_key, which === "secret" ? "Chave secreta copiada." : "Chave pública copiada.");
-    if (ok) { setCopied(which); if (which === "secret") setWarn(false); }
+    if (ok) { setCopied((c) => ({ ...c, [which]: true })); if (which === "secret") setWarn(false); }
   };
 
   // Fechar sem ter copiado a secreta pede uma segunda confirmação: depois disso a chave não volta.
   const close = () => {
-    if (copied !== "secret" && !warn) { setWarn(true); return; }
+    if (!copied.secret && !warn) { setWarn(true); return; }
     onClose();
   };
 
   const secret = value?.secret_key ?? "";
   const prefix = secret.match(SECRET_PREFIX)?.[1] ?? "";
+  const until = new Date(Date.now() + KEY_DAYS * 86_400_000).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
 
   return (
-    <Dialog open={!!value} onOpenChange={() => { /* só fecha pelo botão: a chave não aparece de novo */ }} size="md" className="ig-noclose"
-      title="Copie sua chave secreta" description={value?.name}
+    <Dialog open={!!value} onOpenChange={() => { /* só fecha pelo botão: a chave não aparece de novo */ }} size="lg" className="ig-noclose"
+      title="Credencial criada" description={value ? `${value.name}, vale até ${until}` : undefined}
+      footerLead={copied.secret ? "Chave secreta copiada" : "Chave secreta ainda não copiada"}
       footer={<>
-        <Button variant={warn ? "ghost" : "primary"} onClick={close}>{warn ? "Fechar mesmo assim" : "Já guardei a chave"}</Button>
-        {warn && <Button variant="primary" icon={<Copy aria-hidden />} onClick={() => { void copy("secret"); }}>Copiar a chave secreta</Button>}
+        {warn && <Button variant="ghost" onClick={close}>Fechar mesmo assim</Button>}
+        {warn
+          ? <Button variant="primary" icon={<Copy aria-hidden />} onClick={() => { void copy("secret"); }}>Copiar a chave secreta</Button>
+          : <Button variant="primary" onClick={close} disabled={!saved && !copied.secret}>Já guardei, fechar</Button>}
       </>}>
-      <div className="ky-secret">
-        <div className="ky-secret-top">
-          <span>Chave secreta</span>
-          <Button size="sm" variant="glass" icon={copied === "secret" ? <Check aria-hidden /> : <Copy aria-hidden />} onClick={() => { void copy("secret"); }}>{copied === "secret" ? "Copiada" : "Copiar"}</Button>
+      <Note tone="warn" icon={TriangleAlert}><b>Copie a chave secreta agora.</b> Por segurança, ela não aparece de novo depois que você fechar esta janela. Se perder, crie outra.</Note>
+
+      <div>
+        <div className="dv-slab">Chave pública <span>pode ser consultada depois</span></div>
+        <div className="dv-secret">
+          <span className="dv-secret-v">{value?.public_key}</span>
+          <Button size="sm" icon={copied.public ? <Check aria-hidden /> : <Copy aria-hidden />} onClick={() => { void copy("public"); }} aria-label="Copiar a chave pública">{copied.public ? "Copiada" : "Copiar"}</Button>
         </div>
-        <p id="secret-key" className="ky-secret-value" onClick={(e) => selectAll(e.currentTarget)}>
-          <span>{prefix}</span>{secret.slice(prefix.length)}
-        </p>
       </div>
 
-      <p className="cn-small cn-muted">
-        Esta é a única vez que a chave inteira aparece. Guarde num cofre de senhas ou numa variável de ambiente, nunca no código nem em repositório público. Se perder, crie outra.
-      </p>
+      <div>
+        <div className="dv-slab">Chave secreta <span>aparece só agora</span></div>
+        <div className="dv-secret" data-hot>
+          <p id="secret-key" className="dv-secret-v" onClick={(e) => selectAll(e.currentTarget)}><span>{prefix}</span>{secret.slice(prefix.length)}</p>
+          <Button size="sm" variant={copied.secret ? "secondary" : "soft"} icon={copied.secret ? <Check aria-hidden /> : <Copy aria-hidden />} onClick={() => { void copy("secret"); }} aria-label="Copiar a chave secreta">{copied.secret ? "Copiada" : "Copiar"}</Button>
+        </div>
+      </div>
 
       {value?.replaces && (
-        <p className="ky-replaces">
+        <p className="cn-small cn-muted">
           Esta chave substitui &ldquo;{value.replaces}&rdquo;, que continua valendo até você revogar. Troque no seu sistema primeiro e revogue a antiga depois.
         </p>
       )}
 
-      <Field label="Chave pública" hint="A pública continua visível na lista de credenciais.">
-        {(c) => (
-          <div className="ig-secret">
-            <Input {...c} readOnly className="ig-mono" value={value?.public_key ?? ""} onFocus={(e) => e.currentTarget.select()} />
-            <Button variant="soft" icon={copied === "public" ? <Check aria-hidden /> : <Copy aria-hidden />} onClick={() => { void copy("public"); }}>{copied === "public" ? "Copiada" : "Copiar"}</Button>
-          </div>
-        )}
-      </Field>
+      <div className="dv-check"><Checkbox checked={saved} onCheckedChange={(v) => setSaved(v === true)} label="Guardei a chave secreta em local seguro (cofre de senhas ou variável de ambiente, nunca no código)." /></div>
       {warn && <Notice tone="warn">Você ainda não copiou a chave secreta, e ela não aparece de novo. Copie agora ou feche mesmo assim.</Notice>}
     </Dialog>
   );

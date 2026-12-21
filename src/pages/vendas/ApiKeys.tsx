@@ -6,19 +6,23 @@
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { BookOpenText, Hourglass, Plus } from "lucide-react";
+import { BookOpenText, Hourglass, KeyRound, Plus, Webhook } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Seo } from "@/components/Seo";
-import { Button, Card, ConfirmDialog, EmptyState, ErrorState, SearchInput, Skeleton } from "@/components/kit";
+import { Button, Card, CardHead, ConfirmDialog, ErrorState, FilterBar, Grid, Skeleton, StatusChip, TileIcon } from "@/components/kit";
+import { Pills, SideRow } from "@/components/integrations/devParts";
 import { IntegrationsHead } from "@/components/integrations/IntegrationsHead";
 import { copyText } from "@/components/seller-ui/copy";
 import { KeyNameDialog, SecretDialog, type KeyNameTarget, type RevealedKey, type SaveResult } from "@/components/integrations/KeyDialogs";
 import { KeyList } from "@/components/integrations/KeyList";
 import { MAX_API_KEYS, functionErrorMessage, keyState, nextKeyName, type ApiKeyRow } from "@/components/integrations/intMeta";
 
-const COLUMNS = "id, name, public_key, secret_key_prefix, is_active, created_at, last_used_at, expires_at, revoked_at";
+const COLUMNS = "id, name, public_key, secret_key_prefix, is_active, created_at, last_used_at, expires_at, revoked_at, permissions";
+
+type View = "active" | "paused" | "closed";
+const VIEW_OF = (k: ApiKeyRow): View => { const st = keyState(k); return st === "active" ? "active" : st === "paused" ? "paused" : "closed"; };
 
 type Confirm = { kind: "revoke" | "delete"; key: ApiKeyRow } | null;
 
@@ -27,7 +31,7 @@ export default function ApiKeys() {
   const [keys, setKeys] = useState<ApiKeyRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
-  const [q, setQ] = useState("");
+  const [view, setView] = useState<View | null>(null);
   const [nameTarget, setNameTarget] = useState<{ target: KeyNameTarget; id?: string; replaces?: ApiKeyRow } | null>(null);
   const [swapId, setSwapId] = useState<string | null>(null);
   const [revealed, setRevealed] = useState<RevealedKey | null>(null);
@@ -44,10 +48,14 @@ export default function ApiKeys() {
 
   useEffect(() => { void load(); }, [load]);
 
-  const shown = useMemo(() => {
-    const term = q.trim().toLowerCase();
-    return term ? keys.filter((k) => k.name.toLowerCase().includes(term) || k.public_key.toLowerCase().includes(term)) : keys;
-  }, [keys, q]);
+  const counts = useMemo(() => ({
+    active: keys.filter((k) => VIEW_OF(k) === "active").length,
+    paused: keys.filter((k) => VIEW_OF(k) === "paused").length,
+    closed: keys.filter((k) => VIEW_OF(k) === "closed").length,
+  }), [keys]);
+  // Sem escolha, abre a primeira aba que tem chave (Ativas, se houver).
+  const current: View = view ?? (counts.active ? "active" : counts.paused ? "paused" : counts.closed ? "closed" : "active");
+  const shown = useMemo(() => keys.filter((k) => VIEW_OF(k) === current), [keys, current]);
 
   const full = keys.length >= MAX_API_KEYS;
 
@@ -120,78 +128,96 @@ export default function ApiKeys() {
 
   return (
     <>
-      <Seo title="Credenciais de API | CoinPag Sub" description="Crie e gerencie as chaves que conectam a sua gateway à CoinPag Sub." path="/integracoes?tab=keys" noindex />
+      <Seo title="Chaves de API | CoinPag Sub" description="Crie e gerencie as chaves que conectam a sua gateway à CoinPag Sub." path="/integracoes?tab=keys" noindex />
 
       <IntegrationsHead
-        title="Credenciais de API"
-        subtitle="As chaves que o sistema da sua gateway usa para falar com a CoinPag Sub."
+        title="Chaves de API"
+        subtitle="As credenciais que o sistema da sua gateway usa para falar com a CoinPag Sub."
         actions={
           <>
             <Button asChild icon={<BookOpenText aria-hidden />}><Link to="/integracoes?tab=api">Documentação</Link></Button>
-            {!empty && <Button variant="primary" icon={<Plus aria-hidden />} onClick={newKey}>Nova chave</Button>}
+            {!empty && <Button variant="primary" icon={<Plus aria-hidden />} onClick={newKey}>Nova credencial</Button>}
           </>
         }
       />
 
-      <div className="ky-top cn-rise" style={{ "--d": 2 } as React.CSSProperties}>
-        <section className="cn-feature ky-api" aria-label="Situação da API">
-          <span className="ky-api-ic" aria-hidden><Hourglass /></span>
-          <div className="min-w-0">
-            <h2>A API Pix ainda está em implantação</h2>
-            <p>Cobranças e envios Pix pela API ainda não estão abertos. As chaves ficam guardadas e passam a valer quando abrirem; até lá não autenticam nada, por isso não há uso nem requisições para mostrar.</p>
-            <Button asChild size="sm" variant="soft"><Link to="/integracoes?tab=api#cobrancas">Ver a prévia da API</Link></Button>
-          </div>
-        </section>
-        <Card pad className="ky-cap" aria-label="Uso das chaves">
-          <p className="ky-cap-n"><b>{keys.length}</b><span>de {MAX_API_KEYS} chaves</span></p>
-          <span aria-hidden className="ky-cap-bar">
-            {Array.from({ length: MAX_API_KEYS }, (_, i) => <i key={i} data-on={i < keys.length || undefined} data-full={full || undefined} />)}
-          </span>
-          <p className="cn-small cn-muted">{full ? "Limite atingido. Exclua uma para criar outra." : `${active} ${active === 1 ? "ativa" : "ativas"}. As revogadas e vencidas também contam até você excluir.`}</p>
-        </Card>
-      </div>
-
-      {loadError ? (
-        <Card><ErrorState title="Não foi possível carregar as chaves" text="Confira sua conexão e tente de novo. Suas chaves continuam salvas." onRetry={() => { setLoading(true); void load(); }} /></Card>
-      ) : loading ? (
-        <div className="ky-list" aria-busy="true">{Array.from({ length: 2 }, (_, i) => <Skeleton key={i} height={132} className="ky-skel" />)}</div>
-      ) : empty ? (
-        <Card className="ky-empty cn-rise" style={{ "--d": 3 } as React.CSSProperties}>
-          <div className="ky-empty-text">
-            <h2>Cada chave vem em duas partes</h2>
-            <p>Crie uma chave para cada sistema da sua gateway. Se uma vazar, você revoga só ela e o resto continua funcionando.</p>
-            <div><Button variant="primary" icon={<Plus aria-hidden />} onClick={newKey}>Criar a primeira chave</Button></div>
-          </div>
-          <dl className="ky-parts">
-            <div>
-              <dt>pk_live_••••••••••••</dt>
-              <dd><b>Pública.</b> Identifica a sua conta. Pode aparecer em telas e registros.</dd>
-            </div>
-            <div data-secret>
-              <dt>sk_live_••••••••••••••••••••</dt>
-              <dd><b>Secreta.</b> Autoriza as ações. Aparece inteira uma única vez, na hora de criar.</dd>
-            </div>
-          </dl>
-        </Card>
-      ) : (
-        <>
-          {keys.length > 3 && <SearchInput label="Buscar chave" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nome ou chave pública" className="ky-search" />}
-          {shown.length === 0 ? (
-            <Card><EmptyState title="Nenhuma chave encontrada" text="Tente outro nome." actions={<Button onClick={() => setQ("")}>Limpar busca</Button>} /></Card>
+      <Grid cols="main" className="cn-rise">
+        <Card className="dv-creds" aria-label="Credenciais">
+          {loadError ? (
+            <ErrorState title="Não foi possível carregar as chaves" text="Confira sua conexão e tente de novo. Suas chaves continuam salvas." onRetry={() => { setLoading(true); void load(); }} />
+          ) : loading ? (
+            <div className="dv-cred" aria-busy="true"><Skeleton height={150} /></div>
+          ) : empty ? (
+            <>
+              <CardHead title="Cada credencial vem em duas partes" description="Crie uma para cada sistema da sua gateway. Se uma vazar, você revoga só ela e o resto continua funcionando." />
+              <div className="cn-card-body">
+                <dl className="dv-parts">
+                  <div><dt>pk_live_••••••••••••</dt><dd><b>Pública.</b> Identifica a sua conta. Pode aparecer em telas e registros.</dd></div>
+                  <div><dt>sk_live_••••••••••••••••••••</dt><dd><b>Secreta.</b> Autoriza as ações. Aparece inteira uma única vez, na hora de criar.</dd></div>
+                </dl>
+                <div style={{ marginTop: 16 }}><Button variant="primary" icon={<Plus aria-hidden />} onClick={newKey}>Criar a primeira credencial</Button></div>
+              </div>
+            </>
           ) : (
-            <KeyList
-              keys={shown} busyId={busyId} swapId={swapId}
-              onCopy={copyPublic}
-              onRename={(k) => setNameTarget({ target: { mode: "rename", name: k.name }, id: k.id })}
-              onSwap={swapKey}
-              onToggle={(k) => void toggle(k)}
-              onRevoke={(k) => setConfirm({ kind: "revoke", key: k })}
-              onDelete={(k) => setConfirm({ kind: "delete", key: k })}
-              onDismissSwap={() => setSwapId(null)}
-            />
+            <>
+              <FilterBar>
+                <Pills<View> label="Filtrar credenciais" value={current} onChange={setView} items={[
+                  { value: "active", label: "Ativas", count: counts.active },
+                  { value: "paused", label: "Pausadas", count: counts.paused },
+                  { value: "closed", label: "Revogadas e vencidas", count: counts.closed },
+                ]} />
+              </FilterBar>
+              {shown.length === 0 ? (
+                <p className="dv-cred cn-mut">{current === "paused" ? "Nenhuma credencial pausada." : current === "closed" ? "Nenhuma credencial revogada ou vencida." : "Nenhuma credencial ativa."}</p>
+              ) : (
+                <KeyList
+                  keys={shown} busyId={busyId} swapId={swapId}
+                  onCopy={copyPublic}
+                  onRename={(k) => setNameTarget({ target: { mode: "rename", name: k.name }, id: k.id })}
+                  onSwap={swapKey}
+                  onToggle={(k) => void toggle(k)}
+                  onRevoke={(k) => setConfirm({ kind: "revoke", key: k })}
+                  onDelete={(k) => setConfirm({ kind: "delete", key: k })}
+                  onDismissSwap={() => setSwapId(null)}
+                />
+              )}
+            </>
           )}
-        </>
-      )}
+        </Card>
+
+        <aside className="dv-side" aria-label="Resumo">
+          <Card pad aria-label="Uso das credenciais">
+            <div className="flex items-center justify-between gap-3"><span className="cn-small" style={{ fontWeight: 600, color: "rgb(var(--cn-ink-2))" }}>Credenciais de produção</span><StatusChip plain>Limite de {MAX_API_KEYS}</StatusChip></div>
+            <p className="flex items-baseline gap-2" style={{ marginTop: 16 }}><span className="dv-big">{keys.length}</span><span className="cn-mut">de {MAX_API_KEYS} em uso</span></p>
+            <span aria-hidden className="dv-slots">
+              {Array.from({ length: MAX_API_KEYS }, (_, i) => {
+                const k = keys[i];
+                const dead = k && VIEW_OF(k) === "closed";
+                return <i key={i} data-on={(k && !dead) || undefined} data-dead={dead || undefined} />;
+              })}
+            </span>
+            <p className="cn-small cn-mut" style={{ marginTop: 12 }}>
+              {full ? "Limite atingido. Exclua uma revogada ou vencida para criar outra." : `${counts.active} ${counts.active === 1 ? "ativa" : "ativas"}${counts.closed ? ` e ${counts.closed} ${counts.closed === 1 ? "revogada ou vencida" : "revogadas ou vencidas"}` : ""}. As revogadas e vencidas contam no limite até você excluir.`}
+            </p>
+          </Card>
+
+          <Card aria-label="Situação da API">
+            <CardHead title="API Pix em implantação" description="O que já funciona e o que ainda vem" />
+            <div className="cn-card-body">
+              <SideRow lead={<TileIcon icon={Hourglass} tone="warn" size="sm" />} title="Cobranças e envios pela API" sub="Ainda não abertos. As credenciais ficam guardadas e passam a valer quando abrirem." end={<StatusChip tone="warn">Em breve</StatusChip>} />
+              <SideRow lead={<TileIcon icon={Webhook} tone="ok" size="sm" />} title="Webhooks" sub="Já funcionam: cada Pix pago, devolução e saque chega assinado no seu servidor." end={<StatusChip tone="ok">No ar</StatusChip>} />
+              <SideRow lead={<TileIcon icon={KeyRound} tone="neutral" size="sm" />} title="Segredo da credencial" sub="Guardado só como hash. Nem a equipe consegue ver de novo." />
+            </div>
+          </Card>
+
+          <Card pad aria-label="Prévia da API">
+            <div className="flex items-center gap-3">
+              <TileIcon icon={BookOpenText} tone="run" />
+              <div className="min-w-0 flex-1"><b style={{ fontWeight: 600 }}>Quer ver como vai ser?</b><p className="cn-small cn-mut" style={{ marginTop: 2 }}>A documentação tem a prévia das rotas de cobrança e envio. <Link to="/integracoes?tab=api" className="cn-link">Abrir</Link></p></div>
+            </div>
+          </Card>
+        </aside>
+      </Grid>
 
       <KeyNameDialog target={nameTarget?.target ?? null} taken={keys.map((k) => k.name)} onOpenChange={(o) => { if (!o) setNameTarget(null); }} onSave={saveName} />
       <SecretDialog value={revealed} onClose={() => setRevealed(null)} />

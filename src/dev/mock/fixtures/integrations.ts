@@ -46,9 +46,9 @@ export const integrationTables: Record<string, () => Row[]> = {
   app_integrations_safe: appRows,
   app_deliveries: () => deliveries("app"),
   api_keys: () => [
-    { id: uid("key:1"), user_id: ana.id, name: "Loja principal", public_key: "pk_live_8f3a1c9e27b4d605", secret_key_prefix: "sk_live_4b7e", secret_key_hash: null, hash_version: "v2", permissions: ["charges:write", "charges:read"], ip_allowlist: [], is_active: true, last_used_at: ago(0.2), expires_at: inDays(61), revoked_at: null, created_at: ago(29), updated_at: ago(29) },
-    { id: uid("key:2"), user_id: ana.id, name: "Integração ERP", public_key: "pk_live_c21d7a40e9f6b318", secret_key_prefix: "sk_live_91ad", secret_key_hash: null, hash_version: "v2", permissions: ["charges:read"], ip_allowlist: [], is_active: true, last_used_at: ago(6), expires_at: inDays(9), revoked_at: null, created_at: ago(81), updated_at: ago(81) },
-    { id: uid("key:3"), user_id: ana.id, name: "Site antigo", public_key: "pk_live_05be83f1a7c29d64", secret_key_prefix: "sk_live_0c3f", secret_key_hash: null, hash_version: "v2", permissions: ["charges:read"], ip_allowlist: [], is_active: false, last_used_at: ago(70), expires_at: ago(12), revoked_at: ago(12), created_at: ago(102), updated_at: ago(12) },
+    { id: uid("key:1"), user_id: ana.id, name: "Servidor de produção", public_key: "pk_live_8f3a41c7b92ed605", secret_key_prefix: "sk_live_7Hq2", secret_key_hash: null, hash_version: "v2", permissions: ["cobrancas.escrever", "cobrancas.ler", "devolucoes.escrever", "saldo.ler", "extrato.ler", "subcontas.ler"], ip_allowlist: [], is_active: true, last_used_at: ago(0.2), expires_at: inDays(61), revoked_at: null, created_at: ago(29), updated_at: ago(29) },
+    { id: uid("key:2"), user_id: ana.id, name: "Worker de saques", public_key: "pk_live_c21d07aa5e44b318", secret_key_prefix: "sk_live_9xKe", secret_key_hash: null, hash_version: "v2", permissions: ["envios.escrever", "envios.ler", "lotes.escrever"], ip_allowlist: [], is_active: true, last_used_at: ago(6), expires_at: inDays(9), revoked_at: null, created_at: ago(81), updated_at: ago(81) },
+    { id: uid("key:3"), user_id: ana.id, name: "Homologação", public_key: "pk_live_05be83f1a7c29d64", secret_key_prefix: "sk_live_4Lm0", secret_key_hash: null, hash_version: "v2", permissions: ["cobrancas.ler"], ip_allowlist: [], is_active: false, last_used_at: ago(70), expires_at: ago(12), revoked_at: ago(12), created_at: ago(102), updated_at: ago(12) },
   ],
   product_pixels: () => [], // product_pixels_safe (a visão que a tela lê) mora em catalog.ts
 };

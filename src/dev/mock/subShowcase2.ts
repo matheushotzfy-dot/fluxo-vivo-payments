@@ -214,7 +214,7 @@ const ERRORS: Array<{ status: number; code: string; msg: string }> = [
   { status: 429, code: "limite_de_chamadas", msg: "Muitas chamadas. Tente de novo em 12 segundos." },
   { status: 502, code: "parceira_indisponivel", msg: "A instituição parceira não respondeu a tempo." },
 ];
-const KEYS = [{ name: "Servidor de produção", prefix: "cs_live_7Hq2", env: "producao" as const }, { name: "Worker de saques", prefix: "cs_live_9xKe", env: "producao" as const }, { name: "Homologação", prefix: "cs_test_4Lm0", env: "teste" as const }];
+const KEYS = [{ name: "Servidor de produção", prefix: "pk_live_8f3a41c7b92ed605", env: "producao" as const }, { name: "Worker de saques", prefix: "pk_live_c21d07aa5e44b318", env: "producao" as const }, { name: "Homologação", prefix: "pk_live_05be83f1a7c29d64", env: "teste" as const }];
 const IPS = ["203.0.113.24", "203.0.113.25", "198.51.100.7", "192.0.2.140"];
 const totalW = ROUTES.reduce((s, r) => s + r.w, 0);
 const pickRoute = () => { let x = rnd() * totalW; for (const r of ROUTES) { x -= r.w; if (x <= 0) return r; } return ROUTES[0]!; };

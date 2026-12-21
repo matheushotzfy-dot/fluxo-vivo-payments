@@ -118,7 +118,8 @@ describe("SecretDialog", () => {
   it("fechar sem copiar pede uma segunda confirmação", () => {
     const onClose = vi.fn();
     render(<SecretDialog value={value} onClose={onClose} />);
-    fireEvent.click(screen.getByText("Já guardei a chave"));
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByText("Já guardei, fechar"));
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByRole("alert").textContent).toMatch(/ainda não copiou/);
     fireEvent.click(screen.getByText("Fechar mesmo assim"));
@@ -127,9 +128,9 @@ describe("SecretDialog", () => {
   it("depois de copiar, fecha de primeira", async () => {
     const onClose = vi.fn();
     render(<SecretDialog value={value} onClose={onClose} />);
-    fireEvent.click(screen.getAllByText("Copiar")[0]);
+    fireEvent.click(screen.getByLabelText("Copiar a chave secreta"));
     await screen.findByText("Copiada");
-    fireEvent.click(screen.getByText("Já guardei a chave"));
+    fireEvent.click(screen.getByText("Já guardei, fechar"));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
   it("avisa qual chave esta substitui e mostra a secreta inteira", () => {
