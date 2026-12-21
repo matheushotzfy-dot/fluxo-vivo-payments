@@ -8,6 +8,7 @@ import { usePlatformPauses } from "@/hooks/usePlatformPauses";
 import { useProfile } from "@/hooks/useProfile";
 import { usePrivacyMode } from "@/hooks/usePrivacyMode";
 import { useLedgerBalance, usePixKeys, useWithdrawals } from "@/hooks/useQueryData";
+import { useSaquesVitrine } from "@/features/sub/useSubMoney";
 import {
   Button, Card, Cell, CnRoot, DataTable, ErrorState, IconButton, Money, Notice, PageHeader,
   Pagination, SearchInput, Segmented, Skeleton, StatusTag, Toolbar, formatBRL, type Column,
@@ -67,13 +68,15 @@ export default function Saques({ tabs }: { tabs?: ReactNode } = {}) {
   const [filter, setFilter] = useState<Filter>("all");
   const [page, setPage] = useState(1);
 
-  const balance = balanceQ.data ?? null;
+  // Vitrine (VITE_MOCK=1): saldo, "a liberar" e histórico da gateway de exemplo, os mesmos da Visão geral e do Extrato.
+  const vit = useSaquesVitrine(pixKeys[0]?.id ?? null);
+  const balance = vit ? vit.balance : balanceQ.data ?? null;
   const fee = feeQ.data ?? null;
-  const withdrawals = useMemo(() => withdrawalsQ.data ?? [], [withdrawalsQ.data]);
+  const withdrawals = useMemo(() => vit?.withdrawals ?? withdrawalsQ.data ?? [], [vit, withdrawalsQ.data]);
   const hasAddress = !!profile?.zip_code && !!profile?.street && !!profile?.street_number && !!profile?.city && !!profile?.state;
 
   const review = useMemo(() => sumInReview(withdrawals), [withdrawals]);
-  const release = useMemo(() => releaseSlots(retainedQ.data?.items ?? [], new Date(), 4), [retainedQ.data]);
+  const release = useMemo(() => releaseSlots(vit?.retained ?? retainedQ.data?.items ?? [], new Date(), 4), [vit, retainedQ.data]);
   const counts = useMemo(() => {
     const c: Record<Filter, number> = { all: withdrawals.length, approved: 0, pending: 0, rejected: 0 };
     for (const w of withdrawals) { const k = withdrawStatusKey(w.status); if (k !== "other") c[k] += 1; }
@@ -191,7 +194,10 @@ export default function Saques({ tabs }: { tabs?: ReactNode } = {}) {
     },
   ];
 
-  const balanceError = balanceQ.isError && balance == null;
+  const balanceError = !vit && balanceQ.isError && balance == null;
+  // No vitrine nada espera o banco.
+  const balancePending = !vit && balanceQ.isPending, retainedPending = !vit && retainedQ.isPending, retainedError = !vit && retainedQ.isError;
+  const wdPending = !vit && withdrawalsQ.isPending, wdError = !vit && withdrawalsQ.isError;
   const firstKey = pixKeys[0];
   const nextSlot = release.slots[0];
 
@@ -235,7 +241,7 @@ export default function Saques({ tabs }: { tabs?: ReactNode } = {}) {
             </div>
 
             <div className="tf-amount">
-              {balanceQ.isPending ? <Skeleton width={320} height={56} /> : balanceError ? (
+              {balancePending ? <Skeleton width={320} height={56} /> : balanceError ? (
                 <div className="tf-bal-err" role="alert">
                   <p>Não conseguimos ler o saldo agora.</p>
                   <Button size="sm" busy={balanceQ.isFetching} onClick={() => void balanceQ.refetch()}>Tentar de novo</Button>
@@ -257,17 +263,17 @@ export default function Saques({ tabs }: { tabs?: ReactNode } = {}) {
             <div className="tf-trio">
               <div>
                 <span className="tf-lbl"><Clock aria-hidden />A liberar</span>
-                {retainedQ.isPending ? <Skeleton width={120} height={24} /> : retainedQ.isError
+                {retainedPending ? <Skeleton width={120} height={24} /> : retainedError
                   ? <strong className="tf-dash">—</strong>
                   : <strong><Money size="md" value={release.total} hidden={hidden} /></strong>}
-                <em>{retainedQ.isError ? "não carregou" : nextSlot ? `próxima parte: ${nextSlot.label.toLowerCase()}` : "nada retido agora"}</em>
+                <em>{retainedError ? "não carregou" : nextSlot ? `próxima parte: ${nextSlot.label.toLowerCase()}` : "nada retido agora"}</em>
               </div>
               <div>
                 <span className="tf-lbl"><Hourglass aria-hidden />Saques em análise</span>
-                {withdrawalsQ.isPending ? <Skeleton width={120} height={24} /> : withdrawalsQ.isError
+                {wdPending ? <Skeleton width={120} height={24} /> : wdError
                   ? <strong className="tf-dash">—</strong>
                   : <strong><Money size="md" value={review.total} hidden={hidden} /></strong>}
-                <em className={review.count > 0 ? "tf-warn" : undefined}>{withdrawalsQ.isError ? "não carregou" : review.count === 0 ? "nenhum pedido" : review.count === 1 ? "1 pedido na fila" : `${review.count} pedidos na fila`}</em>
+                <em className={review.count > 0 ? "tf-warn" : undefined}>{wdError ? "não carregou" : review.count === 0 ? "nenhum pedido" : review.count === 1 ? "1 pedido na fila" : `${review.count} pedidos na fila`}</em>
               </div>
               <div>
                 <span className="tf-lbl"><Building2 aria-hidden />Conta de destino</span>
@@ -285,8 +291,8 @@ export default function Saques({ tabs }: { tabs?: ReactNode } = {}) {
                   <p>Quando cada valor retido cai no saldo disponível.</p>
                 </div>
               </div>
-              {retainedQ.isPending ? <div className="tf-rel-body"><Skeleton height={46} /><Skeleton height={46} /><Skeleton height={46} /></div>
-                : retainedQ.isError ? <ErrorState title="Não deu para ler o que vai liberar" onRetry={() => void retainedQ.refetch()} retrying={retainedQ.isFetching} />
+              {retainedPending ? <div className="tf-rel-body"><Skeleton height={46} /><Skeleton height={46} /><Skeleton height={46} /></div>
+                : retainedError ? <ErrorState title="Não deu para ler o que vai liberar" onRetry={() => void retainedQ.refetch()} retrying={retainedQ.isFetching} />
                 : release.slots.length === 0 ? <p className="tf-rel-empty">Nada retido agora. Valores que ainda vão cair no saldo aparecem aqui, com o dia de cada parte.</p>
                 : (
                   <ul className="tf-rel-list">
@@ -299,7 +305,7 @@ export default function Saques({ tabs }: { tabs?: ReactNode } = {}) {
                     ))}
                   </ul>
                 )}
-              {!retainedQ.isPending && !retainedQ.isError && release.slots.length > 0 && (
+              {!retainedPending && !retainedError && release.slots.length > 0 && (
                 <p className="tf-rel-total"><span>Total a liberar</span><Money value={release.total} hidden={hidden} /></p>
               )}
             </Card>
@@ -333,14 +339,14 @@ export default function Saques({ tabs }: { tabs?: ReactNode } = {}) {
               columns={columns}
               rows={pageItems}
               rowKey={(w) => w.id}
-              loading={withdrawalsQ.isPending}
+              loading={wdPending}
               skeletonRows={4}
-              error={withdrawalsQ.isError ? { title: "Não deu para carregar o histórico", text: "Confira sua conexão e tente de novo. Os saques continuam seguros.", onRetry: () => void withdrawalsQ.refetch(), retrying: withdrawalsQ.isFetching } : null}
+              error={wdError ? { title: "Não deu para carregar o histórico", text: "Confira sua conexão e tente de novo. Os saques continuam seguros.", onRetry: () => void withdrawalsQ.refetch(), retrying: withdrawalsQ.isFetching } : null}
               empty={withdrawals.length === 0
                 ? { title: "Nenhum saque ainda", text: "Quando você pedir o primeiro saque, ele aparece aqui com a situação e o valor que chegou.", actions: <Button variant="primary" icon={<Send aria-hidden />} onClick={openWithdraw}>Sacar para a conta da empresa</Button> }
                 : { title: "Nada com esse filtro", text: "Tente outra situação ou apague a busca.", actions: <Button variant="soft" onClick={() => { setSearch(""); setFilter("all"); setPage(1); }}>Limpar filtros</Button> }}
             />
-            {!withdrawalsQ.isPending && !withdrawalsQ.isError && filtered.length > 0 && (
+            {!wdPending && !wdError && filtered.length > 0 && (
               <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} noun={filtered.length === 1 ? "saque" : "saques"} onPageChange={setPage} />
             )}
           </Card>
