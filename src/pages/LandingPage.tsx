@@ -6,7 +6,7 @@
  */
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, ArrowUpRight, Building2, Check, FileCheck2, KeyRound, Lock, ShieldCheck, Webhook } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BookOpen, Building2, Check, FileCheck2, KeyRound, Lock, ShieldCheck, Webhook } from "lucide-react";
 import { Seo } from "@/components/Seo";
 import { BrandLogo } from "@/components/BrandLogo";
 import { CnRoot } from "@/components/kit";
@@ -45,7 +45,7 @@ export default function LandingPage() {
           </nav>
           <div className="lp-top-cta">
             <Link to="/auth" className="lp-btn lp-btn--ghost">Entrar</Link>
-            <Link to="/auth?mode=signup" className="lp-btn lp-btn--pri">Abrir conta</Link>
+            <Link to="/auth?mode=signup" className="lp-btn">Abrir conta</Link>
           </div>
         </div>
       </header>
@@ -55,7 +55,7 @@ export default function LandingPage() {
         <section className="lp-hero" aria-labelledby="lp-title">
           <div className="lp-wrap lp-hero-in">
             <div className="lp-hero-copy">
-              <p className="lp-eyebrow">Conta de pagamentos para empresas</p>
+              <p className="lp-pill">Conta de pagamentos para empresas</p>
               <h1 id="lp-title">Infraestrutura Pix para gateways de pagamento.</h1>
               <p className="lp-lead">
                 Receba e envie Pix pela API, organize os seus sellers em subcontas, divida valores e responda MED dentro do prazo,
@@ -74,19 +74,28 @@ export default function LandingPage() {
           </div>
         </section>
 
+        <div className="lp-wrap">
+          <ul className="lp-strip" aria-label="Em resumo">
+            <li><b>Pix de entrada e saída</b><span>Cobrança, envio e saque na mesma conta.</span></li>
+            <li><b>Uma subconta por seller</b><span>Saldo e extrato separados.</span></li>
+            <li><b>MED sem surpresa</b><span>Prazo e defesa no painel.</span></li>
+            <li><b>Teste antes de produzir</b><span>Credenciais separadas da produção.</span></li>
+          </ul>
+        </div>
+
         {/* ── recursos ── */}
         <section id="recursos" className="lp-sec" aria-labelledby="lp-rec-t">
           <div className="lp-wrap">
-            <SectionHead id="lp-rec-t" eyebrow="O que a conta oferece" title="Tudo o que a sua gateway precisa para operar Pix."
+            <SectionHead id="lp-rec-t" eyebrow="Recursos" title="O que a sua gateway precisa para operar Pix."
               text="Alguns recursos ainda estão em implantação. Na análise da sua empresa, a equipe informa o que já está liberado para a sua conta. Valores e nomes das peças são exemplos." />
             <div className="lp-bento">
               <Feature wide title="Pix de entrada e saída por API" text="Cobranças com QR dinâmico e envios por chave, QR ou dados bancários, um a um ou em lote." piece={<PixPiece />} />
-              <Feature title="Subcontas para os seus sellers" text="Cada seller da sua gateway com saldo e extrato próprios." piece={<SubaccountsPiece />} />
+              <Feature wide title="Subcontas para os seus sellers" text="Cada seller da sua gateway com saldo e extrato próprios." piece={<SubaccountsPiece />} />
               <Feature title="Split" text="Divida cada recebimento entre subcontas e a conta principal por regra." piece={<SplitPiece />} />
-              <Feature wide title="MED com prazos" text="Infrações Pix abertas aparecem com o prazo de resposta, e a defesa é enviada pelo painel." piece={<MedPiece />} />
+              <Feature title="MED com prazos" text="Infrações Pix abertas aparecem com o prazo de resposta, e a defesa é enviada pelo painel." piece={<MedPiece />} />
               <Feature title="Webhooks assinados" text="Avisos com assinatura HMAC e novas tentativas quando o seu servidor não responde." piece={<WebhookPiece />} />
-              <Feature title="Ambiente de teste" text="Credenciais e dados separados da produção, para integrar sem mover dinheiro." piece={<SandboxPiece />} />
-              <Feature title="Gerente de conta" text="Uma pessoa da equipe acompanha a sua empresa, da análise à produção." piece={<ManagerPiece />} />
+              <Feature wide title="Ambiente de teste" text="Credenciais e dados separados da produção, para integrar sem mover dinheiro." piece={<SandboxPiece />} />
+              <Feature wide title="Gerente de conta" text="Uma pessoa da equipe acompanha a sua empresa, da análise à produção." piece={<ManagerPiece />} />
             </div>
           </div>
         </section>
@@ -94,11 +103,12 @@ export default function LandingPage() {
         {/* ── como funciona ── */}
         <section id="como-funciona" className="lp-sec" aria-labelledby="lp-how-t">
           <div className="lp-wrap">
-            <SectionHead id="lp-how-t" eyebrow="Como funciona" title="Da conta aberta à primeira cobrança em produção." />
+            <SectionHead id="lp-how-t" eyebrow="Como funciona" title="Do cadastro à produção em quatro etapas." />
             <ol className="lp-steps">
               {STEPS.map((s, i) => (
                 <li key={s.title}>
-                  <span className="lp-steps-n" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="lp-steps-n" aria-hidden="true" />
+                  <span className="lp-steps-k">Etapa {i + 1}</span>
                   <h3>{s.title}</h3>
                   <p>{s.text}</p>
                 </li>
@@ -111,7 +121,7 @@ export default function LandingPage() {
         <section id="seguranca" className="lp-sec" aria-labelledby="lp-sec-t">
           <div className="lp-wrap lp-split">
             <div>
-              <SectionHead id="lp-sec-t" eyebrow="Segurança e conformidade" title="Controles que você pode conferir." />
+              <SectionHead id="lp-sec-t" eyebrow="Segurança" title="Controles que você pode conferir." />
               <p className="lp-text">
                 A Sub atende só empresas identificadas e registra quem fez cada ação sensível. Os dados pessoais seguem a{" "}
                 <Link to="/politica-de-privacidade" className="lp-link">Política de Privacidade</Link>.
@@ -184,41 +194,27 @@ export default function LandingPage() {
         <section className="lp-close" aria-labelledby="lp-close-t">
           <div className="lp-wrap lp-close-in">
             <div>
-              <h2 id="lp-close-t">Abra a conta da sua empresa.</h2>
-              <p>O cadastro é feito aqui no site. Depois, a equipe de compliance analisa a empresa e acompanha a integração.</p>
+              <h2 id="lp-close-t">Abra a conta da sua gateway.</h2>
+              <p>O cadastro é da empresa e é feito aqui no site. Depois, a equipe de compliance analisa e acompanha a integração.</p>
             </div>
             <div className="lp-hero-cta">
               <Link to="/auth?mode=signup" className="lp-btn lp-btn--pri lp-btn--lg">Abrir conta empresarial <ArrowRight aria-hidden="true" /></Link>
-              <Link to="/auth" className="lp-btn lp-btn--lg">Entrar</Link>
+              <Link to="/documentacao" className="lp-btn lp-btn--lg"><BookOpen aria-hidden="true" /> Ler a documentação</Link>
             </div>
           </div>
         </section>
       </main>
 
       <footer className="lp-foot">
-        <div className="lp-wrap">
-          <div className="lp-foot-top">
-            <div className="lp-foot-brand">
-              <Link to="/" aria-label="CoinPag Sub, página inicial"><BrandLogo size={28} withWordmark /></Link>
-              <p>Infraestrutura Pix para gateways de pagamento.</p>
-            </div>
-            <nav aria-label="Nesta página">
-              <h3>Nesta página</h3>
-              {NAV_LINKS.map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}
-            </nav>
-            <nav aria-label="Páginas">
-              <h3>Páginas</h3>
-              <Link to="/documentacao">Documentação</Link>
-              <Link to="/status">Status</Link>
-              <Link to="/termos-de-uso">Termos de uso</Link>
-              <Link to="/politica-de-privacidade">Política de privacidade</Link>
-              <button type="button" onClick={openCookieSettings}>Preferências de cookies</button>
-            </nav>
-          </div>
-          <div className="lp-foot-base">
-            <span>© {new Date().getFullYear()} CoinPag Sub. Todos os direitos reservados.</span>
-            {hasCompany() && <span>{COMPANY.legalName}, CNPJ {COMPANY.cnpj}</span>}
-          </div>
+        <div className="lp-wrap lp-foot-line">
+          <span>© {new Date().getFullYear()} CoinPag Sub{hasCompany() ? `, ${COMPANY.legalName}, CNPJ ${COMPANY.cnpj}` : ""}</span>
+          <nav aria-label="Páginas">
+            <Link to="/documentacao">Documentação</Link>
+            <Link to="/status">Status</Link>
+            <Link to="/termos-de-uso">Termos de uso</Link>
+            <Link to="/politica-de-privacidade">Privacidade</Link>
+            <button type="button" onClick={openCookieSettings}>Preferências de cookies</button>
+          </nav>
         </div>
       </footer>
     </CnRoot>
@@ -238,9 +234,9 @@ function SectionHead({ id, eyebrow, title, text }: { id: string; eyebrow: string
 function Feature({ title, text, piece, wide }: { title: string; text: string; piece: ReactNode; wide?: boolean }) {
   return (
     <article className="lp-feat" data-wide={wide || undefined}>
-      <div className="lp-feat-piece">{piece}</div>
       <h3>{title}</h3>
       <p>{text}</p>
+      <div className="lp-feat-piece">{piece}</div>
     </article>
   );
 }
