@@ -174,12 +174,12 @@
 [data-cn] .fn-slots i[data-on] { background: var(--cn-grad); box-shadow: var(--cn-glow); }
 [data-cn] .fn-pk-skel { padding: 6px var(--cn-pad) var(--cn-pad); }
 [data-cn] .fn-pklist { list-style: none; margin: 0; padding: 10px var(--cn-pad) var(--cn-pad); display: grid; gap: 10px; }
-[data-cn] .fn-pk { --fn-tone: var(--cn-blue); position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; padding: 14px 14px 14px 14px; border-radius: var(--cn-r-tile); background: rgb(var(--cn-surface-2)); }
+[data-cn] .fn-pk { --fn-tone: var(--cn-blue); position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; padding: 14px 14px 14px 14px; border-radius: var(--cn-r-tile); background: rgb(var(--cn-surface-2)); box-shadow: 0 0 0 1px var(--cn-hair) inset; }
 [data-cn] .fn-pk[data-tone="teal"] { --fn-tone: var(--cn-ok-fill); }
 [data-cn] .fn-pk[data-tone="amber"] { --fn-tone: var(--cn-warn-fill); }
 [data-cn] .fn-pk[data-tone="sky"] { --fn-tone: var(--cn-sky); }
 [data-cn] .fn-pk[data-tone="navy"] { --fn-tone: var(--cn-navy-3); }
-[data-cn] .fn-pk::after { content: ""; position: absolute; right: 64px; top: 50%; width: 92px; height: 92px; margin-top: -46px; border-radius: 28px; transform: rotate(45deg); box-shadow: 0 0 0 1.5px rgb(var(--fn-tone) / .16) inset; background: rgb(var(--fn-tone) / .05); pointer-events: none; }
+[data-cn] .fn-pk::after { display: none; content: ""; position: absolute; right: 64px; top: 50%; width: 92px; height: 92px; margin-top: -46px; border-radius: 28px; transform: rotate(45deg); box-shadow: 0 0 0 1.5px rgb(var(--fn-tone) / .16) inset; background: rgb(var(--fn-tone) / .05); pointer-events: none; }
 [data-cn] .fn-pk > * { position: relative; z-index: 1; }
 [data-cn] .fn-pk-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 [data-cn] .fn-pk-text small { font-size: 12.5px; font-weight: 600; color: rgb(var(--cn-ink-3)); }

@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useBankAccounts, usePixKeys, useInvalidateAll } from "@/hooks/useQueryData";
 import {
-  Avatar, Button, Card, CardHead, CnRoot, ConfirmDialog, Dialog, EmptyState, ErrorState, Field, IconButton, IconChip, Input, PageHeader,
+  Avatar, Button, Card, CardHead, CnRoot, ConfirmDialog, Dialog, EmptyState, ErrorState, Field, IconButton, Input, PageHeader,
   Segmented, SkeletonRows, StatusTag,
 } from "@/components/kit";
 import { bankAccountSchema, pixKeySchema, flattenZodErrors, type FieldErrors } from "@/lib/validation";
@@ -172,7 +172,7 @@ export default function DadosBancarios() {
           className="cn-rise"
           stack
           title="Dados bancários"
-          subtitle={<>Chaves Pix e contas para receber seus saques. Qualquer mudança aqui <b>pede a sua senha</b>.</>}
+          subtitle="Chaves Pix e contas da empresa que recebem os saques. Qualquer mudança aqui pede a sua senha."
           actions={<Button variant="primary" icon={<Plus aria-hidden />} disabled={pixFull} onClick={openPix}>Nova chave Pix</Button>}
         />
         <SectionTabs section="money" className="flex min-w-0 cn-rise" />
@@ -181,8 +181,8 @@ export default function DadosBancarios() {
           <Card className="cn-col-7 fn-pkcard cn-rise" style={rise(1)} aria-labelledby="fn-pk-h">
             <header className="fn-pk-head">
               <div className="min-w-0">
-                <h2 id="fn-pk-h" className="cn-h2">Chaves Pix</h2>
-                <p className="cn-small cn-muted">Os saques saem por elas. Você pode ter até {MAX_PIX_KEYS}.</p>
+                <h2 id="fn-pk-h" className="cn-sec-title">Chaves Pix da empresa</h2>
+                <p className="cn-small cn-muted">Os saques saem por Pix para uma delas. A conta pode ter até {MAX_PIX_KEYS}.</p>
               </div>
               <div className="fn-slots" role="img" aria-label={`${pixKeys.length} de ${MAX_PIX_KEYS} chaves cadastradas`}>
                 <b>{pixKeys.length}<small>/{MAX_PIX_KEYS}</small></b>
@@ -193,7 +193,7 @@ export default function DadosBancarios() {
             {pixQ.isPending ? <SkeletonRows rows={2} className="fn-pk-skel" />
               : pixQ.isError ? <ErrorState title="Não deu para carregar as chaves" onRetry={() => void pixQ.refetch()} retrying={pixQ.isFetching} />
               : pixKeys.length === 0 ? (
-                <EmptyState title="Nenhuma chave Pix ainda" text="Cadastre a chave que vai receber seus saques."
+                <EmptyState title="Nenhuma chave Pix ainda" text="Cadastre a chave Pix da empresa que vai receber os saques."
                   actions={<Button variant="soft" icon={<Plus aria-hidden />} onClick={openPix}>Cadastrar chave Pix</Button>} />
               ) : (
                 <ul className="fn-pklist">
@@ -202,7 +202,7 @@ export default function DadosBancarios() {
                     const shown = displayPixKey(pk.key_value, pk.key_type, (pk as { key_value_masked?: string | null }).key_value_masked);
                     return (
                       <li key={pk.id} className="fn-pk" data-tone={meta.tone}>
-                        <IconChip tone={meta.tone} size="lg"><meta.icon aria-hidden /></IconChip>
+                        <span className="cn-chipic" data-size="lg" data-tone="neutral"><meta.icon aria-hidden /></span>
                         <div className="fn-pk-text">
                           <small>Chave {meta.label}</small>
                           <b>{shown}</b>
@@ -220,14 +220,14 @@ export default function DadosBancarios() {
 
           <Card className="cn-col-5 fn-acccard cn-rise" style={rise(2)} aria-labelledby="fn-acc-h">
             <CardHead
-              title={<span id="fn-acc-h">Contas bancárias</span>}
-              description={accounts.length === 0 ? "Os dados da conta em que você recebe." : accounts.length === 1 ? "1 conta cadastrada." : `${accounts.length} contas cadastradas.`}
+              title={<span id="fn-acc-h">Contas bancárias da empresa</span>}
+              description={accounts.length === 0 ? "A conta da empresa onde o dinheiro chega." : accounts.length === 1 ? "1 conta cadastrada." : `${accounts.length} contas cadastradas.`}
               action={<Button size="sm" icon={<Plus aria-hidden />} onClick={openBank}>Nova conta</Button>}
             />
             {accountsQ.isPending ? <SkeletonRows rows={2} className="fn-pk-skel" />
               : accountsQ.isError ? <ErrorState title="Não deu para carregar as contas" onRetry={() => void accountsQ.refetch()} retrying={accountsQ.isFetching} />
               : accounts.length === 0 ? (
-                <EmptyState title="Nenhuma conta bancária ainda" text="Guarde os dados da conta em que você recebe. Os saques continuam saindo por Pix."
+                <EmptyState title="Nenhuma conta bancária ainda" text="Guarde os dados da conta da empresa. Os saques continuam saindo por Pix, para a chave escolhida."
                   actions={<Button variant="soft" onClick={openBank}>Cadastrar conta</Button>} />
               ) : (
                 <ul className="fn-acclist">
@@ -313,7 +313,7 @@ export default function DadosBancarios() {
         open={bankOpen}
         onOpenChange={(o) => { setBankOpen(o); if (!o) { setBankErrors({}); setDialogError(null); } }}
         title="Nova conta bancária"
-        description="Use uma conta no seu nome ou da sua empresa. Vamos pedir sua senha para salvar."
+        description="Use uma conta no CNPJ da empresa. Vamos pedir sua senha para salvar."
         size="lg"
         busy={busy}
         error={dialogError}

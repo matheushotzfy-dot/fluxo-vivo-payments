@@ -5,7 +5,7 @@ import DadosBancarios from "./DadosBancarios";
 export default function ConfigFinanceiro() {
   return (
     <>
-      <Seo title="Dados bancários | CoinPag" description="Chaves Pix e contas bancárias para receber seus saques." path="/financeiro/config" noindex />
+      <Seo title="Dados bancários | CoinPag" description="Chaves Pix e contas bancárias da empresa que recebem os saques." path="/financeiro/config" noindex />
       <DadosBancarios />
     </>
   );
