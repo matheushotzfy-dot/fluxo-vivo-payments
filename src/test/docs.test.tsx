@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import Documentacao, { DOC_SECTIONS } from "@/pages/vendas/Documentacao";
 import { CodeTabs } from "@/components/integrations/docs/DocBlocks";
 import {
-  API_ERRORS, CHARGE_PARAMS, CHARGE_REQUEST, CHARGE_RESPONSE, NODE_RECEIVER, PAYMENT_EVENT_EXAMPLE, PAYMENT_FIELDS, PAYOUT_EVENT_EXAMPLE,
+  API_ERRORS, API_ERROR_EXAMPLE, API_PREVIEW, NODE_RECEIVER, PAYMENT_EVENT_EXAMPLE, PAYMENT_FIELDS, PAYOUT_EVENT_EXAMPLE,
   PHP_RECEIVER, PYTHON_RECEIVER, RATE_LIMITS, WEBHOOK_HEADERS,
 } from "@/components/integrations/docs/docsData";
 import { VERIFY_SNIPPET } from "@/components/integrations/SignatureGuide";
@@ -88,10 +88,15 @@ describe("formato dos eventos", () => {
   });
 });
 
-describe("prévia da API de cobranças", () => {
-  it("o exemplo de criação cobre os campos obrigatórios", () => {
-    for (const p of CHARGE_PARAMS.filter((x) => x.required)) expect(CHARGE_REQUEST).toContain(p.name.split(".").pop()!);
-    expect(JSON.parse(CHARGE_RESPONSE).data.pix.copy_paste).toBeTruthy();
+describe("prévia da API Pix da sub", () => {
+  it("lista cobranças e envios com rotas únicas, e o erro de exemplo é JSON com código conhecido", () => {
+    const paths = API_PREVIEW.flatMap((g) => g.routes.map((r) => `${r.method} ${r.path}`));
+    expect(new Set(paths).size).toBe(paths.length);
+    expect(paths).toContain("POST /v1/pix/cobrancas");
+    expect(paths).toContain("POST /v1/pix/envios");
+    const err = JSON.parse(API_ERROR_EXAMPLE).erro;
+    expect(err.request_id).toBeTruthy();
+    expect(Number(err.status)).toBeGreaterThanOrEqual(400);
   });
 
   it("os códigos de erro são únicos e têm HTTP válido", () => {

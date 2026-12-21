@@ -38,13 +38,13 @@ describe("validateWebhookUrl", () => {
 
 describe("eventos", () => {
   it("rótulos e resumo", () => {
-    expect(eventLabel("payment.approved")).toBe("Pagamento aprovado");
+    expect(eventLabel("payment.approved")).toBe("Pix pago");
     expect(eventLabel("webhook.test")).toBe("Evento de teste");
     expect(eventLabel("outro.evento")).toBe("outro.evento");
     expect(eventsSummary([])).toBe("Todos os eventos");
     expect(eventsSummary(null)).toBe("Todos os eventos");
     expect(eventsSummary(ALL_EVENTS)).toBe("Todos os eventos");
-    expect(eventsSummary(["payment.refunded"])).toBe("Reembolso");
+    expect(eventsSummary(["payment.refunded"])).toBe("Devolução");
     expect(eventsSummary(["payment.refunded", "payment.approved"])).toBe("2 eventos");
   });
   it("lista de eventos bate com os que o banco emite", () => {
@@ -189,7 +189,7 @@ describe("eventos do endpoint e do teste", () => {
     expect(endpointEventLabels(ALL_EVENTS).all).toBe(true);
   });
   it("com filtro lista os rótulos na ordem do catálogo", () => {
-    expect(endpointEventLabels(["payment.refunded", "payment.approved"])).toEqual({ all: false, labels: ["Pagamento aprovado", "Reembolso"] });
+    expect(endpointEventLabels(["payment.refunded", "payment.approved"])).toEqual({ all: false, labels: ["Pix pago", "Devolução"] });
   });
   it("o teste só oferece o que o endpoint recebe", () => {
     expect(testableEvents([]).map((e) => e.key)).toEqual(ALL_EVENTS);

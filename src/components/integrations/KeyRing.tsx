@@ -27,8 +27,8 @@ export function KeyRing({ k, state, now }: { k: ApiKeyRow; state: KeyState; now?
       <svg viewBox="0 0 64 64" aria-hidden>
         <defs>
           <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
-            {tone === "warn" ? <><stop offset="0" stopColor="#FFD27A" /><stop offset="1" stopColor="#FFB020" /></>
-              : <><stop offset="0" stopColor="#57C7FF" /><stop offset="1" stopColor="#1B5BFF" /></>}
+            {tone === "warn" ? <><stop offset="0" stopColor="#F7C96A" /><stop offset="1" stopColor="#F2B544" /></>
+              : <><stop offset="0" stopColor="#FF9A4D" /><stop offset="1" stopColor="#F56A08" /></>}
           </linearGradient>
         </defs>
         <circle className="ky-ring-track" cx="32" cy="32" r={R} fill="none" strokeWidth="6" />

@@ -178,7 +178,7 @@ export default function Webhooks() {
     <>
       <Seo title="Webhooks | CoinPag" description="Receba pagamentos, reembolsos e saques no seu sistema, em tempo real." path="/integracoes?tab=webhooks" noindex />
       <IntegrationsHead title="Webhooks"
-        subtitle={<>A cada venda, reembolso ou saque, avisamos o endereço que você cadastrar. <b>Se ele não responder, tentamos de novo.</b></>}
+        subtitle="A cada Pix pago, devolução ou saque, avisamos o endereço da sua gateway. Se ele não responder, tentamos de novo."
         actions={noEndpoints || configsError || loadingConfigs ? undefined : canCreate
           ? <Button variant="primary" icon={<Plus aria-hidden />} onClick={() => setTarget({ mode: "create" })}>Novo endpoint</Button>
           : <p className="cn-small cn-muted">Limite de {MAX_ENDPOINTS} endpoints atingido.</p>} />

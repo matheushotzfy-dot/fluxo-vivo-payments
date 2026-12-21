@@ -120,11 +120,11 @@ export default function ApiKeys() {
 
   return (
     <>
-      <Seo title="Credenciais de API | CoinPag" description="Crie e gerencie as chaves que conectam o seu sistema à CoinPag." path="/integracoes?tab=keys" noindex />
+      <Seo title="Credenciais de API | CoinPag Sub" description="Crie e gerencie as chaves que conectam a sua gateway à CoinPag Sub." path="/integracoes?tab=keys" noindex />
 
       <IntegrationsHead
-        title="Chaves de API"
-        subtitle="As chaves que o seu sistema vai usar para falar com a CoinPag."
+        title="Credenciais de API"
+        subtitle="As chaves que o sistema da sua gateway usa para falar com a CoinPag Sub."
         actions={
           <>
             <Button asChild icon={<BookOpenText aria-hidden />}><Link to="/integracoes?tab=api">Documentação</Link></Button>
@@ -137,9 +137,9 @@ export default function ApiKeys() {
         <section className="cn-feature ky-api" aria-label="Situação da API">
           <span className="ky-api-ic" aria-hidden><Hourglass /></span>
           <div className="min-w-0">
-            <h2>A API de cobranças ainda não está aberta</h2>
-            <p>Suas chaves ficam guardadas e passam a valer quando ela abrir. Até lá elas não autenticam nada, e por isso não há uso nem requisições para mostrar.</p>
-            <Button asChild size="sm" variant="glass"><Link to="/integracoes?tab=api#cobrancas">Ver como vai funcionar</Link></Button>
+            <h2>A API Pix ainda está em implantação</h2>
+            <p>Cobranças e envios Pix pela API ainda não estão abertos. As chaves ficam guardadas e passam a valer quando abrirem; até lá não autenticam nada, por isso não há uso nem requisições para mostrar.</p>
+            <Button asChild size="sm" variant="soft"><Link to="/integracoes?tab=api#cobrancas">Ver a prévia da API</Link></Button>
           </div>
         </section>
         <Card pad className="ky-cap" aria-label="Uso das chaves">
@@ -159,7 +159,7 @@ export default function ApiKeys() {
         <Card className="ky-empty cn-rise" style={{ "--d": 3 } as React.CSSProperties}>
           <div className="ky-empty-text">
             <h2>Cada chave vem em duas partes</h2>
-            <p>Crie uma chave para cada sistema ou ambiente. Se uma vazar, você revoga só ela e o resto continua funcionando.</p>
+            <p>Crie uma chave para cada sistema da sua gateway. Se uma vazar, você revoga só ela e o resto continua funcionando.</p>
             <div><Button variant="primary" icon={<Plus aria-hidden />} onClick={newKey}>Criar a primeira chave</Button></div>
           </div>
           <dl className="ky-parts">

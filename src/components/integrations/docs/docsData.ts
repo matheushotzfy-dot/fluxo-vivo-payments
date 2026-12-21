@@ -125,79 +125,69 @@ $evento = json_decode($raw, true);
 // guarde X-CoinPag-Delivery para ignorar repetidos e trate $evento['event']
 http_response_code(200);`;
 
-/** Prévia da API de cobranças. Ainda não está no ar: nada aqui responde hoje. */
-export const CHARGE_REQUEST = `curl -X POST "https://SEU-ENDERECO/v1/pix/charges" \\
-  -H "Authorization: Bearer sk_live_suachave" \\
-  -H "Content-Type: application/json" \\
-  -H "Idempotency-Key: $(uuidgen)" \\
-  -d '{
-    "amount_cents": 4990,
-    "customer": {
-      "name": "João Silva",
-      "email": "joao@email.com",
-      "document": "12345678900"
-    },
-    "external_id": "pedido-000123",
-    "expires_in_minutes": 30
-  }'`;
+/**
+ * Prévia da API Pix da CoinPag Sub (desenho em `docs/sub/api.md`). Nada aqui responde hoje: as rotas, os campos e os
+ * códigos podem mudar antes da abertura. A tela mostra tudo marcado "Em breve".
+ */
+export interface ApiRoute { method: "GET" | "POST" | "DELETE"; path: string; desc: string; money?: boolean }
+export interface ApiGroup { id: string; title: string; text: string; routes: ApiRoute[] }
 
-export const CHARGE_RESPONSE = `{
-  "data": {
-    "id": "b4b1c1e0-9f6a-4a2c-8f7f-1e2d3c4b5a6d",
-    "object": "charge",
-    "external_id": "pedido-000123",
-    "status": "pending",
-    "amount_cents": 4990,
-    "net_amount_cents": 4750,
-    "payment_method": "pix",
-    "pix": {
-      "copy_paste": "00020126580014br.gov.bcb.pix0136...6304ABCD",
-      "expires_at": "2026-11-24T21:40:32.000Z"
-    },
-    "created_at": "2026-11-24T21:10:32.789Z"
+export const API_PREVIEW: ApiGroup[] = [
+  {
+    id: "cobrancas", title: "Cobranças Pix (entrada)", text: "QR Code dinâmico para os compradores dos seus sellers, consulta do Pix recebido e devolução.",
+    routes: [
+      { method: "POST", path: "/v1/pix/cobrancas", desc: "Cria cobrança imediata, com expiração" },
+      { method: "GET", path: "/v1/pix/cobrancas/{id}", desc: "Consulta por ID, txid ou id_externo" },
+      { method: "GET", path: "/v1/pix/cobrancas", desc: "Lista com filtros" },
+      { method: "POST", path: "/v1/pix/cobrancas/{id}/cancelar", desc: "Cancela cobrança ainda não paga" },
+      { method: "POST", path: "/v1/pix/recebidos/{e2e_id}/devolucoes", desc: "Devolve total ou parcial", money: true },
+    ],
+  },
+  {
+    id: "envios", title: "Envios Pix (saída)", text: "Saque do seller e pagamento a fornecedor por chave, QR Code ou dados bancários, um a um ou em lote.",
+    routes: [
+      { method: "POST", path: "/v1/pix/envios", desc: "Envia por chave, QR Code ou dados bancários", money: true },
+      { method: "GET", path: "/v1/pix/envios/{id}", desc: "Consulta por ID, e2e_id ou id_externo" },
+      { method: "GET", path: "/v1/pix/envios", desc: "Lista" },
+      { method: "POST", path: "/v1/pix/lotes", desc: "Cria lote de envios e valida as linhas", money: true },
+    ],
+  },
+  {
+    id: "conta", title: "Saldo, extrato e MED", text: "O que a conta tem, cada lançamento e as infrações Pix com prazo de defesa.",
+    routes: [
+      { method: "GET", path: "/v1/saldo", desc: "Disponível, a liberar e bloqueios" },
+      { method: "GET", path: "/v1/extrato", desc: "Lançamentos por período" },
+      { method: "GET", path: "/v1/med/infracoes", desc: "MEDs abertos e encerrados" },
+      { method: "POST", path: "/v1/med/infracoes/{id}/defesa", desc: "Envia a defesa com anexos" },
+    ],
+  },
+];
+
+/** Formato do erro na API Pix (prévia). */
+export const API_ERROR_EXAMPLE = `{
+  "erro": {
+    "codigo": "limite_diario_excedido",
+    "mensagem": "O limite diário de envios desta subconta é R$ 50.000,00. Restam R$ 1.200,00.",
+    "status": 422,
+    "request_id": "req_01J9X2…"
   }
 }`;
 
-export const CHARGE_PARAMS = [
-  { name: "amount_cents", type: "inteiro", required: true, desc: "Valor em centavos, de 100 (R$ 1,00) a 9.999.999." },
-  { name: "customer.name", type: "texto", required: true, desc: "Nome de quem paga, de 2 a 200 letras." },
-  { name: "customer.email", type: "texto", required: true, desc: "E-mail válido de quem paga." },
-  { name: "customer.document", type: "texto", required: true, desc: "CPF com 11 dígitos ou CNPJ com 14." },
-  { name: "customer.phone", type: "texto", required: false, desc: "DDD e número, só dígitos." },
-  { name: "external_id", type: "texto", required: false, desc: "ID do pedido no seu sistema, até 100 caracteres. Repetir devolve 409." },
-  { name: "expires_in_minutes", type: "inteiro", required: false, desc: "Validade do PIX. Padrão 30, de 5 a 1440." },
-  { name: "metadata", type: "objeto", required: false, desc: "Dados livres até 4 KB. Voltam nas consultas e nos webhooks." },
-  { name: "product_id", type: "uuid", required: false, desc: "Liga a cobrança a um produto ativo da sua conta." },
-] as const;
-
-export const CHARGE_STATUS: Array<[string, string, string]> = [
-  ["pending", "Esperando o pagamento", "Não"],
-  ["completed", "PIX pago e confirmado", "Sim"],
-  ["failed", "Falha no processamento", "Sim"],
-  ["cancelled", "Cobrança cancelada ou expirada", "Sim"],
-  ["refunded", "Valor devolvido ao cliente", "Sim"],
-  ["chargeback", "Chargeback recebido", "Sim"],
-];
-
 export const API_ERRORS: Array<[string, string, string]> = [
-  ["400", "validation_error", "Campo faltando ou inválido. O campo field diz qual."],
-  ["400", "invalid_json", "O corpo não é um JSON válido."],
-  ["401", "missing_api_key", "A chave não foi enviada."],
-  ["401", "invalid_api_key", "Chave inexistente, expirada ou revogada."],
-  ["403", "fraud_blocked", "A cobrança foi barrada pelas regras antifraude."],
-  ["404", "not_found", "A cobrança não existe na sua conta."],
-  ["409", "duplicate_external_id", "Já existe uma cobrança com esse external_id."],
-  ["409", "idempotency_conflict", "A mesma Idempotency-Key foi usada com outro corpo."],
-  ["413", "payload_too_large", "O corpo passou de 100 KB."],
-  ["415", "unsupported_media_type", "O Content-Type precisa ser application/json."],
-  ["429", "rate_limited", "Muitas chamadas em pouco tempo. O campo reset_at diz quando tentar de novo."],
-  ["502", "provider_error", "O processador recusou ou demorou. Pode reenviar."],
-  ["500", "internal_error", "Erro nosso. Fale com o suporte e informe o request_id."],
+  ["400", "campo_obrigatorio", "Campo faltando ou malformado. Também: json_invalido, formato_invalido, idempotencia_obrigatoria."],
+  ["401", "token_invalido", "Sem autenticação válida. Também: token_expirado, assinatura_invalida."],
+  ["403", "escopo_insuficiente", "Autenticado, mas sem permissão. Também: ip_nao_liberado, empresa_nao_aprovada, subconta_bloqueada."],
+  ["404", "nao_encontrado", "Não existe na sua conta."],
+  ["409", "conflito_idempotencia", "A mesma Idempotency-Key com outro corpo. Também: requisicao_em_andamento, id_externo_repetido."],
+  ["422", "saldo_insuficiente", "Regra de negócio. Também: limite_diario_excedido, favorecido_bloqueado, prazo_encerrado."],
+  ["429", "muitas_requisicoes", "Passou do limite de chamadas. Respeite o Retry-After."],
+  ["500", "erro_interno", "Erro nosso. Fale com o suporte e informe o request_id."],
+  ["503", "provedor_indisponivel", "A instituição parceira está fora. Em envio de Pix, consulte antes de reenviar."],
 ];
 
 export const RATE_LIMITS: Array<[string, string, string]> = [
-  ["Por IP", "100 chamadas a cada 10 segundos", "Barra tentativas com chaves inválidas."],
-  ["Por chave, pico", "30 chamadas a cada 10 segundos", "Rajadas curtas."],
-  ["Por chave, minuto", "600 chamadas a cada 60 segundos", "Volume sustentado."],
-  ["Criar cobranças", "60 chamadas a cada 60 segundos", "Extra, só no POST de criação."],
+  ["Criar cobrança", "50 por segundo, rajada de 200", "Por credencial."],
+  ["Consultas (GET)", "100 por segundo", "Por credencial."],
+  ["Envio de Pix", "20 por segundo, rajada de 50", "Por credencial."],
+  ["Lotes", "5 lotes por minuto", "Por credencial."],
 ];

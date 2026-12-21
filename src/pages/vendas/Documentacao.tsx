@@ -1,7 +1,8 @@
 /**
  * Documentação da API (aba Integrações > Documentação e /documentacao, a versão pública).
  * Só descreve o que existe: os webhooks (eventos, formato e assinatura iguais aos do worker) e as chaves.
- * A API de cobranças aparece como prévia "Em breve" porque a função pix-api foi removida e ainda não voltou.
+ * A API Pix da sub (cobranças, envios, saldo, extrato, MED; desenho em docs/sub/api.md) aparece só como prévia
+ * "Em breve": nenhuma dessas rotas existe no servidor ainda.
  */
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -11,7 +12,7 @@ import { Button, Icon, StatusTag } from "@/components/kit";
 import { IntegrationsHead } from "@/components/integrations/IntegrationsHead";
 import { C, CodeBlock, CodeTabs, DocSection, Endpoint, Note, ParamList, Prose, Steps, Sub } from "@/components/integrations/docs/DocBlocks";
 import {
-  API_ERRORS, CHARGE_PARAMS, CHARGE_REQUEST, CHARGE_RESPONSE, CHARGE_STATUS, NODE_RECEIVER, PAYMENT_EVENT_EXAMPLE, PAYMENT_FIELDS,
+  API_ERRORS, API_ERROR_EXAMPLE, API_PREVIEW, NODE_RECEIVER, PAYMENT_EVENT_EXAMPLE, PAYMENT_FIELDS,
   PAYOUT_EVENT_EXAMPLE, PHP_RECEIVER, PYTHON_RECEIVER, RATE_LIMITS, WEBHOOK_HEADERS,
 } from "@/components/integrations/docs/docsData";
 import { EVENT_GROUPS, MAX_ATTEMPTS, RETRY_PLAN } from "@/components/integrations/webhookMeta";
@@ -20,7 +21,7 @@ export const DOC_SECTIONS = [
   { id: "comecar", label: "Comece por aqui" },
   { id: "autenticacao", label: "Autenticação" },
   { id: "webhooks", label: "Webhooks" },
-  { id: "cobrancas", label: "Cobranças PIX" },
+  { id: "cobrancas", label: "API Pix (prévia)" },
   { id: "erros", label: "Erros e limites" },
   { id: "valores", label: "Valores e taxas" },
 ] as const;
@@ -84,28 +85,28 @@ export default function Documentacao({ standalone = false }: { standalone?: bool
 
   return (
     <>
-      {!standalone && <Seo title="Documentação da API | CoinPag" description="Como receber eventos por webhook e criar cobranças por API." path="/integracoes?tab=api" noindex />}
+      {!standalone && <Seo title="Documentação da API | CoinPag Sub" description="Como receber eventos por webhook e a prévia da API Pix para gateways." path="/integracoes?tab=api" noindex />}
       {!standalone && (
         <IntegrationsHead title="Documentação da API"
-          subtitle={<>Receba cada venda e cada saque por <b>webhook assinado</b> hoje. A API de cobranças abre quando o processador de pagamentos estiver conectado.</>} />
+          subtitle="Hoje a sua gateway recebe cada Pix pago, cada devolução e cada saque por webhook assinado. A API Pix (cobranças e envios) está em implantação." />
       )}
 
       <div className="dc-layout cn-rise" style={{ "--d": 2 } as React.CSSProperties}>
         {nav}
 
         <div className="dc-main">
-          <DocSection n={1} id="comecar" title="Comece por aqui" intro="Hoje você já recebe cada venda e cada saque por webhook. A criação de cobranças por API abre quando o processador de pagamentos estiver conectado.">
+          <DocSection n={1} id="comecar" title="Comece por aqui" intro="Hoje a sua gateway já recebe por webhook cada Pix pago, cada devolução e cada saque. Criar cobranças e enviar Pix pela API ainda está em implantação: a prévia mostra como vai funcionar.">
             <div className="dc-start">
               <div className="dc-start-card" data-on>
                 <div className="dc-start-top"><span className="cn-ic" data-tone="teal"><Webhook aria-hidden /></span><StatusTag tone="ok">Disponível</StatusTag></div>
                 <h3>Webhooks</h3>
-                <p>Receba pagamentos aprovados, reembolsos, chargebacks e saques no seu servidor, com assinatura e novas tentativas automáticas.</p>
+                <p>Receba no servidor da sua gateway cada Pix pago, devolução e saque, com assinatura e novas tentativas automáticas.</p>
                 <Button asChild variant={standalone ? "soft" : "primary"} size="sm" iconEnd={<Icon name="arrow-right" size={15} />}><Link to="/integracoes?tab=webhooks">Cadastrar endpoint</Link></Button>
               </div>
               <div className="dc-start-card">
                 <div className="dc-start-top"><span className="cn-ic" data-tone="amber"><KeyRound aria-hidden /></span><StatusTag tone="warn">Em breve</StatusTag></div>
-                <h3>Cobranças PIX por API</h3>
-                <p>Criar e consultar cobranças pelo seu servidor. Você já pode criar suas chaves, mas elas só passam a valer quando a API abrir.</p>
+                <h3>API Pix: cobranças e envios</h3>
+                <p>Criar cobranças, enviar Pix e consultar saldo pelo seu servidor. Você já pode criar as credenciais, mas elas só passam a valer quando a API abrir.</p>
                 <Button asChild variant="soft" size="sm"><Link to="/integracoes?tab=keys">Criar chave</Link></Button>
               </div>
             </div>
@@ -119,7 +120,7 @@ export default function Documentacao({ standalone = false }: { standalone?: bool
             </Sub>
           </DocSection>
 
-          <DocSection n={2} id="autenticacao" title="Autenticação" intro="As chaves de API identificam o seu servidor na API de cobranças. Os webhooks não usam essas chaves: eles usam a chave secreta de cada endpoint.">
+          <DocSection n={2} id="autenticacao" title="Autenticação" intro="As chaves de API vão identificar o servidor da sua gateway na API Pix. Os webhooks não usam essas chaves: eles usam a chave secreta de cada endpoint.">
             <Sub title="Suas chaves">
               <ParamList plain label="Sobre as chaves de API" rows={[
                 { name: "Chave pública", type: "pk_live_…", desc: "Identifica a chave. Pode aparecer em logs." },
@@ -135,7 +136,7 @@ export default function Documentacao({ standalone = false }: { standalone?: bool
             </Sub>
           </DocSection>
 
-          <DocSection n={3} id="webhooks" title="Webhooks" status={{ label: "Disponível", tone: "ok" }} intro="Quando algo acontece na sua conta, a gente envia um POST com JSON para o endereço que você cadastrou. Cada envio vai assinado, para você ter certeza de que veio da CoinPag.">
+          <DocSection n={3} id="webhooks" title="Webhooks" status={{ label: "Disponível", tone: "ok" }} intro="Quando algo acontece na conta, a CoinPag Sub envia um POST com JSON para o endereço que você cadastrou. Cada envio vai assinado, para você ter certeza de que veio da CoinPag.">
             <Sub title="Eventos">
               {EVENT_GROUPS.map((g) => (
                 <div key={g.label} className="dc-group">
@@ -194,47 +195,40 @@ export default function Documentacao({ standalone = false }: { standalone?: bool
             </Sub>
           </DocSection>
 
-          <DocSection n={4} id="cobrancas" title="Cobranças PIX" status={{ label: "Em breve", tone: "wait" }} intro="Esta é a prévia da API de cobranças.">
-            <Note tone="warn" title="Ainda não está no ar">Nenhuma chamada desta seção responde hoje, e os campos podem mudar antes da abertura. Para saber quando uma venda foi paga, use os webhooks acima.</Note>
-            <div className="dc-endpoints">
-              <Endpoint method="GET" path="/v1/ping" desc="Testa a chave e a conexão" />
-              <Endpoint method="POST" path="/v1/pix/charges" desc="Cria uma cobrança e devolve o código copia e cola" />
-              <Endpoint method="GET" path="/v1/pix/charges/{id}" desc="Consulta uma cobrança" />
-              <Endpoint method="GET" path="/v1/pix/charges" desc="Lista as cobranças criadas pela API" />
-            </div>
-            <Sub title="Criar uma cobrança">
-              <Prose>Envie um <C>Idempotency-Key</C> (recomendamos um UUID). Reenviar a mesma chave em até 24 horas devolve a resposta original, sem cobrar duas vezes. Valores vão em centavos.</Prose>
-              <ParamList label="Campos para criar a cobrança" rows={CHARGE_PARAMS.map((p) => ({ name: p.name, type: p.type, required: p.required, desc: p.desc }))} />
-              <CodeBlock label="Exemplo com cURL" code={CHARGE_REQUEST} />
-              <CodeBlock label="Resposta, 201 Created" code={CHARGE_RESPONSE} />
-            </Sub>
-            <Sub title="Consultar e listar">
-              <Prose>A consulta devolve a cobrança no mesmo formato da criação, com o status atualizado. A lista aceita <C>limit</C> (de 1 a 100, padrão 20), <C>status</C> e <C>starting_after</C> (o ID da última cobrança da página anterior) e responde com <C>has_more</C> e <C>next_cursor</C>. Prefira os webhooks a consultar em repetição.</Prose>
-            </Sub>
-            <Sub title="Status da cobrança">
-              <ParamList label="Status possíveis" rows={CHARGE_STATUS.map(([name, desc, final]) => ({ name, desc: `${desc}. ${final === "Sim" ? "Status final." : "Ainda pode mudar."}` }))} />
+          <DocSection n={4} id="cobrancas" title="API Pix (prévia)" status={{ label: "Em breve", tone: "wait" }} intro="Como a sua gateway vai criar cobranças, enviar Pix e acompanhar o saldo pela API da CoinPag Sub.">
+            <Note tone="warn" title="Ainda não está no ar">Nenhuma rota desta seção responde hoje. É o desenho da API e os caminhos, campos e códigos podem mudar antes da abertura. Para saber quando um Pix entrou ou um saque saiu, use os webhooks acima.</Note>
+            {API_PREVIEW.map((g) => (
+              <Sub key={g.id} title={g.title}>
+                <Prose>{g.text}</Prose>
+                <div className="dc-endpoints">
+                  {g.routes.map((r) => <Endpoint key={r.method + r.path} method={r.method} path={r.path} desc={r.money ? `${r.desc} (move dinheiro)` : r.desc} />)}
+                </div>
+              </Sub>
+            ))}
+            <Sub title="Idempotência">
+              <Prose>Todo <C>POST</C> vai exigir o cabeçalho <C>Idempotency-Key</C> (de 10 a 64 caracteres; recomendamos um UUID). A mesma chave com o mesmo corpo devolve a resposta original, sem criar nada de novo. Num envio de Pix, isso garante que uma queda de conexão não manda o dinheiro duas vezes. Valores vão em centavos.</Prose>
             </Sub>
           </DocSection>
 
-          <DocSection n={5} id="erros" title="Erros e limites" status={{ label: "Em breve", tone: "wait" }} intro="Valem para a API de cobranças, quando ela abrir.">
+          <DocSection n={5} id="erros" title="Erros e limites" status={{ label: "Em breve", tone: "wait" }} intro="Valem para a API Pix, quando ela abrir. As mensagens vêm em português; o código é o que não muda.">
             <Sub title="Formato do erro">
               <Prose>Todo erro vem no mesmo envelope. Guarde o <C>request_id</C>: o suporte usa ele para achar a chamada.</Prose>
-              <CodeBlock label="Erro de validação, 400" code={`{\n  "error": {\n    "code": "validation_error",\n    "message": "customer.document must be a valid CPF (11) or CNPJ (14) digit string.",\n    "request_id": "req_1a2b3c4d5e6f7g8h9i0j1k2l",\n    "field": "customer.document"\n  }\n}`} />
+              <CodeBlock label="Regra de negócio, 422" code={API_ERROR_EXAMPLE} />
             </Sub>
             <Sub title="Códigos de erro">
               <ParamList label="Códigos de erro" rows={API_ERRORS.map(([http, code, when]) => ({ name: code, type: `HTTP ${http}`, desc: when }))} />
             </Sub>
-            <Sub title="Limites de uso">
-              <ParamList label="Limites de uso" rows={RATE_LIMITS.map(([name, limit, why]) => ({ name, desc: `${limit}. ${why}` }))} />
-              <Prose>Ao passar do limite, a resposta é 429 com o horário em que você pode tentar de novo.</Prose>
+            <Sub title="Limites de chamadas">
+              <ParamList label="Limites de chamadas" rows={RATE_LIMITS.map(([name, limit, why]) => ({ name, desc: `${limit}. ${why}` }))} />
+              <Prose>Ao passar do limite, a resposta é 429 com o cabeçalho <C>Retry-After</C>. Valores propostos, a ajustar antes da abertura; gateways grandes podem pedir aumento ao gerente.</Prose>
             </Sub>
           </DocSection>
 
           <DocSection n={6} id="valores" title="Valores e taxas">
             <ParamList plain label="Valores e taxas" rows={[
               { name: "Centavos", desc: <>Na API e nos webhooks, todo valor vem em centavos. <C>4990</C> é R$ 49,90. O painel mostra em reais.</> },
-              { name: "Valor líquido", desc: <>O <C>net_amount_cents</C> é o que sobra para você depois das taxas. As taxas da sua conta ficam em Financeiro, Taxas.</> },
-              { name: "Saques", desc: <>Saques não passam pela API. Você pede em Financeiro, Saques, e recebe os eventos <C>payout.approved</C> e <C>payout.rejected</C> por webhook.</> },
+              { name: "Valor líquido", desc: <>O <C>net_amount_cents</C> é o que sobra para a sua conta depois das taxas. As taxas ficam em Taxas e limites.</> },
+              { name: "Saques", desc: <>Hoje o saque para a conta da empresa é pedido no painel, em Transferir, e você recebe os eventos <C>payout.approved</C> e <C>payout.rejected</C> por webhook.</> },
             ]} />
           </DocSection>
         </div>

@@ -14,7 +14,7 @@ const tracker = (row: DeliveryRow | null, extra: Partial<Parameters<typeof TestT
 describe("TestTracker", () => {
   it("sem a entrega ainda lida, mostra na fila", () => {
     tracker(null);
-    expect(screen.getByText("Teste: Pagamento aprovado")).toBeTruthy();
+    expect(screen.getByText("Teste: Pix pago")).toBeTruthy();
     expect(screen.getByText(/Na fila. O envio sai em até 1 minuto/)).toBeTruthy();
   });
   it("enviando", () => {
@@ -34,7 +34,7 @@ describe("TestTracker", () => {
   });
   it("esgotada diz que não chegou", () => {
     tracker(delivery({ status: "exhausted", attempt: 5, response_status: 404 }), { verb: "Reenvio" });
-    expect(screen.getByText("Reenvio: Pagamento aprovado")).toBeTruthy();
+    expect(screen.getByText("Reenvio: Pix pago")).toBeTruthy();
     expect(screen.getByText(/Não chegou. Seu servidor respondeu 404/)).toBeTruthy();
   });
   it("fecha pelo botão", () => {

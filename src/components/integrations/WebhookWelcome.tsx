@@ -14,8 +14,8 @@ export function WebhookWelcome({ onCreate }: { onCreate: () => void }) {
   return (
     <Card className="wh-welcome cn-rise" style={{ "--d": 2 } as React.CSSProperties}>
       <div className="wh-welcome-text">
-        <h2>Receba cada venda no seu sistema</h2>
-        <p>A cada pagamento, reembolso ou saque a gente envia um POST assinado para a URL que você cadastrar, e tenta de novo se ela não responder. Serve para o seu servidor, Zapier, Make ou n8n.</p>
+        <h2>Receba cada Pix no sistema da sua gateway</h2>
+        <p>A cada Pix pago, devolução ou saque a CoinPag Sub envia um POST assinado para a URL que você cadastrar, e tenta de novo se ela não responder.</p>
         <ol className="wh-welcome-steps">
           {STEPS.map((s, i) => (
             <li key={s.t}><span aria-hidden>{i + 1}</span><div><b>{s.t}</b><small>{s.d}</small></div></li>
@@ -24,7 +24,7 @@ export function WebhookWelcome({ onCreate }: { onCreate: () => void }) {
         <div><Button variant="primary" icon={<Plus aria-hidden />} onClick={onCreate}>Criar endpoint</Button></div>
       </div>
       <div className="wh-welcome-code">
-        <p>Assim chega um pagamento aprovado</p>
+        <p>Assim chega um Pix pago</p>
         <JsonCode code={PAYMENT_EVENT_EXAMPLE} label="Exemplo de evento payment.approved" />
       </div>
     </Card>

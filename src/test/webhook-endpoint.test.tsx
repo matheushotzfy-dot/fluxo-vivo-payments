@@ -38,16 +38,16 @@ describe("endpoint aberto em abas", () => {
     const onTest = vi.fn();
     render(<MemoryRouter><EndpointDetail {...base} tab="test" onTab={() => {}} onTest={onTest} onResendFailed={() => {}} /></MemoryRouter>);
     expect(screen.getAllByRole("radio")).toHaveLength(2);
-    expect(screen.getByRole("radio", { name: /Pagamento aprovado/ })).toHaveAttribute("aria-checked", "true");
-    fireEvent.click(screen.getByRole("radio", { name: /Reembolso/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Enviar teste de reembolso" }));
+    expect(screen.getByRole("radio", { name: /Pix pago/ })).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(screen.getByRole("radio", { name: /Devolução/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Enviar teste de devolução" }));
     expect(onTest).toHaveBeenCalledWith("payment.refunded");
   });
 
   it("configurações mostram URL, eventos e exclusão", () => {
     const onDelete = vi.fn();
     render(<MemoryRouter><EndpointDetail {...base} onDelete={onDelete} tab="settings" onTab={() => {}} onTest={() => {}} onResendFailed={() => {}} /></MemoryRouter>);
-    expect(screen.getByText("Reembolso")).toBeInTheDocument();
+    expect(screen.getByText("Devolução")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
     expect(onDelete).toHaveBeenCalled();
   });

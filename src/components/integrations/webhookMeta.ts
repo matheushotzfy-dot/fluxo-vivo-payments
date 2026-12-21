@@ -21,21 +21,21 @@ export interface EventGroup { label: string; events: EventDef[] }
 
 export const EVENT_GROUPS: EventGroup[] = [
   {
-    label: "Pagamentos",
+    label: "Pix recebido",
     events: [
-      { key: "payment.created", label: "Cobrança criada", hint: "Cliente gerou um PIX ou boleto" },
-      { key: "payment.approved", label: "Pagamento aprovado", hint: "O dinheiro entrou" },
-      { key: "payment.failed", label: "Pagamento recusado", hint: "Cartão negado ou erro no pagamento" },
-      { key: "payment.expired", label: "Cobrança expirada", hint: "PIX ou boleto venceu sem pagar" },
-      { key: "payment.refunded", label: "Reembolso", hint: "Venda devolvida ao cliente" },
+      { key: "payment.created", label: "Cobrança criada", hint: "Um Pix foi gerado para pagamento" },
+      { key: "payment.approved", label: "Pix pago", hint: "O dinheiro entrou" },
+      { key: "payment.failed", label: "Pagamento com falha", hint: "Erro no processamento do pagamento" },
+      { key: "payment.expired", label: "Cobrança expirada", hint: "O Pix venceu sem pagamento" },
+      { key: "payment.refunded", label: "Devolução", hint: "Valor devolvido ao pagador" },
     ],
   },
   {
-    label: "Risco e saques",
+    label: "Contestações e saques",
     events: [
-      { key: "chargeback.received", label: "Chargeback recebido", hint: "Cliente contestou no cartão" },
-      { key: "payout.approved", label: "Saque aprovado", hint: "Seu saque foi liberado" },
-      { key: "payout.rejected", label: "Saque recusado", hint: "Seu saque não foi aprovado" },
+      { key: "chargeback.received", label: "Contestação recebida", hint: "O pagamento foi contestado" },
+      { key: "payout.approved", label: "Saque aprovado", hint: "O saque foi liberado" },
+      { key: "payout.rejected", label: "Saque recusado", hint: "O saque não foi aprovado" },
     ],
   },
 ];
