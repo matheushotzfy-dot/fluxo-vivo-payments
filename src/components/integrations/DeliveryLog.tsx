@@ -1,28 +1,29 @@
 import { useState } from "react";
-import { Check, ChevronDown, Clock, Copy, RefreshCw, Send, X, type LucideIcon } from "lucide-react";
-import { Button, EmptyState, ErrorState, Notice, Segmented, SkeletonRows, StatusTag } from "@/components/kit";
+import { Copy, RefreshCw, Send, Wrench } from "lucide-react";
+import { Button, Drawer, EmptyState, ErrorState, FilterBar, IdMask, LabelTag, Note, SkeletonRows, StatusChip, Timeline, type SubTone, type TimelineItem } from "@/components/kit";
 import { copyText } from "@/components/seller-ui/copy";
-import { cn } from "@/lib/utils";
-import { CodeBlock } from "./DeliveryDialog";
-import { ago, dateTimeLabel } from "./intMeta";
+import { CodeCard, JsonView, Mono, Pills } from "./devParts";
+import { dateTimeLabel } from "./intMeta";
 import { useDeliveryDetail } from "./useWebhookFeed";
 import {
-  DELIVERY_META, MAX_ATTEMPTS, deliveryHint, deliveryKind, deliveryOutcome, eventLabel, formatJson, isStuck, isTestDelivery, retryIn,
+  MAX_ATTEMPTS, RETRY_PLAN, deliveryErrorText, deliveryHint, deliveryKind, eventLabel, formatJson, hostOf, isStuck, isTestDelivery, pathOf, retryIn,
   type DeliveryKind, type DeliveryRow, type WebhookRow,
 } from "./webhookMeta";
 
 type StatusFilter = "all" | "failed" | "open" | "success";
 const PAGE = 20;
 
-const GLYPH: Record<DeliveryKind, { Icon: LucideIcon; tone: string }> = {
-  success: { Icon: Check, tone: "teal" },
-  queued: { Icon: Clock, tone: "amber" },
-  sending: { Icon: Send, tone: "amber" },
-  retrying: { Icon: RefreshCw, tone: "amber" },
-  exhausted: { Icon: X, tone: "coral" },
+const KIND: Record<DeliveryKind, { label: string; tone: SubTone }> = {
+  success: { label: "Entregue", tone: "ok" },
+  queued: { label: "Na fila", tone: "warn" },
+  sending: { label: "Enviando", tone: "run" },
+  retrying: { label: "Tentando de novo", tone: "warn" },
+  exhausted: { label: "Falhou", tone: "bad" },
 };
 
 const isOpenKind = (k: DeliveryKind) => k === "queued" || k === "sending" || k === "retrying";
+const hhmmss = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "America/Sao_Paulo" });
+const attemptOf = (d: DeliveryRow) => Math.min(Math.max(d.attempt, 1), MAX_ATTEMPTS);
 
 export interface DeliveryLogProps {
   rows: DeliveryRow[];
@@ -30,6 +31,7 @@ export interface DeliveryLogProps {
   error: boolean;
   onRetry: () => void;
   endpoint: WebhookRow;
+  /** Entrega aberta no painel lateral. */
   expandedId: string | null;
   onExpand: (id: string | null) => void;
   trackedId: string | null;
@@ -38,21 +40,53 @@ export interface DeliveryLogProps {
   onResend: (d: DeliveryRow) => void;
   resendingId: string | null;
   onTest: () => void;
+  /** "Reenviar as que falharam" (mesma ação do aviso do endpoint). */
+  onResendFailed?: () => void;
+  bulkBusy?: boolean;
 }
 
-/** Histórico do endpoint aberto. Cada linha abre ali mesmo, sem diálogo: o que enviamos, o que o servidor respondeu e o que fazer. */
+/** Traços das tentativas: cada um é uma das 5; o último usado ganha a cor do resultado. */
+function Tries({ d }: { d: DeliveryRow }) {
+  const kind = deliveryKind(d);
+  const n = attemptOf(d);
+  return (
+    <span className="dv-tries" aria-label={`Tentativa ${n} de ${MAX_ATTEMPTS}`}>
+      <span aria-hidden>{Array.from({ length: MAX_ATTEMPTS }, (_, i) => <i key={i} data-k={i >= n ? undefined : kind === "success" && i === n - 1 ? "ok" : kind === "exhausted" || i < n - 1 ? "bad" : "wait"} />)}</span>
+      <small>{n} de {MAX_ATTEMPTS}</small>
+    </span>
+  );
+}
+
+function Answer({ d }: { d: DeliveryRow }) {
+  const kind = deliveryKind(d);
+  if (kind === "queued") return <span className="cn-mut">{isStuck(d) ? "Demorando mais que o normal" : "Na fila"}</span>;
+  if (kind === "sending") return <span className="cn-mut">Enviando agora</span>;
+  if (d.response_status) return <span className="dv-ans"><span className="dv-code-chip" data-ok={d.response_status < 300 || undefined}>{d.response_status}</span></span>;
+  return <span className="dv-ans"><StatusChip tone="warn" plain>Sem resposta</StatusChip></span>;
+}
+
+function whenSub(d: DeliveryRow): string {
+  const kind = deliveryKind(d);
+  if (kind === "success") return d.attempt > 1 ? `Entregue na ${attemptOf(d)}ª tentativa` : "Entregue de primeira";
+  if (kind === "retrying") return `Próxima ${retryIn(d.next_retry_at)}`;
+  if (kind === "exhausted") return `Parou na ${attemptOf(d)}ª tentativa`;
+  return "Sai em até 1 minuto";
+}
+
+/** Histórico do endpoint aberto em tabela (no celular, lista). Cada linha abre o detalhe no painel lateral. */
 export function DeliveryLog(p: DeliveryLogProps) {
   const [status, setStatus] = useState<StatusFilter>("all");
   const [shown, setShown] = useState(PAGE);
+  const open = p.rows.find((r) => r.id === p.expandedId) ?? null;
 
   if (p.error) return <ErrorState title="Não foi possível carregar as entregas" onRetry={p.onRetry} />;
-  if (p.loading) return <div className="wh-pad"><SkeletonRows rows={4} /></div>;
+  if (p.loading) return <div className="dv-epd-pad"><SkeletonRows rows={4} /></div>;
   if (p.rows.length === 0) {
     return (
-      <EmptyState title="Nenhuma entrega ainda"
-        text="Envie um teste para ver, aqui mesmo, o que o seu servidor recebe e o que ele responde. Quando houver uma venda, ela aparece nesta lista."
+      <EmptyState icon={Send} title="Nenhuma entrega ainda"
+        text="Envie um teste para ver, aqui mesmo, o que o seu servidor recebe e o que ele responde. Quando houver um Pix pago, ele aparece nesta lista."
         actions={p.endpoint.is_active
-          ? <Button variant="ink" icon={<Send aria-hidden />} onClick={p.onTest}>Enviar teste</Button>
+          ? <Button variant="soft" icon={<Send aria-hidden />} onClick={p.onTest}>Enviar teste</Button>
           : <p className="cn-small cn-muted">Reative o endpoint para receber eventos e enviar testes.</p>} />
     );
   }
@@ -68,100 +102,103 @@ export function DeliveryLog(p: DeliveryLogProps) {
   const hasMore = filtered.length > shown || (status === "all" && canLoadMore);
 
   return (
-    <div className="wh-log">
-      <div className="wh-pad wh-log-bar">
-        <Segmented<StatusFilter>
-          label="Filtrar entregas" value={status} onChange={(v) => { setStatus(v); setShown(PAGE); }}
-          items={[
-            { value: "all", label: "Todas", count: counts.all },
-            { value: "failed", label: "Falharam", count: counts.failed },
-            { value: "open", label: "Em andamento", count: counts.open },
-            { value: "success", label: "Entregues", count: counts.success },
-          ]}
-        />
-      </div>
+    <div className="dv-log">
+      <FilterBar search={counts.failed > 0 && p.onResendFailed && p.endpoint.is_active
+        ? <Button size="sm" icon={<RefreshCw aria-hidden />} busy={p.bulkBusy} onClick={p.onResendFailed}>Reenviar as que falharam</Button> : undefined}>
+        <Pills<StatusFilter> label="Filtrar entregas" value={status} onChange={(v) => { setStatus(v); setShown(PAGE); }} items={[
+          { value: "all", label: "Todas", count: counts.all },
+          { value: "failed", label: "Falharam", count: counts.failed },
+          { value: "open", label: "Tentando", count: counts.open },
+          { value: "success", label: "Entregues", count: counts.success },
+        ]} />
+      </FilterBar>
 
       {filtered.length === 0 ? (
         <EmptyState title="Nenhuma entrega nesse filtro" actions={<Button size="sm" variant="soft" onClick={() => setStatus("all")}>Ver todas</Button>} />
       ) : (
-        <ul className="wh-dl">
-          {visible.map((d) => (
-            <Row key={d.id} d={d} endpoint={p.endpoint} open={p.expandedId === d.id} tracked={p.trackedId === d.id}
-              onToggle={() => p.onExpand(p.expandedId === d.id ? null : d.id)} onResend={() => p.onResend(d)} resending={p.resendingId === d.id} />
-          ))}
-        </ul>
+        <table className="dv-tbl">
+          <caption className="cn-sr">Entregas do endpoint</caption>
+          <thead><tr><th>Evento</th><th className="dv-hide-m">ID da entrega</th><th className="dv-hide-m">Tentativa</th><th className="dv-hide-m">Resposta</th><th className="r">Enviado às</th></tr></thead>
+          <tbody>
+            {visible.map((d) => {
+              const kind = deliveryKind(d);
+              return (
+                <tr key={d.id} id={`dl-${d.id}`} aria-selected={p.expandedId === d.id} data-tracked={p.trackedId === d.id || undefined} data-kind={kind}
+                  tabIndex={0} onClick={() => p.onExpand(d.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); p.onExpand(d.id); } }}>
+                  <td>
+                    <span className="dv-ev-t">{eventLabel(d.event)}{isTestDelivery(d) && <LabelTag>Teste</LabelTag>}</span>
+                    <Mono className="dv-ev-k">{d.event}</Mono>
+                    <span className="dv-only-m dv-ev-m"><StatusChip tone={KIND[kind].tone}>{KIND[kind].label}</StatusChip> {attemptOf(d)} de {MAX_ATTEMPTS}{d.response_status ? `, HTTP ${d.response_status}` : ""}</span>
+                  </td>
+                  <td className="dv-hide-m" onClick={(e) => e.stopPropagation()}><IdMask id={d.id} keep={8} label="o ID da entrega" /></td>
+                  <td className="dv-hide-m"><Tries d={d} /></td>
+                  <td className="dv-hide-m"><Answer d={d} /></td>
+                  <td className="r"><b className="dv-when">{hhmmss(d.created_at)}</b><span className="dv-when-s">{whenSub(d)}</span></td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       )}
 
       {hasMore && (
-        <div className="wh-more">
+        <div className="dv-more">
           <Button size="sm" variant="soft" onClick={() => { if (filtered.length <= shown) p.onLoadMore(); setShown((n) => n + PAGE); }}>Mostrar mais</Button>
         </div>
       )}
+
+      <DeliveryDrawer d={open} endpoint={p.endpoint} onClose={() => p.onExpand(null)} onResend={() => open && p.onResend(open)} resending={!!open && p.resendingId === open.id} />
     </div>
   );
 }
 
-function Row({ d, endpoint, open, tracked, onToggle, onResend, resending }: {
-  d: DeliveryRow; endpoint: WebhookRow; open: boolean; tracked: boolean; onToggle: () => void; onResend: () => void; resending: boolean;
-}) {
-  const kind = deliveryKind(d);
-  const { Icon, tone } = GLYPH[kind];
-  const test = isTestDelivery(d);
-  const outcome = isStuck(d) ? "Está demorando mais que o normal. Costuma sair em até 1 minuto." : deliveryOutcome(d);
-  return (
-    <li className="wh-dl-item" data-open={open || undefined} data-tracked={tracked || undefined}>
-      <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={`dl-${d.id}`} className="wh-dl-row">
-        <span className="cn-ic" data-size="sm" data-tone={tone}>
-          <Icon aria-hidden strokeWidth={2.6} />
-          <span className="cn-sr">{DELIVERY_META[kind].label}</span>
-        </span>
-        <span className="wh-dl-ev">
-          <span className="wh-dl-name">{eventLabel(d.event)}{test && <StatusTag size="sm" plain>Teste</StatusTag>}</span>
-          <span className="cn-code">{d.event}</span>
-        </span>
-        <span className="wh-dl-what">{outcome}</span>
-        <span className="wh-dl-when" title={dateTimeLabel(d.created_at)}>{ago(d.created_at)}</span>
-        <ChevronDown aria-hidden className={cn("wh-dl-chev", open && "rotate-180")} />
-      </button>
-      {open && <Detail d={d} endpoint={endpoint} onResend={onResend} resending={resending} id={`dl-${d.id}`} />}
-    </li>
-  );
-}
-
-function Detail({ d, endpoint, onResend, resending, id }: { d: DeliveryRow; endpoint: WebhookRow; onResend: () => void; resending: boolean; id: string }) {
-  const q = useDeliveryDetail(d.id, d.status, d.attempt);
+function DeliveryDrawer({ d: cur, endpoint, onClose, onResend, resending }: { d: DeliveryRow | null; endpoint: WebhookRow; onClose: () => void; onResend: () => void; resending: boolean }) {
+  // Segura a última entrega enquanto o painel fecha (a animação ainda mostra o conteúdo).
+  const [last, setLast] = useState<DeliveryRow | null>(cur);
+  if (cur && cur !== last) setLast(cur);
+  const d = cur ?? last;
+  const q = useDeliveryDetail(cur?.id ?? null, cur?.status ?? "", cur?.attempt ?? 0);
+  if (!d) return null;
   const kind = deliveryKind(d);
   const hint = deliveryHint(d);
+  const n = attemptOf(d);
   const payload = q.data ? formatJson(q.data.payload) : "";
   const canResend = kind === "success" || kind === "exhausted";
-  const when = kind === "success" && d.delivered_at ? `Entregue em ${dateTimeLabel(d.delivered_at)}` : kind === "retrying" ? `Próxima tentativa ${retryIn(d.next_retry_at)}` : `Criada em ${dateTimeLabel(d.created_at)}`;
-  const code = d.response_status;
+  const lastResult = d.response_status ? `HTTP ${d.response_status}` : kind === "queued" || kind === "sending" ? "" : deliveryErrorText(d.error);
+
+  const steps: TimelineItem[] = [{ key: "c", title: "Criada", sub: dateTimeLabel(d.created_at) }];
+  if (kind === "success") steps.push({ key: "a", title: `Tentativa ${n}, entregue`, sub: `${d.delivered_at ? dateTimeLabel(d.delivered_at) : ""}${lastResult ? `, ${lastResult}` : ""}` });
+  else if (kind === "exhausted") steps.push({ key: "a", title: `Tentativa ${n}, falhou`, sub: lastResult, state: "bad" }, { key: "f", title: "Entrega encerrada", sub: "Use Reenviar depois de corrigir o servidor.", state: "bad" });
+  else if (kind === "retrying") {
+    steps.push({ key: "a", title: `Tentativa ${n}, falhou`, sub: lastResult, state: "bad" }, { key: "n", title: `Tentativa ${n + 1}`, sub: d.next_retry_at ? `Marcada para ${dateTimeLabel(d.next_retry_at)}` : "Em instantes", state: "now" });
+    if (MAX_ATTEMPTS - n - 1 > 0) steps.push({ key: "r", title: `Mais ${MAX_ATTEMPTS - n - 1} ${MAX_ATTEMPTS - n - 1 === 1 ? "tentativa" : "tentativas"}`, sub: `Esperas de ${RETRY_PLAN}`, state: "todo" });
+  } else steps.push({ key: "q", title: kind === "sending" ? "Enviando agora" : "Na fila", sub: "Sai em até 1 minuto", state: "now" });
 
   return (
-    <div id={id} className="wh-dl-detail">
-      {hint && <Notice title="O que fazer">{hint}</Notice>}
-      <div className="wh-dl-grid">
-        <CodeBlock title="O que enviamos" text={payload} loading={!q.data && !q.isError} failed={q.isError} onCopy={() => { void copyText(payload, "Dados copiados."); }} />
-        <section className="wh-resp">
-          <h3>O que o seu servidor respondeu</h3>
-          <div className="wh-resp-box">
-            <p className="wh-resp-code" data-tone={code && code < 300 ? "ok" : code ? "bad" : undefined}>{code ?? "Sem resposta"}</p>
-            {q.data?.response_body
-              ? <pre tabIndex={0} className="wh-resp-body">{q.data.response_body}</pre>
-              : <p className="cn-small cn-muted">{code ? "O servidor não devolveu conteúdo." : "O servidor não chegou a responder."}</p>}
-          </div>
-        </section>
+    <Drawer open={!!cur} onOpenChange={(o) => { if (!o) onClose(); }} title={eventLabel(d.event)} description={`Entrega ${d.id}`}
+      footerLead="Mesmo ID de entrega"
+      footer={<>
+        <Button icon={<Copy aria-hidden />} disabled={!payload} onClick={() => { void copyText(payload, "Corpo copiado."); }}>Copiar corpo</Button>
+        {canResend && <Button variant="primary" icon={<RefreshCw aria-hidden />} busy={resending} disabled={!endpoint.is_active} onClick={onResend}
+          title={endpoint.is_active ? "Envia de novo, com o mesmo ID de entrega" : "Reative o endpoint para reenviar"}>Reenviar agora</Button>}
+      </>}>
+      <div className="dv-chips">
+        <StatusChip tone={KIND[kind].tone}>{KIND[kind].label}</StatusChip>
+        <LabelTag><Mono>{d.event}</Mono></LabelTag>
+        {isTestDelivery(d) && <LabelTag>Teste</LabelTag>}
       </div>
-      <div className="wh-dl-foot">
-        <p>
-          Tentativa {Math.min(Math.max(d.attempt, 1), MAX_ATTEMPTS)} de {MAX_ATTEMPTS}, {when.charAt(0).toLowerCase() + when.slice(1)}.{" "}
-          <button type="button" onClick={() => { void copyText(d.id, "ID copiado."); }} className="wh-id" title="Copiar o ID da entrega"><Copy aria-hidden />{d.id.slice(0, 8)}</button>
-        </p>
-        {canResend && (
-          <Button size="sm" icon={<RefreshCw aria-hidden />} busy={resending} disabled={!endpoint.is_active} onClick={onResend}
-            title={endpoint.is_active ? "Envia de novo, com o mesmo ID de entrega" : "Reative o endpoint para reenviar"}>Reenviar</Button>
-        )}
-      </div>
-    </div>
+      {hint && <Note tone={kind === "exhausted" ? "bad" : "warn"} icon={Wrench}><b>O que fazer:</b> {hint}</Note>}
+      <h5>Tentativas</h5>
+      <Timeline items={steps} />
+      <h5>O que enviamos</h5>
+      <CodeCard title={<>POST <Mono>{pathOf(endpoint.url) || "/"}</Mono> em {hostOf(endpoint.url)}</>}
+        action={payload ? <Button size="sm" variant="ghost" icon={<Copy aria-hidden />} onClick={() => { void copyText(payload, "Corpo copiado."); }}>Copiar</Button> : undefined}>
+        {q.isError ? <p className="dv-code cn-mut">Não foi possível carregar os dados desta entrega.</p> : q.data ? <JsonView value={q.data.payload} /> : <div className="dv-code"><SkeletonRows rows={3} /></div>}
+      </CodeCard>
+      <h5>O que o seu servidor respondeu</h5>
+      <CodeCard title={d.response_status ? `HTTP ${d.response_status}` : "Sem resposta"}>
+        {q.data?.response_body ? <JsonView value={q.data.response_body} /> : <p className="dv-code cn-mut">{d.response_status ? "O servidor não devolveu conteúdo." : "O servidor não chegou a responder."}</p>}
+      </CodeCard>
+    </Drawer>
   );
 }

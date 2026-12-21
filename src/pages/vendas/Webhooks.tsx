@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
+import { Plus, Send } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -28,7 +28,7 @@ import { WebhookWelcome } from "@/components/integrations/WebhookWelcome";
 import type { SaveResult } from "@/components/integrations/KeyDialogs";
 import { LOG_PAGE, useDeliveryLog, usePulses } from "@/components/integrations/useWebhookFeed";
 import {
-  DEFAULT_TEST_EVENT, MAX_ENDPOINTS, endpointHealth, generateWebhookSecret, hostOf, webhookErrorMessage,
+  DEFAULT_TEST_EVENT, MAX_ATTEMPTS, MAX_ENDPOINTS, endpointHealth, generateWebhookSecret, hostOf, webhookErrorMessage,
   type DeliveryRow, type WebhookRow,
 } from "@/components/integrations/webhookMeta";
 
@@ -40,7 +40,8 @@ export default function Webhooks() {
   const qc = useQueryClient();
   const invalidateAll = useInvalidateAll();
   const { data: configs = [], isLoading: loadingConfigs, isError: configsError, refetch: refetchConfigs } = useWebhooks();
-  const hooks = configs as unknown as WebhookRow[];
+  // Os que recebem eventos primeiro (do mais antigo ao mais novo), os pausados no fim.
+  const hooks = useMemo(() => [...(configs as unknown as WebhookRow[])].sort((a, b) => Number(b.is_active) - Number(a.is_active) || a.created_at.localeCompare(b.created_at)), [configs]);
 
   // O endpoint aberto fica em estado local: o DashboardLayout remonta a página a cada mudança na URL (`pathname + search`),
   // o que apagaria o acompanhamento de um teste em andamento. `?e=<id>` só vale como link de entrada.
@@ -164,7 +165,6 @@ export default function Webhooks() {
     if (!tracked) return;
     setTab("deliveries");
     setExpandedId(tracked.id);
-    window.setTimeout(() => document.getElementById(`dl-${tracked.id}`)?.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }), 60);
   };
 
   const noEndpoints = !loadingConfigs && !configsError && hooks.length === 0;
@@ -178,31 +178,34 @@ export default function Webhooks() {
     <>
       <Seo title="Webhooks | CoinPag" description="Receba pagamentos, reembolsos e saques no seu sistema, em tempo real." path="/integracoes?tab=webhooks" noindex />
       <IntegrationsHead title="Webhooks"
-        subtitle="A cada Pix pago, devolução ou saque, avisamos o endereço da sua gateway. Se ele não responder, tentamos de novo."
-        actions={noEndpoints || configsError || loadingConfigs ? undefined : canCreate
-          ? <Button variant="primary" icon={<Plus aria-hidden />} onClick={() => setTarget({ mode: "create" })}>Novo endpoint</Button>
-          : <p className="cn-small cn-muted">Limite de {MAX_ENDPOINTS} endpoints atingido.</p>} />
+        subtitle={`A cada Pix pago, devolução ou saque, avisamos o endereço da sua gateway. Sem resposta, tentamos de novo até ${MAX_ATTEMPTS} vezes.`}
+        actions={noEndpoints || configsError || loadingConfigs ? undefined : <>
+          {selected?.is_active && <Button icon={<Send aria-hidden />} onClick={() => { setOpened(true); setTab("test"); }}>Enviar teste</Button>}
+          {canCreate
+            ? <Button variant="primary" icon={<Plus aria-hidden />} onClick={() => setTarget({ mode: "create" })}>Novo endpoint</Button>
+            : <p className="cn-small cn-muted">Limite de {MAX_ENDPOINTS} endpoints atingido.</p>}
+        </>} />
 
       {configsError ? (
         <Card><ErrorState title="Não foi possível carregar os endpoints" text="Confira sua conexão e tente de novo. Seus endpoints continuam salvos." onRetry={() => { void refetchConfigs(); }} /></Card>
       ) : loadingConfigs ? (
-        <div className="wh-layout" aria-busy="true">
-          <Skeleton height={260} className="wh-skel" />
-          <Skeleton height={460} className="wh-skel" />
+        <div className="dv-wh" aria-busy="true">
+          <Skeleton height={260} />
+          <Skeleton height={460} />
         </div>
       ) : noEndpoints ? (
         <WebhookWelcome onCreate={() => setTarget({ mode: "create" })} />
       ) : (
-        <div className="wh-layout cn-rise" style={{ "--d": 2 } as React.CSSProperties} data-opened={opened || undefined}>
-          <div className="wh-side">
-            <EndpointList rows={hooks} pulses={pulses.data} selectedId={selected?.id ?? null} onSelect={select} />
+        <div className="dv-wh cn-rise" data-opened={opened || undefined}>
+          <div className="dv-wh-side">
+            <EndpointList rows={hooks} pulses={pulses.data} selectedId={selected?.id ?? null} onSelect={select} max={MAX_ENDPOINTS} />
           </div>
 
-          <div className="wh-main">
+          <div className="dv-wh-main">
           {selected && (
             <EndpointDetail
               key={selected.id}
-              w={selected} health={endpointHealth(pulseFor(selected.id), selected.is_active)}
+              w={selected} health={endpointHealth(pulseFor(selected.id), selected.is_active)} pulse={pulseFor(selected.id)}
               tab={tab} onTab={setTab} busy={busyId === selected.id}
               onBack={() => setOpened(false)}
               onToggle={() => void toggle(selected)}
@@ -219,6 +222,7 @@ export default function Webhooks() {
                 limit={limit} onLoadMore={() => setLimit((n) => n + LOG_PAGE)}
                 onResend={(d) => void resend(d)} resendingId={resendingId}
                 onTest={() => setTab("test")}
+                onResendFailed={() => void resendFailed(selected)} bulkBusy={bulkBusy}
               />
             </EndpointDetail>
           )}
