@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { QRCodeSVG } from "qrcode.react";
-import { Check, Copy, Delete, MessageCircle, Share2, TimerOff, X } from "lucide-react";
-import { Button, Icon, IconButton, Input, useCnAttrs } from "@/components/kit";
+import { Check, Copy, Download, Info, LoaderCircle, Plus, Share2, TimerOff } from "lucide-react";
+import { Button, Dialog, FormSteps, Input, Note, TileIcon } from "@/components/kit";
 import { maskBRL, parseBRL, toMaskedBRL } from "@/components/seller-ui/money";
 import { copyText } from "@/features/public-checkout/copyText";
 import { formatBRL } from "@/features/public-checkout/pricing";
@@ -11,11 +10,19 @@ import "./pixCharge.css";
 
 type Step = "amount" | "qr" | "paid" | "expired";
 const QUICK = [10, 50, 100];
-const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "00", "0", "back"];
+const STEPS = ["Dados", "QR Code", "Recebido"];
 
-/** Cobrança avulsa por Pix: valor → QR Code e copia e cola → confirmação quando o pagamento cai. */
+/** "R$ 189,90" com o inteiro grande e os centavos menores (o texto lido continua "R$ 189,90"). */
+function BigAmount({ value }: { value: number }) {
+  const [int, dec] = formatBRL(value).replace("R$", "").trim().split(",");
+  return <span className="pxc-big"><span aria-hidden>R$ <b>{int}</b><small>,{dec}</small></span><span className="cn-sr">{formatBRL(value)}</span></span>;
+}
+
+/**
+ * Nova cobrança Pix (desenho v2): Dados (valor e descrição) → QR Code (código, copia e cola, contagem) → Recebido.
+ * Quem cria e confere é o `PixChargeProcessor`; sem adquirente a tela avisa e não gera nada (falha fechada).
+ */
 export function PixChargeDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const attrs = useCnAttrs();
   const processor = getPixChargeProcessor();
   const [step, setStep] = useState<Step>("amount");
   const [amount, setAmount] = useState("");
@@ -27,6 +34,7 @@ export function PixChargeDialog({ open, onOpenChange }: { open: boolean; onOpenC
   const [now, setNow] = useState(() => Date.now());
   const skew = useRef(0);
   const amountRef = useRef<HTMLInputElement>(null);
+  const qrRef = useRef<HTMLDivElement>(null);
 
   // Cada abertura começa do zero: uma cobrança antiga não pode reaparecer como se fosse a de agora.
   useEffect(() => {
@@ -80,10 +88,7 @@ export function PixChargeDialog({ open, onOpenChange }: { open: boolean; onOpenC
     return () => { alive = false; window.clearTimeout(timer); };
   }, [step, charge, processor]);
 
-  const copy = async () => {
-    if (!charge) return;
-    setCopied(await copyText(charge.code));
-  };
+  const copy = async () => { if (charge) setCopied(await copyText(charge.code)); };
   useEffect(() => {
     if (!copied) return;
     const t = window.setTimeout(() => setCopied(false), 2400);
@@ -95,180 +100,131 @@ export function PixChargeDialog({ open, onOpenChange }: { open: boolean; onOpenC
   const left = countdown(charge?.expiresAt, serverNow);
   const overdue = !!charge?.expiresAt && Date.parse(charge.expiresAt) <= serverNow;
   const blocked = !processor.available;
+  const desc = description.trim();
 
-  const value = parseBRL(amount);
-  /** Teclado na tela, como em maquininha: cada tecla entra pelos centavos, igual a digitar no campo. */
-  const press = (key: string) => {
-    if (blocked || busy) return;
-    const digits = amount.replace(/\D/g, "");
-    setAmount(maskBRL(key === "back" ? digits.slice(0, -1) : digits + key));
-    setError(null);
+  const shareText = charge ? `Pix de ${formatBRL(charge.amount)}${desc ? ` (${desc})` : ""}. Copie o código abaixo e pague no app do seu banco, em Pix Copia e Cola:\n\n${charge.code}` : "";
+  const send = async () => {
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try { await navigator.share({ text: shareText }); } catch { /* a pessoa fechou a folha de compartilhar */ }
+      return;
+    }
+    window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, "_blank", "noopener,noreferrer");
   };
-  const shareText = charge ? `Pix de ${formatBRL(charge.amount)}${description.trim() ? ` (${description.trim()})` : ""}. Copie o código abaixo e pague no app do seu banco, em Pix Copia e Cola:\n\n${charge.code}` : "";
-  const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
-  const share = async () => { try { await navigator.share({ text: shareText }); } catch { /* a pessoa fechou a folha de compartilhar */ } };
-  const hint = step === "amount" ? "Digite o valor e gere o QR Code para o cliente pagar." : step === "qr" ? "Peça para o cliente ler o código no app do banco." : step === "paid" ? "O valor já entrou no saldo e aparece em Cobranças." : "O prazo para pagar este código acabou.";
-  const track = step === "paid" ? 3 : step === "qr" ? 1 : 0;
+  /** Desenha o QR Code da tela (SVG) num PNG de 512px com margem branca e baixa. */
+  const downloadPng = () => {
+    const svg = qrRef.current?.querySelector("svg");
+    if (!svg || !charge) return;
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext("2d");
+      if (!ctx) return;
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, 512, 512);
+      ctx.drawImage(img, 32, 32, 448, 448);
+      const a = document.createElement("a");
+      a.href = c.toDataURL("image/png");
+      a.download = `pix-${charge.id.slice(0, 12)}.png`;
+      a.click();
+    };
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}`;
+  };
+
+  const current = step === "amount" ? 0 : step === "qr" ? 1 : 2;
+  const subtitle = step === "amount" ? "Digite o valor e gere o QR Code para quem vai pagar."
+    : step === "qr" ? "Mostre o QR Code ou envie o código para quem vai pagar."
+      : step === "paid" ? "O valor já entrou no saldo e aparece em Cobranças." : "O prazo para pagar este código acabou.";
+
+  const footer = step === "amount"
+    ? (blocked
+      ? <Button variant="primary" onClick={() => onOpenChange(false)}>Entendi</Button>
+      : <><Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancelar</Button><Button type="submit" variant="primary" busy={busy}>{busy ? "Gerando" : "Gerar QR Code"}</Button></>)
+    : step === "qr"
+      ? <><Button variant="ghost" onClick={() => onOpenChange(false)}>Fechar</Button><Button icon={<Plus aria-hidden />} onClick={again}>Criar outra</Button></>
+      : <><Button variant="ghost" onClick={() => onOpenChange(false)}>Fechar</Button><Button variant="primary" onClick={again}>{step === "paid" ? "Nova cobrança" : "Gerar de novo"}</Button></>;
 
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
-      <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay {...attrs} className="cn-overlay" />
-        <DialogPrimitive.Content {...attrs} className="pxc-dialog" data-step={step} onOpenAutoFocus={(e) => { e.preventDefault(); amountRef.current?.focus(); }}>
-          {/* ── Lado de quem cobra ── */}
-          <div className="pxc-side">
-            <div className="pxc-head">
-              <span aria-hidden className="pxc-badge"><Icon name="pix" size={22} /></span>
-              <div className="min-w-0">
-                <DialogPrimitive.Title className="pxc-title">Cobrar via Pix</DialogPrimitive.Title>
-                <DialogPrimitive.Description className="pxc-hint">{hint}</DialogPrimitive.Description>
-              </div>
-              <DialogPrimitive.Close asChild>
-                <IconButton label="Fechar" size="sm" variant="soft" className="pxc-close"><X aria-hidden /></IconButton>
-              </DialogPrimitive.Close>
+    <Dialog
+      open={open} onOpenChange={onOpenChange} size="lg" className="pxc-dialog" title="Nova cobrança" description={subtitle} busy={busy}
+      onSubmit={step === "amount" && !blocked ? (e) => { e.preventDefault(); void generate(); } : undefined}
+      footer={footer}
+      footerLead={charge && step !== "amount" ? <span className="pxc-txid">ID {charge.id}</span> : undefined}
+    >
+      <FormSteps steps={STEPS} current={current} />
+
+      {step === "amount" && (
+        <div className="pxc-form">
+          {blocked && !error && (
+            <p role="status" className="pxc-closed">
+              <Info aria-hidden />
+              <span>A cobrança por Pix ainda não está disponível na sua conta. Assim que a equipe liberar, ela aparece aqui.</span>
+            </p>
+          )}
+          <div>
+            <label htmlFor="pix-amount" className="cn-label">Valor da cobrança</label>
+            <div className="pxc-amount" data-invalid={error ? "true" : undefined} data-off={blocked || undefined}>
+              <span aria-hidden className="pxc-amount-cur">R$</span>
+              <input
+                ref={amountRef} id="pix-amount" type="text" inputMode="numeric" autoComplete="off" placeholder="0,00"
+                value={amount} onChange={(e) => { setAmount(maskBRL(e.target.value)); setError(null); }}
+                aria-invalid={!!error} aria-describedby={error ? "pix-amount-error" : undefined}
+                disabled={blocked || busy} className="pxc-amount-input" data-autofocus
+              />
             </div>
-
-            {step === "amount" && (
-              <form onSubmit={(e) => { e.preventDefault(); void generate(); }} className="pxc-form" noValidate>
-                <div className="pxc-scroll">
-                  {blocked && !error && (
-                    <p role="status" className="pxc-closed">
-                      <Icon name="bell" size={18} />
-                      <span>A cobrança por Pix ainda não está disponível na sua conta. Assim que a equipe liberar, ela aparece aqui.</span>
-                    </p>
-                  )}
-                  <label htmlFor="pix-amount" className="pxc-label">Valor da cobrança</label>
-                  <div className="pxc-amount" data-invalid={error ? "true" : undefined} data-off={blocked || undefined}>
-                    <span aria-hidden className="pxc-amount-cur">R$</span>
-                    <input
-                      ref={amountRef}
-                      id="pix-amount"
-                      type="text"
-                      inputMode="numeric"
-                      autoComplete="off"
-                      placeholder="0,00"
-                      value={amount}
-                      onChange={(e) => { setAmount(maskBRL(e.target.value)); setError(null); }}
-                      aria-invalid={!!error}
-                      aria-describedby={error ? "pix-amount-error" : undefined}
-                      disabled={blocked || busy}
-                      className="pxc-amount-input"
-                      style={{ width: `${Math.max(amount.length, 4)}ch` }}
-                    />
-                  </div>
-                  <div className="pxc-chips">
-                    {QUICK.map((q) => (
-                      <button key={q} type="button" disabled={blocked || busy} onClick={() => { setAmount(toMaskedBRL(parseBRL(amount) + q)); setError(null); amountRef.current?.focus(); }} className="cn-chip">
-                        + R$ {q}
-                      </button>
-                    ))}
-                    <button type="button" disabled={blocked || busy || !amount} onClick={() => { setAmount(""); setError(null); amountRef.current?.focus(); }} className="cn-chip pxc-chip-quiet">Limpar</button>
-                  </div>
-
-                  <div className="pxc-keys" role="group" aria-label="Teclado de valor">
-                    {KEYS.map((key) => (
-                      <button key={key} type="button" tabIndex={-1} disabled={blocked || busy} onClick={() => press(key)} aria-label={key === "back" ? "Apagar último dígito" : `Digitar ${key}`} className="pxc-key" data-key={key}>
-                        {key === "back" ? <Delete aria-hidden /> : key}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="cn-field pxc-desc">
-                    <label htmlFor="pix-desc" className="cn-label">Do que é a cobrança <span className="cn-label-opt">(opcional)</span></label>
-                    <Input id="pix-desc" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={PIX_CHARGE_DESC_MAX} placeholder="Ex.: Pedido 1234" autoComplete="off" disabled={blocked || busy} />
-                    <p className="cn-hint">Só você vê. Ajuda a reconhecer a cobrança depois, nas transações.</p>
-                  </div>
-
-                  {error && <p id="pix-amount-error" role="alert" className="pxc-error">{error}</p>}
-                </div>
-                <div className="pxc-foot">
-                  {blocked ? (
-                    <Button variant="primary" size="lg" block onClick={() => onOpenChange(false)}>Entendi</Button>
-                  ) : (
-                    <Button type="submit" variant="primary" size="lg" block busy={busy} icon={<Icon name="pix" />}>{busy ? "Gerando" : "Gerar QR Code"}</Button>
-                  )}
-                </div>
-              </form>
-            )}
-
-            {step !== "amount" && charge && (
-              <>
-                <div className="pxc-scroll">
-                  {step === "qr" && (
-                    <div className="pxc-share">
-                      <Button variant="primary" size="lg" block icon={copied ? <Check aria-hidden /> : <Copy aria-hidden />} onClick={() => void copy()}>{copied ? "Copiado" : "Copiar código"}</Button>
-                      <Button size="lg" block icon={<MessageCircle aria-hidden />} asChild>
-                        <a href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer">Enviar pelo WhatsApp</a>
-                      </Button>
-                      {canShare && <Button size="lg" block variant="soft" icon={<Share2 aria-hidden />} onClick={() => void share()}>Compartilhar</Button>}
-                      <p aria-live="polite" className="cn-sr">{copied ? "Código Pix copiado" : ""}</p>
-                      <p className="cn-hint">Pode deixar esta tela aberta: ela avisa sozinha quando o Pix cair.</p>
-                    </div>
-                  )}
-                  <ol className="pxc-track" aria-label="Andamento da cobrança">
-                    {["Cobrança criada", "Cliente paga no app do banco", "Valor entra no seu saldo"].map((label, index) => (
-                      <li key={label} data-state={step === "expired" && index > 0 ? "off" : index < track ? "done" : index === track ? "now" : "off"}>
-                        <span aria-hidden>{index < track ? <Check /> : index + 1}</span>
-                        {label}
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-                <div className="pxc-foot pxc-foot-2">
-                  <Button variant="ghost" size="lg" onClick={() => onOpenChange(false)}>Fechar</Button>
-                  <Button variant={step === "qr" ? "secondary" : "primary"} size="lg" onClick={again}>{step === "paid" ? "Nova cobrança" : step === "expired" ? "Gerar de novo" : "Outra cobrança"}</Button>
-                </div>
-              </>
-            )}
+            <div className="pxc-chips">
+              {QUICK.map((q) => (
+                <button key={q} type="button" disabled={blocked || busy} onClick={() => { setAmount(toMaskedBRL(parseBRL(amount) + q)); setError(null); amountRef.current?.focus(); }} className="cn-chip">+ R$ {q}</button>
+              ))}
+              <button type="button" disabled={blocked || busy || !amount} onClick={() => { setAmount(""); setError(null); amountRef.current?.focus(); }} className="cn-chip">Limpar</button>
+            </div>
+            {error && <p id="pix-amount-error" role="alert" className="pxc-error">{error}</p>}
           </div>
-
-          {/* ── O que o cliente vê ── */}
-          <div className="pxc-stage">
-            <svg className="pxc-deco" viewBox="0 0 400 600" preserveAspectRatio="xMidYMid slice" aria-hidden>
-              <g transform="rotate(45 300 120)" fill="none" stroke="#fff">
-                <rect x="210" y="30" width="90" height="90" rx="26" strokeOpacity=".22" />
-                <rect x="310" y="30" width="90" height="90" rx="45" strokeOpacity=".3" />
-                <rect x="210" y="130" width="90" height="90" rx="26" fill="#fff" fillOpacity=".08" stroke="none" />
-              </g>
-              <path d="M-20 520C90 480 200 560 300 510S420 470 440 480" fill="none" stroke="#fff" strokeOpacity=".25" />
-            </svg>
-            <div className="pxc-ticket-wrap"><div className="pxc-ticket" data-step={step}>
-              {step === "amount" && (
-                <div aria-hidden className="pxc-tk">
-                  <p className="pxc-tk-label">O cliente vai pagar</p>
-                  <p className="pxc-tk-amount" data-empty={value <= 0 || undefined}>{formatBRL(value)}</p>
-                  <p className="pxc-tk-desc">{description.trim()}</p>
-                  <div className="pxc-qr pxc-qr-ghost"><Icon name="pix" size={56} /></div>
-                  <p className="pxc-tk-foot">O QR Code aparece aqui.</p>
-                </div>
-              )}
-              {step === "qr" && charge && (
-                <div className="pxc-tk">
-                  <p className="pxc-tk-label">Pague com Pix</p>
-                  <p className="pxc-tk-amount">{formatBRL(charge.amount)}</p>
-                  <div className="pxc-qr"><QRCodeSVG value={charge.code} size={204} title="QR Code do Pix" /></div>
-                  <p role="status" className="pxc-wait">
-                    <span aria-hidden className="pxc-wait-dot" />
-                    Aguardando o pagamento
-                    {left && !overdue && <span className="pxc-wait-left">vence em {left}</span>}
-                    {overdue && <span className="pxc-wait-left">prazo acabando, conferindo com o banco</span>}
-                  </p>
-                  <p className="pxc-code" title="Pix copia e cola">{charge.code}</p>
-                </div>
-              )}
-              {(step === "paid" || step === "expired") && charge && (
-                <div className="pxc-tk pxc-end" role="status">
-                  <span aria-hidden className="pxc-done" data-tone={step}>
-                    {step === "paid" ? <Check /> : <TimerOff />}
-                  </span>
-                  <p className="pxc-end-title">{step === "paid" ? "Pix recebido" : "Este Pix venceu"}</p>
-                  <p className="pxc-end-text">{step === "paid" ? `${formatBRL(charge.amount)} pagos pelo cliente.` : `Ninguém pagou os ${formatBRL(charge.amount)} dentro do prazo.`}</p>
-                </div>
-              )}
-            </div></div>
+          <div className="cn-field">
+            <label htmlFor="pix-desc" className="cn-label">Do que é a cobrança <span className="cn-label-opt">(opcional)</span></label>
+            <Input id="pix-desc" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={PIX_CHARGE_DESC_MAX} placeholder="Ex.: Pedido 48213" autoComplete="off" disabled={blocked || busy} />
+            <p className="cn-hint">Só você vê. Ajuda a reconhecer a cobrança depois, em Cobranças.</p>
           </div>
-        </DialogPrimitive.Content>
-      </DialogPrimitive.Portal>
-    </DialogPrimitive.Root>
+        </div>
+      )}
+
+      {step === "qr" && charge && (
+        <>
+          <div className="pxc-qrgrid">
+            <div className="pxc-qr" ref={qrRef}>
+              <QRCodeSVG value={charge.code} size={188} title="QR Code do Pix" />
+              <span className="pxc-qr-mark" aria-hidden>C</span>
+            </div>
+            <div className="pxc-info">
+              <p className="pxc-k">Valor a receber</p>
+              <BigAmount value={charge.amount} />
+              <p className="pxc-for">{desc || "Conta principal"}</p>
+              <p role="status" className="pxc-wait">
+                <LoaderCircle aria-hidden className="pxc-spin" />
+                <span>Aguardando o pagamento</span>
+                {left && !overdue && <b className="pxc-left">{left}</b>}
+                {overdue && <b className="pxc-left">conferindo</b>}
+              </p>
+              <p className="pxc-k">Pix copia e cola</p>
+              <p className="pxc-code" title="Pix copia e cola">{charge.code}</p>
+              <Button variant="primary" block icon={copied ? <Check aria-hidden /> : <Copy aria-hidden />} onClick={() => void copy()}>{copied ? "Copiado" : "Copiar código"}</Button>
+              <p aria-live="polite" className="cn-sr">{copied ? "Código Pix copiado" : ""}</p>
+            </div>
+          </div>
+          <div className="pxc-row">
+            <Button icon={<Download aria-hidden />} onClick={downloadPng}>Baixar PNG</Button>
+            <Button icon={<Share2 aria-hidden />} onClick={() => void send()}>Enviar código</Button>
+          </div>
+          <Note icon={Info}>Esta tela avisa sozinha quando o Pix cair. O valor só conta como pago depois da confirmação da instituição.</Note>
+        </>
+      )}
+
+      {(step === "paid" || step === "expired") && charge && (
+        <div className="pxc-end" role="status">
+          <TileIcon icon={step === "paid" ? Check : TimerOff} tone={step === "paid" ? "ok" : "neutral"} size="xl" />
+          <p className="pxc-end-title">{step === "paid" ? "Pix recebido" : "Este Pix venceu"}</p>
+          <p className="pxc-end-text">{step === "paid" ? `${formatBRL(charge.amount)} pagos pelo cliente.` : `Ninguém pagou os ${formatBRL(charge.amount)} dentro do prazo.`}</p>
+        </div>
+      )}
+    </Dialog>
   );
 }

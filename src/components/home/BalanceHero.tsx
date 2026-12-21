@@ -60,7 +60,7 @@ export function BalanceHero(p: BalanceHeroProps) {
 
   const avail = Math.max(0, p.available ?? 0);
   const parts = [
-    { key: "av", label: "Disponível", value: p.available ?? null, note: negative ? "Saldo negativo" : "Pode enviar agora", tone: "or" as const },
+    { key: "av", label: "Disponível", value: p.available ?? null, note: negative ? "Abaixo de zero" : "Pode enviar agora", tone: "or" as const },
     { key: "rel", label: "A liberar", value: toSettle.value, note: toSettle.note, tone: "mut" as const },
     { key: "med", label: "Bloqueado por MED", value: med.value, note: med.note, tone: "bad" as const, alert: med.alert },
   ];

@@ -62,3 +62,6 @@
   [data-cn] .mv-sum-v { font-size: 20px; }
   [data-cn] .mv-sum-c[data-last] .mv-sum-v { font-size: 28px; }
 }
+[data-cn] .mv-dev { padding-bottom: 14px; }
+[data-cn] .mv-dev-b { margin-top: 4px; }
+[data-cn] .mv-dev-n { margin-top: 10px; font-size: 12px; color: rgb(var(--cn-ink-3)); }

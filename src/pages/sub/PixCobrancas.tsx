@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { BadgeCheck, CircleDollarSign, Download, Percent, Plus, QrCode, Undo2 } from "lucide-react";
-import { Button, CnRoot, CopyField, Dialog, Field, Icon, Input, Money, PageHeader, Pagination, SearchInput, Select, Textarea } from "@/components/kit";
-import { PeriodPicker } from "@/components/PeriodPicker";
+import { ArrowDownLeft, BadgeCheck, Banknote, Download, Percent, Plus, QrCode, Undo2 } from "lucide-react";
+import { Amount, Bar, Button, CnRoot, DataTable, Dialog, Drawer, Field, Grid, IdMask, Input, KvList, LabelTag, Note, PageHeader, Pagination, SearchInput, Select, Stat, StatusChip, Textarea, TileIcon, Timeline, type Column } from "@/components/kit";
 import { buildPeriod, periodLabel, yearPeriod, type PeriodValue } from "@/components/period/periodMeta";
+import { PeriodBar } from "@/components/sub-money/v2";
 import { Seo } from "@/components/Seo";
 import { usePrivacyMode } from "@/hooks/usePrivacyMode";
 import { PixChargeDialog } from "@/features/pix-charge/PixChargeDialog";
@@ -15,13 +15,41 @@ import { TransactionDetailPanel } from "@/components/transactions/TransactionDet
 import { SellerRefundDialog } from "@/components/transactions/SellerRefundDialog";
 import { useSalesExport } from "@/components/transactions/useSalesExport";
 import { spDayKey } from "@/components/home/time";
-import { DirIcon, Facts, ListCard, MoList, NUM, Pills, SidePanel, St, SummaryCards, Timeline, Who, brl, fmtCompleto, fmtDataHora, type MoRow } from "@/components/sub-money/parts";
+import { NUM, brl, fmtCompleto } from "@/components/sub-money/parts";
 import { COBRANCA_STATUS, devolvivel } from "@/features/sub/agendaModel";
 import { baixarArquivo, cobrancasCsv } from "@/features/sub/extratoModel";
-import { useCobrancasView, useSubcontas, useVitrine } from "@/features/sub/useSubMoney";
+import { useCobrancasView, useVitrine } from "@/features/sub/useSubMoney";
 import type { CobFiltro, Cobranca, CobrancaStatus } from "@/features/sub/moneyTypes";
 
-const PAGE = 50;
+const PAGE = 20;
+const TZ = "America/Sao_Paulo";
+const HOUR = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: TZ });
+const HM = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: TZ });
+const DDMM = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", timeZone: TZ });
+const DDMMYY = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: TZ });
+const DAYHOUR = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: TZ });
+/** Nome da situação na lista (o mesmo da maquete v2). */
+const SIT: Record<CobrancaStatus, { label: string; tone: "ok" | "warn" | "run" | "bad" | "neutral" }> = {
+  ativa: { label: "Aguardando pagamento", tone: "warn" }, paga: { label: "Paga", tone: "ok" }, devolvida_parcial: { label: "Devolvida em parte", tone: "run" },
+  devolvida: { label: "Devolvida", tone: "neutral" }, contestada: { label: "Em MED", tone: "bad" }, expirada: { label: "Expirada", tone: "neutral" }, cancelada: { label: "Cancelada", tone: "neutral" },
+};
+const TITLE: Record<CobrancaStatus, string> = {
+  ativa: "Cobrança aguardando pagamento", paga: "Cobrança paga", devolvida_parcial: "Cobrança devolvida em parte", devolvida: "Cobrança devolvida",
+  contestada: "Cobrança em MED", expirada: "Cobrança expirada", cancelada: "Cobrança cancelada",
+};
+/** Coluna "Validade": o que aconteceu com o prazo da cobrança. */
+function validade(c: Cobranca, hidden: boolean): string {
+  if (c.status === "devolvida" || c.status === "devolvida_parcial") return `devolvido ${hidden ? "R$ ••••" : brl(c.devolvido, false)}`;
+  if (c.pagaEm) {
+    const min = Math.max(1, Math.round((Date.parse(c.pagaEm) - Date.parse(c.criadaEm)) / 60_000));
+    return c.status === "contestada" ? "paga, em MED" : min < 60 ? `paga em ${min} min` : `paga às ${HM.format(new Date(c.pagaEm))}`;
+  }
+  if (c.status === "expirada") return c.expiraEm ? `expirou ${HM.format(new Date(c.expiraEm))}` : "expirou";
+  if (c.status === "cancelada") return "cancelada";
+  if (c.vencimento) return `vence ${DDMM.format(new Date(c.vencimento))}`;
+  if (c.expiraEm) return `expira ${HM.format(new Date(c.expiraEm))}`;
+  return "—";
+}
 /** No vitrine a exportação gera o arquivo no navegador: até este tanto de linhas. */
 const VITRINE_EXPORT_MAX = 10_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -39,11 +67,11 @@ export default function PixCobrancas() {
   const [params] = useSearchParams();
   const [initialSearch] = useState(() => (params.get("search") ?? "").trim().slice(0, 120));
   const [linked] = useState(() => (params.get("venda") ?? "").trim().slice(0, 80) || null);
-  const [period, setPeriod] = useState<PeriodValue>(() => (initialSearch ? yearPeriod() : buildPeriod("7d")));
+  const [period, setPeriod] = useState<PeriodValue>(() => (initialSearch ? yearPeriod() : buildPeriod("today")));
   const label = periodLabel(period);
   const [st, setSt] = useState<CobFiltro>("todas");
   const [tipo, setTipo] = useState<"todas" | "imediata" | "vencimento">("todas");
-  const [sub, setSub] = useState("todas");
+  const [sub] = useState("todas");
   const [busca, setBusca] = useState(initialSearch);
   const [termo, setTermo] = useState(initialSearch);
   const [page, setPage] = useState(1);
@@ -60,7 +88,6 @@ export default function PixCobrancas() {
 
   const q = useCobrancasView({ from: period.from, to: period.to, st, tipo, sub, busca: termo, page, pageSize: PAGE });
   const v = useVitrine();
-  const subcontas = useSubcontas();
   const vitrine = q.source === "vitrine";
   const data = q.data;
   const rows = useMemo(() => (data?.rows ?? []).map((c) => (local[c.id] ? { ...c, ...local[c.id] } as Cobranca : c)), [data, local]);
@@ -93,23 +120,20 @@ export default function PixCobrancas() {
     if (tx) setDetailTx(tx);
   };
 
-  const listRows: MoRow[] = rows.map((c) => {
-    const s = COBRANCA_STATUS[c.status];
-    const paid = c.pagaEm != null;
-    return {
-      key: c.id, onOpen: () => openRow(c), selected: (open?.id ?? detailTx?.id) === c.id,
-      lead: <Who icon={<DirIcon dir="in" icon={QrCode} />} title={c.pagador ? <span className="cn-v">{hidden ? "••••" : c.pagador.nome}</span> : c.tipo === "vencimento" ? "Cobrança com vencimento" : "Cobrança imediata"} sub={<span className="mo-id">{c.externo ?? c.txid.slice(0, 14)}</span>} />,
-      mid: [
-        <span key="s">{c.subconta?.id ?? "Principal"}</span>,
-        <span key="t">{c.tipo === "vencimento" ? "Vencimento" : "Imediata"}</span>,
-        <span key="c" className="cn-num">{fmtDataHora(c.criadaEm)}</span>,
-        <span key="v" className="cn-num mo-muted">{c.vencimento ? `vence ${fmtDataHora(c.vencimento).slice(0, 5)}` : c.expiraEm ? `expira ${fmtDataHora(c.expiraEm).slice(6)}` : "—"}</span>,
-      ],
-      status: <St tone={s.tone}>{s.label}</St>,
-      end: <span className="cn-v" data-in={paid || undefined}>{hidden ? "••••" : brl(c.valor, false).replace("R$ ", "")}</span>,
-      endSub: c.devolvido > 0 ? <span className="cn-v">devolvido {hidden ? "••••" : brl(c.devolvido, false).replace("R$ ", "")}</span> : undefined,
-    };
-  });
+  const oneDay = spDayKey(period.from) === spDayKey(period.to);
+  const tile = (c: Cobranca) => <TileIcon icon={QrCode} tone={c.pagaEm && c.status !== "devolvida" ? "ok" : "neutral"} />;
+  const payer = (c: Cobranca) => (c.pagador ? <span className="cn-v">{hidden ? "••••" : c.pagador.nome}</span> : "Sem pagador informado");
+  const ref = (c: Cobranca) => c.externo ?? c.txid.slice(0, 14);
+  const val = (c: Cobranca) => <span className={`cn-v ${c.pagaEm && c.status !== "devolvida" ? "" : "mv-after"}`}>{hidden ? "••••" : brl(c.valor, false).replace("R$ ", "")}</span>;
+  const columns: Column<Cobranca>[] = [
+    { key: "c", header: "Cobrança", primary: true, cell: (c) => <span className="flex min-w-0 items-center gap-3">{tile(c)}<span className="min-w-0"><span className="mv-ttl truncate">{payer(c)}</span><span className="mv-sub">{ref(c)}</span></span></span> },
+    { key: "s", header: "Subconta", width: "128px", cell: (c) => <span className="truncate">{c.subconta?.nome ?? "Conta principal"}</span> },
+    { key: "t", header: "Tipo", width: "150px", cell: (c) => <LabelTag>{c.tipo === "vencimento" ? "Com vencimento" : "Imediata"}</LabelTag> },
+    { key: "h", header: oneDay ? "Criada às" : "Criada em", width: oneDay ? "92px" : "112px", cell: (c) => <span className="cn-num whitespace-nowrap">{(oneDay ? HOUR : DAYHOUR).format(new Date(c.criadaEm)).replace(",", "")}</span> },
+    { key: "vd", header: "Validade", width: "160px", cell: (c) => <span className="cn-mut">{validade(c, hidden)}</span> },
+    { key: "st", header: "Situação", width: "190px", cell: (c) => <StatusChip tone={SIT[c.status].tone}>{SIT[c.status].label}</StatusChip> },
+    { key: "v", header: "Valor (R$)", align: "end", width: "120px", cell: val },
+  ];
 
   const onDevolvido = (c: Cobranca, valor: number) => {
     const devolvido = Math.round((c.devolvido + valor) * 100) / 100;
@@ -133,93 +157,78 @@ export default function PixCobrancas() {
   const resumo = data?.resumo;
 
   return (
-    <CnRoot area="seller" as="main" className="cn-page mo-page" hideValues={hidden}>
+    <CnRoot area="seller" as="main" className="cn-page mv-page" hideValues={hidden}>
       <Seo title="Cobranças Pix | CoinPag Sub" description="Cobranças e Pix recebidos, com QR Code dinâmico, situação, devolução e exportação." path="/pix/cobrancas" noindex />
-      <PageHeader stack
+      <PageHeader
         title="Cobranças Pix"
-        subtitle="Cada Pix recebido e cada QR Code criado, pelo painel ou pela API, com o pagador e a situação."
+        subtitle="Cada QR Code criado pelo painel ou pela API, com o pagador e a situação."
         actions={(
-          <div className="mo-head-actions">
-            <PeriodPicker value={period} onChange={setPeriod} trigger={<Button icon={<Icon name="calendar" />} aria-label={`Período: ${label}. Trocar período`}>{label}</Button>} />
+          <>
             <Button icon={<Download aria-hidden />} disabled={exp.exporting || (!!data && data.all === 0)} onClick={exportar}>Exportar</Button>
             <Button variant="primary" icon={<Plus aria-hidden />} onClick={() => setNova(true)}>Nova cobrança</Button>
-          </div>
+          </>
         )}
       />
 
-      <SummaryCards loading={loading} error={q.error && !data} onRetry={q.refetch} items={[
-        { key: "c", label: "Criadas", icon: QrCode, value: resumo ? NUM.format(resumo.criadas) : "—", foot: label },
-        { key: "p", label: "Pagas", icon: BadgeCheck, tone: "ok", value: resumo ? NUM.format(resumo.pagas) : "—", foot: counts.ativa != null ? `${NUM.format(counts.ativa)} aguardando pagamento` : "Pix recebidos no período" },
-        { key: "t", label: "Conversão", icon: Percent, tone: "neutral", value: resumo?.conversao == null ? "—" : `${resumo.conversao.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`, foot: "Pagas ÷ criadas" },
-        { key: "v", label: "Recebido", icon: CircleDollarSign, tone: "ok", value: <Money size="lg" value={resumo?.recebido ?? 0} hidden={hidden} />, foot: "Valor das cobranças pagas" },
-      ]} />
+      <PeriodBar value={period} onChange={setPeriod} />
 
-      <ListCard
-        title="Cobranças"
-        sub={data ? `${NUM.format(data.total)} de ${NUM.format(data.all)} no período` : " "}
-        tools={(
-          <>
-            <Pills label="Situação" value={st} onChange={setSt} items={[
-              { value: "todas", label: "Todas", count: counts.todas }, { value: "ativa", label: "Ativas", count: counts.ativa }, { value: "paga", label: "Pagas", count: counts.paga },
-              { value: "devolvida", label: "Devolvidas", count: counts.devolvida }, { value: "expirada", label: "Expiradas", count: counts.expirada },
-              ...(vitrine ? [] : [{ value: "contestada" as const, label: "Em MED", count: counts.contestada }]),
-            ]} />
-            {vitrine && <div data-mo-select><Select aria-label="Tipo" size="sm" value={tipo} onValueChange={(x) => setTipo(x as typeof tipo)} options={[{ value: "todas", label: "Todos os tipos" }, { value: "imediata", label: "Imediata" }, { value: "vencimento", label: "Com vencimento" }]} /></div>}
-            {subcontas.length > 0 && <div data-mo-select><Select aria-label="Subconta" size="sm" value={sub} onValueChange={setSub} options={[{ value: "todas", label: "Todas as subcontas" }, ...subcontas.map((s) => ({ value: s.id, label: `${s.nome} (${s.id})` }))]} /></div>}
-            <SearchInput label="Buscar cobranças" size="sm" placeholder={vitrine ? "txid, ID externo, pagador ou valor" : "ID, ID externo, pagador ou e-mail"} value={busca} onChange={(e) => setBusca(e.target.value)} />
-          </>
-        )}
-        foot={!vitrine ? <p className="cn-small cn-muted">A lista mostra os Pix recebidos da conta. Cobrança com vencimento, subcontas e criação pela API da Sub: em implantação.</p> : undefined}
-      >
-        <MoList
+      <Grid cols="4" m2>
+        <Stat icon={QrCode} tone="or" label={period.presetId === "today" ? "Criadas hoje" : "Criadas"} value={resumo ? NUM.format(resumo.criadas) : "—"} desc={period.presetId === "today" ? "Pelo painel e pela API" : label} />
+        <Stat icon={BadgeCheck} tone="ok" label="Pagas" value={resumo ? NUM.format(resumo.pagas) : "—"} desc={counts.ativa != null ? `${NUM.format(counts.ativa)} aguardando pagamento` : "Pix recebidos no período"} />
+        <Stat icon={Percent} label="Conversão" value={resumo?.conversao == null ? "—" : `${resumo.conversao.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`} desc="Pagas de cada 100 criadas"
+          right={undefined}>
+          {resumo?.conversao != null && <div className="mt-3"><Bar value={resumo.conversao} label="Conversão" /></div>}
+        </Stat>
+        <Stat icon={Banknote} tone="ok" label="Recebido" value={<Amount value={resumo?.recebido ?? 0} />}
+          desc={resumo && resumo.pagas > 0 ? <>Ticket médio <span className="cn-v">{brl((resumo.recebido ?? 0) / resumo.pagas, hidden)}</span></> : "Valor das cobranças pagas"} />
+      </Grid>
+
+      <section className="cn-card mv-card">
+        <div className="cn-fbar">
+          <div className="cn-chips" role="group" aria-label="Situação">
+            {([
+              ["todas", "Todas", counts.todas], ["ativa", "Aguardando", counts.ativa], ["paga", "Pagas", counts.paga],
+              ["expirada", "Expiradas", counts.expirada], ["devolvida", "Devolvidas", counts.devolvida],
+              ...(vitrine ? [] : [["contestada", "Em MED", counts.contestada]]),
+            ] as Array<[CobFiltro, string, number | undefined]>).map(([k, t, n]) => (
+              <button key={k} type="button" className="cn-chip" aria-pressed={st === k} onClick={() => setSt(k)}>{t}{n != null && <span className="cn-count">{NUM.format(n)}</span>}</button>
+            ))}
+          </div>
+          {vitrine && <div className="cn-only-d"><Select aria-label="Tipo" size="sm" value={tipo} onValueChange={(x) => setTipo(x as typeof tipo)} options={[{ value: "todas", label: "Todos os tipos" }, { value: "imediata", label: "Imediata" }, { value: "vencimento", label: "Com vencimento" }]} /></div>}
+          <div className="cn-fbar-search"><SearchInput label="Buscar cobranças" size="sm" placeholder={vitrine ? "txid, ID externo, pagador ou valor" : "ID, ID externo, pagador ou e-mail"} value={busca} onChange={(e) => setBusca(e.target.value)} /></div>
+        </div>
+        <DataTable
           caption="Cobranças Pix"
-          head={["Cobrança", "Subconta", "Tipo", "Criada em", "Validade", "Situação", "Valor (R$)"]}
-          cols="minmax(200px,1.5fr) 92px 92px 104px 110px 170px 130px"
-          rows={listRows}
+          columns={columns}
+          rows={rows}
+          rowKey={(c) => c.id}
+          onRowClick={(c) => openRow(c)}
+          selectedKey={open?.id ?? detailTx?.id ?? null}
           loading={loading}
-          error={q.error && !data}
-          onRetry={q.refetch}
-          empty={(
-            <>
-              <span className="cn-chipic" data-tone="neutral" aria-hidden><QrCode /></span>
-              <p><b>{data?.all ? "Nenhuma cobrança com esses filtros." : "Nenhuma cobrança neste período."}</b></p>
-              <p className="cn-muted">{data?.all ? "Limpe a busca ou escolha outra situação." : "Troque o período ou crie uma pelo botão Nova cobrança ou pela API."}</p>
-              {!data?.all && <div className="mo-state-acts"><Button size="sm" variant="primary" icon={<Plus aria-hidden />} onClick={() => setNova(true)}>Nova cobrança</Button></div>}
-            </>
-          )}
+          skeletonRows={8}
+          error={q.error && !data ? { title: "Não foi possível carregar as cobranças", text: "Nada foi alterado. Confira sua conexão e tente de novo.", onRetry: q.refetch } : null}
+          empty={{
+            icon: QrCode,
+            title: data?.all ? "Nenhuma cobrança com esses filtros" : "Nenhuma cobrança ainda",
+            text: data?.all ? "Limpe a busca ou escolha outra situação." : "Crie uma pelo botão ou pela API.",
+            actions: data?.all ? undefined : <Button variant="primary" icon={<Plus aria-hidden />} onClick={() => setNova(true)}>Nova cobrança</Button>,
+          }}
+          mobileRow={(c) => ({ lead: tile(c), title: payer(c), sub: `${c.subconta?.nome ?? "Conta principal"}, ${validade(c, hidden)}`, value: val(c), valueSub: <StatusChip tone={SIT[c.status].tone}>{SIT[c.status].label}</StatusChip> })}
         />
-        {(data?.total ?? 0) > PAGE && <Pagination className="mo-pager" page={page} pageSize={PAGE} total={data!.total} onPageChange={setPage} noun="cobranças" />}
-      </ListCard>
+        {(data?.total ?? 0) > PAGE && <Pagination page={page} pageSize={PAGE} total={data!.total} onPageChange={setPage} noun="cobranças" />}
+        {!vitrine && <p className="px-6 pb-5 text-[12px] cn-mut">A lista mostra os Pix recebidos da conta. Cobrança com vencimento, subcontas e criação pela API da Sub: em implantação.</p>}
+      </section>
 
-      <SidePanel open={!!current} onOpenChange={(o) => { if (!o) setOpen(null); }} title={current ? (current.tipo === "vencimento" ? "Cobrança com vencimento" : "Cobrança imediata") : ""}
+      <Drawer open={!!current} onOpenChange={(o) => { if (!o) setOpen(null); }} title={current ? TITLE[current.status] : ""}
         description={current ? `Criada em ${fmtCompleto(current.criadaEm)}` : undefined}
-        footer={current && devolvivel(current) > 0 && <Button variant="soft" icon={<Undo2 aria-hidden />} onClick={() => setDevolver(current)}>Devolver</Button>}>
-        {current && (
+        footer={current && (
           <>
-            <div className="mo-dhero">
-              <div className="mo-dhero-top"><DirIcon dir="in" icon={QrCode} /><St tone={COBRANCA_STATUS[current.status].tone}>{COBRANCA_STATUS[current.status].label}</St></div>
-              <span className="mo-dhero-v cn-v">{brl(current.valor, hidden)}</span>
-              {current.devolvido > 0 && <p>Devolvido: <b className="cn-v">{brl(current.devolvido, hidden)}</b></p>}
-            </div>
-            <p className="mo-dsec">Dados</p>
-            <Facts items={[
-              { label: "Subconta", value: current.subconta ? `${current.subconta.nome} (${current.subconta.id})` : "Conta principal" },
-              current.pagador && { label: current.pagaEm ? "Pagador" : "Devedor", value: hidden ? "••••" : current.pagador.nome },
-              current.pagador?.doc && { label: "Documento", value: current.pagador.doc },
-              current.pagador?.banco && { label: "Instituição", value: current.pagador.banco },
-              current.vencimento && { label: "Vencimento", value: fmtCompleto(current.vencimento) },
-              current.expiraEm && { label: "Expira", value: fmtCompleto(current.expiraEm) },
-              current.mensagem && { label: "Mensagem ao pagador", value: current.mensagem },
-              current.externo && { label: "ID externo", value: current.externo, mono: true },
-              { label: "txid", value: current.txid, mono: true },
-            ]} />
-            {current.e2e && <CopyField label="ID fim a fim (E2E)" value={current.e2e} />}
-            <p className="mo-dsec">Linha do tempo</p>
-            <Timeline steps={current.linha.map((x) => ({ label: x.label, at: x.at, tone: x.tone }))} />
-            {current.split && <p className="cn-small cn-muted">Esta cobrança teve split: a devolução sai do saldo da subconta {current.subconta?.id}.</p>}
+            {devolvivel(current) > 0 && <Button icon={<Undo2 aria-hidden />} onClick={() => setDevolver(current)}>Devolver</Button>}
+            <Button disabled title="Em implantação">Comprovante em breve</Button>
           </>
-        )}
-      </SidePanel>
+        )}>
+        {current && <CobDetalhe c={current} hidden={hidden} />}
+      </Drawer>
 
       <PixChargeDialog open={nova} onOpenChange={setNova} />
       {devolver && <DevolverDialog c={devolver} hidden={hidden} onClose={() => setDevolver(null)} onDone={(x) => { onDevolvido(devolver, x); setDevolver(null); }} />}
@@ -251,5 +260,46 @@ function DevolverDialog({ c, hidden, onClose, onDone }: { c: Cobranca; hidden: b
       <Field label="Motivo">{(ctl) => <Select {...ctl} value={motivo} onValueChange={setMotivo} options={["Pedido do pagador", "Produto não entregue", "Cobrança em duplicidade", "Outro"].map((m) => ({ value: m, label: m }))} />}</Field>
       <Field label="Detalhe" optional>{(ctl) => <Textarea {...ctl} rows={2} maxLength={140} value={texto} onChange={(e) => setTexto(e.target.value)} />}</Field>
     </Dialog>
+  );
+}
+
+function CobDetalhe({ c, hidden }: { c: Cobranca; hidden: boolean }) {
+  const sub = c.subconta ? `${c.subconta.nome} (${c.subconta.id})` : "Conta principal";
+  const line = c.pagaEm ? `Paga às ${HOUR.format(new Date(c.pagaEm))}, para ${sub}` : c.vencimento ? `Vence em ${DDMMYY.format(new Date(c.vencimento))}, para ${sub}` : `Para ${sub}`;
+  const ate = c.pagaEm ? new Date(Date.parse(c.pagaEm) + 90 * 86_400_000) : null;
+  const pct = c.valor > 0 ? (c.devolvido / c.valor) * 100 : 0;
+  return (
+    <>
+      <div className="mv-hero">
+        <div className="mv-hero-top"><TileIcon icon={c.pagaEm ? QrCode : QrCode} tone={c.pagaEm && c.status !== "devolvida" ? "ok" : "neutral"} /><StatusChip tone={SIT[c.status].tone}>{SIT[c.status].label}</StatusChip></div>
+        <div className="mv-hero-v">{hidden ? <span className="cn-amt"><i>R$</i>••••</span> : <Amount value={c.valor} />}</div>
+        <p className="mv-hero-p">{line}</p>
+      </div>
+      <h5>Dados</h5>
+      <KvList box items={[
+        c.pagador && { label: c.pagaEm ? "Pagador" : "Devedor", value: <span className="cn-v">{hidden ? "••••" : c.pagador.nome}{!hidden && c.pagador.doc && <span className="cn-mut"> {c.pagador.doc}</span>}</span> },
+        c.pagador?.banco && { label: "Instituição", value: c.pagador.banco },
+        { label: "Subconta", value: sub },
+        { label: "txid", value: <IdMask id={c.txid} keep={14} label="txid" /> },
+        c.e2e && { label: "ID fim a fim", value: <IdMask id={c.e2e} keep={14} label="ID fim a fim" /> },
+        c.externo && { label: "ID externo", value: <IdMask id={c.externo} keep={14} label="ID externo" /> },
+        c.vencimento && { label: "Vencimento", value: fmtCompleto(c.vencimento) },
+        c.expiraEm && !c.pagaEm && { label: "Expira", value: fmtCompleto(c.expiraEm) },
+        c.mensagem && { label: "Mensagem ao pagador", value: c.mensagem },
+      ].filter(Boolean) as Array<{ label: string; value: React.ReactNode }>} />
+      {c.pagaEm && (
+        <>
+          <h5>Devoluções</h5>
+          <div className="cn-kvbox mv-dev">
+            <div className="cn-kv"><dt>Devolvido</dt><dd><b className="cn-v">{brl(c.devolvido, hidden)}</b> <span className="cn-mut">de <span className="cn-v">{brl(c.valor, hidden)}</span></span></dd></div>
+            <div className="mv-dev-b"><Bar value={pct} tone={pct > 0 ? "warn" : undefined} label="Parte devolvida" /></div>
+            <p className="mv-dev-n">{devolvivel(c) > 0 && ate ? `Pode devolver tudo ou parte até ${DDMMYY.format(ate)}.` : "Nada mais a devolver."}{c.split ? ` Teve split: a devolução sai do saldo da subconta ${c.subconta?.id ?? ""}.` : ""}</p>
+          </div>
+        </>
+      )}
+      <h5>Linha do tempo</h5>
+      <Timeline items={c.linha.map((x, i) => ({ key: String(i), title: x.label, sub: HOUR.format(new Date(x.at)), state: x.tone === "bad" ? "bad" : "done" }))} />
+      {c.status === "paga" && <Note icon={ArrowDownLeft}>O valor entra no disponível na próxima liquidação.</Note>}
+    </>
   );
 }
