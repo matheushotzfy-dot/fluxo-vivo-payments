@@ -1,0 +1,167 @@
+/**
+ * Regras puras do Extrato (tela 4 da especificação): tipos, grupos do filtro, busca, totais do período,
+ * leitura do razão real (`financial_ledger`) e exportação em CSV. Testes em `src/test/sub-money.test.ts`.
+ */
+import type { Conciliacao, LancGrupo, LancTipo, Lancamento, SubTone } from "./moneyTypes";
+
+export const TIPO_LABEL: Record<LancTipo, string> = {
+  pix_in: "Pix recebido",
+  pix_out: "Pix enviado",
+  devolucao_out: "Devolução enviada",
+  devolucao_in: "Devolução recebida",
+  tarifa: "Tarifa",
+  split_in: "Split recebido",
+  split_out: "Split enviado",
+  interna_in: "Transferência entre subcontas",
+  interna_out: "Transferência entre subcontas",
+  med_bloqueio: "Bloqueio MED",
+  med_desbloqueio: "Desbloqueio MED",
+  med_devolucao: "Devolução MED",
+  ajuste: "Ajuste",
+  liberacao: "Valor liberado",
+};
+
+export function grupoDe(tipo: LancTipo, valor: number): LancGrupo {
+  if (tipo === "tarifa") return "taxa";
+  if (tipo.startsWith("med_")) return "med";
+  return valor >= 0 ? "entrada" : "saida";
+}
+
+export const CONCILIACAO_LABEL: Record<Exclude<Conciliacao, null>, { label: string; tone: SubTone }> = {
+  ok: { label: "Conferido", tone: "ok" },
+  wait: { label: "Aguardando", tone: "warn" },
+  diff: { label: "Divergente", tone: "bad" },
+};
+
+export interface ExtratoFiltro {
+  grupo: "todos" | LancGrupo;
+  /** Id da subconta, "principal" (sem subconta) ou "todas". */
+  subconta: string;
+  conciliacao: "todas" | "ok" | "wait" | "diff";
+  busca: string;
+}
+export const FILTRO_INICIAL: ExtratoFiltro = { grupo: "todos", subconta: "todas", conciliacao: "todas", busca: "" };
+
+const digits = (s: string) => s.replace(/\D/g, "");
+
+/**
+ * O texto digitado parece um valor em reais? "1.250,00", "1250", "R$ 47". Devolve o valor ou `null`.
+ * Com vírgula, a vírgula é o decimal; sem vírgula, ponto seguido de 3 dígitos é milhar.
+ */
+export function valorDaBusca(texto: string): number | null {
+  const t = texto.trim().replace(/^r\$\s*/i, "");
+  if (!/^[\d.,]+$/.test(t) || !/\d/.test(t)) return null;
+  let norm: string;
+  if (t.includes(",")) norm = t.replace(/\./g, "").replace(",", ".");
+  else if (/^\d{1,3}(\.\d{3})+$/.test(t)) norm = t.replace(/\./g, "");
+  else norm = t;
+  const n = Number(norm);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** A linha bate com a busca? ID fim a fim, ID externo, ID interno, nome ou valor exato. */
+export function bateBusca(l: Lancamento, texto: string): boolean {
+  const q = texto.trim().toLowerCase();
+  if (!q) return true;
+  const campos = [l.e2e, l.externo, l.id, l.contraparte?.nome, l.descricao].filter(Boolean).map((s) => String(s).toLowerCase());
+  if (campos.some((c) => c.includes(q))) return true;
+  const v = valorDaBusca(q);
+  if (v !== null && Math.abs(Math.abs(l.valor) - v) < 0.005) return true;
+  const d = digits(q);
+  return d.length >= 6 && campos.some((c) => digits(c).includes(d));
+}
+
+export function filtrarExtrato(rows: Lancamento[], f: ExtratoFiltro): Lancamento[] {
+  return rows.filter((l) => {
+    if (f.grupo !== "todos" && grupoDe(l.tipo, l.valor) !== f.grupo) return false;
+    if (f.subconta === "principal" && l.subconta) return false;
+    if (f.subconta !== "todas" && f.subconta !== "principal" && l.subconta?.id !== f.subconta) return false;
+    if (f.conciliacao !== "todas" && l.conciliacao !== f.conciliacao) return false;
+    return bateBusca(l, f.busca);
+  });
+}
+
+export interface ExtratoTotais { saldoInicial: number; entradas: number; saidas: number; saldoFinal: number; qtd: number }
+
+/** Saldo inicial e final do período, total de entradas e de saídas (em reais, duas casas). */
+export function totaisDoPeriodo(rows: Lancamento[], saldoInicial: number): ExtratoTotais {
+  let entradas = 0, saidas = 0;
+  for (const l of rows) { if (l.valor >= 0) entradas += l.valor; else saidas += -l.valor; }
+  const r = (n: number) => Math.round(n * 100) / 100;
+  return { saldoInicial: r(saldoInicial), entradas: r(entradas), saidas: r(saidas), saldoFinal: r(saldoInicial + entradas - saidas), qtd: rows.length };
+}
+
+/* ── razão real (financial_ledger) ─────────────────────────────────── */
+
+export interface LedgerRow {
+  id: string;
+  entry_type: string;
+  amount: number;
+  balance_after: number | null;
+  description: string | null;
+  transaction_id: string | null;
+  withdrawal_id: string | null;
+  created_at: string;
+}
+
+/** Tipo do extrato a partir do `entry_type` do razão. Desconhecido vira "ajuste" (a descrição do banco aparece). */
+export function tipoDoRazao(entryType: string, amount: number): LancTipo {
+  const t = entryType.toLowerCase();
+  if (t.includes("fee") || t.includes("tarifa")) return "tarifa";
+  if (t.includes("split")) return amount >= 0 ? "split_in" : "split_out";
+  if (t.includes("refund") || t.includes("devol")) return amount >= 0 ? "devolucao_in" : "devolucao_out";
+  if (t.includes("chargeback") || t.includes("dispute") || t.includes("med")) return amount >= 0 ? "med_desbloqueio" : "med_bloqueio";
+  if (t.includes("release") || t.includes("holdrelease") || t.includes("retrelease")) return "liberacao";
+  if (t.includes("withdraw") || t.includes("payout") || t.includes("saque")) return amount >= 0 ? "devolucao_in" : "pix_out";
+  if (t.includes("sale") || t.includes("credit") || t.includes("payment")) return amount >= 0 ? "pix_in" : "pix_out";
+  return "ajuste";
+}
+
+export function lancamentoDoRazao(row: LedgerRow, pagador?: string | null): Lancamento {
+  const valor = Number(row.amount) || 0;
+  const tipo = tipoDoRazao(String(row.entry_type || ""), valor);
+  return {
+    id: row.id,
+    at: row.created_at,
+    tipo,
+    descricao: row.description?.trim() || TIPO_LABEL[tipo],
+    subconta: null,
+    contraparte: pagador ? { nome: pagador } : tipo === "pix_out" && row.withdrawal_id ? { nome: "Sua conta (saque)" } : null,
+    e2e: null,
+    externo: null,
+    valor,
+    saldoApos: row.balance_after != null ? Number(row.balance_after) : null,
+    status: { label: "Concluído", tone: "ok" },
+    conciliacao: null,
+    origem: row.transaction_id ? { label: "Ver em Transações Pix", to: "/vendas" } : row.withdrawal_id ? { label: "Ver em Saques", to: "/financeiro/saques" } : null,
+  };
+}
+
+/* ── exportação ────────────────────────────────────────────────────── */
+
+const csvCell = (v: string) => (/[;"\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+const numBR = (n: number) => n.toFixed(2).replace(".", ",");
+const dataBR = (iso: string) => {
+  const d = new Date(iso);
+  const p = (x: number) => String(x).padStart(2, "0");
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+};
+
+/** CSV do extrato: separador `;`, vírgula decimal, UTF-8 com BOM (abre direto no Excel). */
+export function extratoCsv(rows: Lancamento[]): string {
+  const head = ["data_hora", "tipo", "descricao", "subconta", "contraparte", "id_fim_a_fim", "id_externo", "entrada", "saida", "saldo_apos", "conciliacao"];
+  const lines = rows.map((l) => [
+    dataBR(l.at), TIPO_LABEL[l.tipo], l.descricao, l.subconta?.nome ?? "Conta principal", l.contraparte?.nome ?? "",
+    l.e2e ?? "", l.externo ?? "", l.valor >= 0 ? numBR(l.valor) : "", l.valor < 0 ? numBR(-l.valor) : "",
+    l.saldoApos != null ? numBR(l.saldoApos) : "", l.conciliacao ? CONCILIACAO_LABEL[l.conciliacao].label : "",
+  ].map((c) => csvCell(String(c))).join(";"));
+  return `\uFEFF${[head.join(";"), ...lines].join("\r\n")}\r\n`;
+}
+
+/** Baixa um texto como arquivo no navegador. */
+export function baixarArquivo(nome: string, conteudo: string, tipo = "text/csv;charset=utf-8") {
+  const url = URL.createObjectURL(new Blob([conteudo], { type: tipo }));
+  const a = document.createElement("a");
+  a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

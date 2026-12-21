@@ -36,6 +36,11 @@ const IntegracoesHub = lazy(() => import("./pages/IntegracoesHub"));
 const Disputas = lazy(() => import("./pages/vendas/Disputas"));
 const Taxas = lazy(() => import("./pages/financeiro/Taxas"));
 const EmImplantacao = lazy(() => import("./pages/sub/EmImplantacao"));
+const SubExtrato = lazy(() => import("./pages/sub/Extrato"));
+const SubCobrancas = lazy(() => import("./pages/sub/PixCobrancas"));
+const SubTransferencias = lazy(() => import("./pages/sub/PixTransferencias"));
+const SubLote = lazy(() => import("./pages/sub/PixLote"));
+const SubLiquidacao = lazy(() => import("./pages/sub/Liquidacao"));
 const Suporte = lazy(() => import("./pages/Suporte"));
 const AdminLogin = lazy(() => import("./pages/admin/AdminLogin"));
 const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
@@ -157,6 +162,12 @@ const App = () => (
                   <Route path="/vendas/disputas" element={<Disputas />} />
 
                   <Route path="/financeiro/taxas" element={<Taxas />} />
+                  {/* CoinPag Sub: telas de dinheiro (extrato, Pix e liquidação). */}
+                  <Route path="/extrato" element={<SubExtrato />} />
+                  <Route path="/pix/cobrancas" element={<SubCobrancas />} />
+                  <Route path="/pix/transferencias" element={<SubTransferencias />} />
+                  <Route path="/pix/lote" element={<SubLote />} />
+                  <Route path="/liquidacao" element={<SubLiquidacao />} />
                   {/* CoinPag Sub: telas do menu novo que ainda não existem mostram "Em implantação" (SUB_PLACEHOLDERS). */}
                   {Object.keys(SUB_PLACEHOLDERS).map((path) => <Route key={path} path={path} element={<EmImplantacao />} />)}
                 </Route>
