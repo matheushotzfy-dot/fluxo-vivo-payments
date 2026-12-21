@@ -8,6 +8,8 @@ export interface SubShowcase {
     available: number; dayDelta: number;
     toSettle: number; toSettleNote: string;
     med: number; medOpen: number;
+    /** MEDs abertas que ainda esperam a defesa da conta. */
+    medNoDefense?: number;
     success: { rate: number; fails: number; ops: number };
   };
   today: Record<"in" | "out", { amount: number; count: number; delta: number; spark: number[] }>;
@@ -19,4 +21,8 @@ export interface SubShowcase {
   transactions: Array<{ id: string; dir: "in" | "out"; who: string; sub: string; e2e: string; status: SubTone; at: string; amount: number }>;
   settlements: Array<{ id: string; at: string; count: number; amount: number }>;
   health: Array<{ label: string; ok: boolean }>;
+  /** Saúde da integração na última hora (vitrine). */
+  integration?: { calls: number; errorPct: number; p95Ms: number; lastWebhook: string };
+  /** Média diária de entradas e saídas dos últimos 7 dias. */
+  avg7?: { in: number; out: number };
 }

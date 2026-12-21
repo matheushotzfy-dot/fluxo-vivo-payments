@@ -208,14 +208,8 @@ export default function Dashboard() {
     : { value: heldQ.isError ? null : held.total, note: heldQ.isError ? "Não foi possível ler" : held.days[0] ? `Próxima: ${held.days[0].label.toLowerCase()}` : "Nada a liberar" };
   const disputed = Number(todayQ.data?.global?.disputed_amount ?? 0);
   const med: HeroStat = showcase
-    ? { value: showcase.balance.med, note: showcase.balance.medOpen === 1 ? "1 contestação aberta" : `${NUM.format(showcase.balance.medOpen)} contestações abertas`, alert: showcase.balance.medOpen > 0 }
+    ? { value: showcase.balance.med, note: `${showcase.balance.medOpen === 1 ? "1 contestação" : `${NUM.format(showcase.balance.medOpen)} contestações`}${showcase.balance.medNoDefense ? `, ${NUM.format(showcase.balance.medNoDefense)} sem defesa` : ""}`, alert: showcase.balance.medOpen > 0 }
     : { value: disputed, note: disputed > 0 ? "Disputas em análise" : "Nenhuma contestação aberta" };
-  const success = showcase
-    ? { rate: showcase.balance.success.rate, note: `${NUM.format(showcase.balance.success.fails)} ${showcase.balance.success.fails === 1 ? "envio falhou" : "envios falharam"} em ${NUM.format(showcase.balance.success.ops)} Pix` }
-    : total > 0
-    ? { rate: (approved / total) * 100, note: `${NUM.format(total - approved)} sem pagamento em ${NUM.format(total)} ${total === 1 ? "cobrança" : "cobranças"}` }
-    : { rate: null, note: "Nenhuma cobrança hoje" };
-
   // ── gráfico ──
   const points: FlowPoint[] = useMemo(() => {
     const series = buildSeries(chartQ.data?.series ?? [], chartWin.s, chartWin.e, chartWin.bucket);
@@ -252,21 +246,21 @@ export default function Dashboard() {
   const moves: MoveRow[] = useMemo(() => {
     const ins: MoveRow[] = (txQ.data ?? []).map((t) => ({
       id: `t-${t.id}`, dir: "in", label: String(t.payment_method || "").toLowerCase().includes("pix") ? "Pix recebido" : "Pagamento recebido",
-      who: t.customer_name || t.customer_email || "Pagador", sub: "Principal", ref: shortRef(t.external_id || t.id),
+      who: t.customer_name || t.customer_email || "Pagador", sub: "Principal", ref: shortRef(t.external_id || t.id), refFull: String(t.external_id || t.id),
       status: txTone(t), at: t.created_at, amount: Number(t.amount || 0), onOpen: () => setDetail(t),
     }));
     const outs: MoveRow[] = (wdQ.data ?? []).map((w) => ({
       id: `w-${w.id}`, dir: "out", label: w.withdrawal_type === "crypto" ? "Saque em cripto" : "Pix enviado",
       who: "Saque da conta", sub: "Principal", ref: shortRef(w.id), status: outTone(String(w.status || "")),
-      at: w.created_at, amount: Number(w.amount || 0),
+      at: w.created_at, amount: Number(w.amount || 0), refFull: String(w.id),
     }));
-    return [...ins, ...outs].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 7);
+    return [...ins, ...outs].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 6);
   }, [txQ.data, wdQ.data]);
   // Vitrine: as últimas linhas de hoje do Extrato (as mesmas que abrem lá), cada uma levando à sua tela.
   const vitrineMoves: MoveRow[] | null = useMemo(() => (showcase && vitrine
-    ? vitrine.ultimosMovimentos(7).map((l) => ({
+    ? vitrine.ultimosMovimentos(6).map((l) => ({
       id: l.id, dir: l.valor >= 0 ? "in" as const : "out" as const, label: l.valor >= 0 ? "Pix recebido" : "Pix enviado",
-      who: l.contraparte?.nome ?? l.descricao, sub: l.subconta?.id ?? "Principal", ref: l.e2e ? `${l.e2e.slice(0, 9)}…${l.e2e.slice(-4)}` : "—",
+      who: l.contraparte?.nome ?? l.descricao, sub: l.subconta?.id ?? "Principal", ref: l.e2e ? `${l.e2e.slice(0, 9)}…${l.e2e.slice(-4)}` : "—", refFull: l.e2e ?? undefined,
       status: { label: l.status.label, tone: l.status.tone }, at: l.at, amount: Math.abs(l.valor),
       onOpen: l.origem ? () => navigate(l.origem!.to) : undefined,
     }))
@@ -285,7 +279,7 @@ export default function Dashboard() {
   const soon = "Em implantação";
   const quick: QuickItem[] = [
     { key: "pix", title: "Cobrar via Pix", note: "Gerar QR Code", icon: QUICK_ICONS.pix, onClick: charge },
-    { key: "send", title: "Transferir", note: showcase ? "Chave, QR ou conta" : soon, icon: QUICK_ICONS.send, to: "/pix/transferencias" },
+    { key: "send", title: "Transferir", note: showcase ? "Chave ou QR" : soon, icon: QUICK_ICONS.send, to: "/pix/transferencias" },
     { key: "lote", title: "Saque em lote", note: showcase ? "Enviar planilha" : soon, icon: QUICK_ICONS.lote, to: "/pix/lote" },
     { key: "sub", title: "Subcontas", note: showcase ? `${NUM.format(showcase.subaccounts)} ativas` : soon, icon: QUICK_ICONS.sub, to: "/subcontas" },
     { key: "liq", title: "Liquidação", note: showcase ? showcase.nextSettleShort : soon, icon: QUICK_ICONS.liq, to: "/liquidacao" },
@@ -317,14 +311,12 @@ export default function Dashboard() {
             retrying={balanceQ.isFetching}
             onRetry={() => void balanceQ.refetch()}
             hidden={hidden}
-            onToggleHidden={privacy.toggle}
             account={account.account}
             agency={account.agency}
             updatedAt={balanceQ.dataUpdatedAt || undefined}
             today={showcase ? showcase.balance.dayDelta : Number(todayQ.data?.global?.received_today ?? 0)}
             toSettle={toSettle}
             med={med}
-            success={success}
             held={held.total}
             agenda={held.days}
             disputed={disputed}
@@ -336,13 +328,13 @@ export default function Dashboard() {
         }
         flowIn={
           showcase
-            ? <FlowCard dir="in" title="Entradas Pix hoje" amount={showcase.today.in.amount} count={showcase.today.in.count} delta={showcase.today.in.delta} spark={showcase.today.in.spark} hidden={hidden} />
+            ? <FlowCard dir="in" title="Entradas Pix hoje" amount={showcase.today.in.amount} count={showcase.today.in.count} delta={showcase.today.in.delta} spark={showcase.today.in.spark} avg7={showcase.avg7?.in} hidden={hidden} />
             : <FlowCard dir="in" title="Entradas Pix hoje" amount={todayIn} count={approved} delta={inDelta} spark={inSpark}
               hidden={hidden} loading={todayQ.isPending} error={todayQ.isError && !todayQ.data} onRetry={() => void todayQ.refetch()} />
         }
         flowOut={
           showcase
-            ? <FlowCard dir="out" title="Saídas Pix hoje" amount={showcase.today.out.amount} count={showcase.today.out.count} delta={showcase.today.out.delta} spark={showcase.today.out.spark} hidden={hidden} />
+            ? <FlowCard dir="out" title="Saídas Pix hoje" amount={showcase.today.out.amount} count={showcase.today.out.count} delta={showcase.today.out.delta} spark={showcase.today.out.spark} avg7={showcase.avg7?.out} hidden={hidden} />
             : <FlowCard dir="out" title="Saídas Pix hoje" amount={outToday.amount} count={outToday.count} spark={outToday.spark}
               hidden={hidden} loading={outTodayQ.isPending} error={outTodayQ.isError && !outTodayQ.data} onRetry={() => void outTodayQ.refetch()} />
         }
@@ -356,9 +348,9 @@ export default function Dashboard() {
         moves={
           <LatestMoves rows={vitrineMoves ?? moves} filter={moveFilter} onFilter={setMoveFilter} hidden={hidden}
             loading={!vitrineMoves && (txQ.isPending || wdQ.isPending)} error={txQ.isError && !txQ.data}
-            onRetry={() => { void txQ.refetch(); void wdQ.refetch(); }} onCharge={charge} />
+            onRetry={() => { void txQ.refetch(); void wdQ.refetch(); }} onCharge={charge} live="Atualiza sozinha a cada movimentação" />
         }
-        settlements={<SettlementsCard rows={settleRows} health={showcase?.health ?? []} hidden={hidden} loading={!showcase && heldQ.isPending} />}
+        settlements={<SettlementsCard rows={settleRows} health={showcase?.health.slice(0, 1) ?? []} integration={showcase?.integration ?? null} hidden={hidden} loading={!showcase && heldQ.isPending} />}
       />
 
       <TransactionDetailPanel tx={detail} products={NO_PRODUCTS} onClose={() => setDetail(null)} variant="seller" />

@@ -1,4 +1,4 @@
-import { CheckCircle2, Clock3, Copy, Download, Eye, EyeOff, Layers, QrCode, RotateCcw, Send, ShieldAlert, TrendingUp, WalletMinimal } from "lucide-react";
+import { Copy, Layers, QrCode, RotateCcw, Send, TrendingUp, WalletMinimal } from "lucide-react";
 import { toast } from "sonner";
 import { Button, Money, Skeleton, formatBRL } from "@/components/kit";
 import type { AgendaDay } from "./homeMath";
@@ -20,19 +20,17 @@ export interface BalanceHeroProps {
   retrying?: boolean;
   onRetry: () => void;
   hidden: boolean;
-  onToggleHidden?: () => void;
   /** Conta e agência (só quando existem). */
   account?: string | null;
   agency?: string | null;
   /** Quando o saldo foi lido. */
   updatedAt?: number;
-  /** Recebido hoje (chip verde ao lado do saldo). */
+  /** O que o saldo andou hoje (chip verde embaixo do saldo). */
   today: number;
-  /** A liquidar / bloqueado por MED / taxa de sucesso. Sem eles, o cartão usa `held`, `disputed`. */
+  /** A liberar e bloqueado por MED (a divisão do saldo total). Sem eles, o cartão usa `held` e `disputed`. */
   toSettle?: HeroStat;
   med?: HeroStat;
-  success?: { rate: number | null; note: string };
-  /** Compatibilidade: total preso e a agenda (vira o "A liquidar"), valor em disputa (vira o MED). */
+  /** Compatibilidade: total preso e a agenda (vira o "A liberar"), valor em disputa (vira o MED). */
   held: number;
   agenda: AgendaDay[];
   disputed: number;
@@ -43,24 +41,12 @@ export interface BalanceHeroProps {
   className?: string;
 }
 
-const PCT = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const TIME = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
 
-/** Um bloco do trio de baixo: rótulo com ícone, número e a nota. */
-function Stat({ icon, label, children, note, alert }: { icon: React.ReactNode; label: string; children: React.ReactNode; note: string; alert?: boolean }) {
-  return (
-    <div className="hm-trio-i">
-      <span className="hm-lbl">{icon}{label}</span>
-      <div className="hm-trio-v">{children}</div>
-      <span className="hm-trio-note" data-alert={alert || undefined}>{note}</span>
-    </div>
-  );
-}
-
 /**
- * Cartão de saldo da Visão geral (CoinPag Sub): olho para ocultar, conta com copiar, o saldo grande com
- * "R$" e centavos menores, o que entrou hoje, as quatro ações e, embaixo, a liquidar, bloqueado por MED e
- * a taxa de sucesso do dia.
+ * Cartão de saldo da Visão geral (desenho v2): conta com copiar, o saldo grande com "R$" e centavos menores,
+ * o que andou hoje, Transferir / Cobrar / Saque em lote e, embaixo, "Como o saldo total se divide"
+ * (disponível, a liberar e bloqueado por MED) numa barra e em três colunas (no celular, três linhas).
  */
 export function BalanceHero(p: BalanceHeroProps) {
   const negative = (p.available ?? 0) < 0;
@@ -71,6 +57,15 @@ export function BalanceHero(p: BalanceHeroProps) {
     if (!p.account) return;
     void navigator.clipboard?.writeText(p.account).then(() => toast.success("Número da conta copiado"), () => toast.error("Não foi possível copiar"));
   };
+
+  const avail = Math.max(0, p.available ?? 0);
+  const parts = [
+    { key: "av", label: "Disponível", value: p.available ?? null, note: negative ? "Saldo negativo" : "Pode enviar agora", tone: "or" as const },
+    { key: "rel", label: "A liberar", value: toSettle.value, note: toSettle.note, tone: "mut" as const },
+    { key: "med", label: "Bloqueado por MED", value: med.value, note: med.note, tone: "bad" as const, alert: med.alert },
+  ];
+  const total = avail + Math.max(0, toSettle.value ?? 0) + Math.max(0, med.value ?? 0);
+  const ready = !p.error && !p.loading && p.available !== undefined;
 
   const amount = p.error
     ? (
@@ -84,19 +79,14 @@ export function BalanceHero(p: BalanceHeroProps) {
       : <Money size="hero" value={p.available} hidden={p.hidden} tone={negative ? "bad" : "default"} />;
 
   return (
-    <section className={`hm-hero ${p.className ?? ""}`} aria-label="Saldo disponível">
+    <section className={`hm-hero cn-card ${p.className ?? ""}`} aria-label="Saldo disponível">
       <div className="hm-hero-top">
         <WalletMinimal className="hm-hero-ic" aria-hidden />
         <span>Saldo disponível</span>
-        {p.onToggleHidden && (
-          <button type="button" className="hm-eye" aria-pressed={p.hidden} aria-label={p.hidden ? "Mostrar valores" : "Ocultar valores"} onClick={p.onToggleHidden}>
-            {p.hidden ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
-          </button>
-        )}
         {p.account && (
           <span className="hm-acct">
-            {p.agency && <span className="hm-acct-ag">Ag. {p.agency} ·</span>}
-            <span>Conta</span> <b className="cn-v">{p.hidden ? "••••••" : p.account}</b>
+            <span className="hm-acct-ag">{p.agency ? <>Ag. {p.agency}, conta</> : "Conta"}</span>
+            <b className="cn-v">{p.hidden ? "••••••" : p.account}</b>
             <button type="button" onClick={copy} aria-label="Copiar o número da conta"><Copy aria-hidden /></button>
           </span>
         )}
@@ -109,28 +99,42 @@ export function BalanceHero(p: BalanceHeroProps) {
           {p.today > 0 && <span className="hm-up"><TrendingUp aria-hidden /><span className="cn-v">+ {masked(p.today)}</span> hoje</span>}
           {negative
             ? <span className="hm-bal-negnote">Saldo negativo: devoluções e disputas passaram do que estava disponível.</span>
-            : <span>Livre para saque e transferência.{p.updatedAt ? ` Atualizado às ${TIME.format(p.updatedAt)}.` : ""}</span>}
+            : <span>Livre para enviar agora.{p.updatedAt ? ` Atualizado às ${TIME.format(p.updatedAt)}.` : ""}</span>}
         </div>
       )}
 
       <div className="hm-acts">
         <Button variant="primary" size="lg" icon={<Send aria-hidden />} onClick={p.onTransfer ?? p.onWithdraw}>Transferir</Button>
         <Button size="lg" icon={<QrCode aria-hidden />} onClick={p.onPix}>Cobrar</Button>
-        <Button size="lg" icon={<Download aria-hidden />} onClick={p.onWithdraw}>Sacar</Button>
-        {p.onBatch && <Button size="lg" icon={<Layers aria-hidden />} onClick={p.onBatch} className="hm-acts-x">Saque em lote</Button>}
+        {p.onBatch && <Button size="lg" icon={<Layers aria-hidden />} onClick={p.onBatch}>Saque em lote</Button>}
       </div>
 
-      {!p.error && <div className="hm-trio">
-        <Stat icon={<Clock3 aria-hidden />} label="A liquidar" note={toSettle.note}>
-          {toSettle.value === null ? <span className="hm-trio-none">—</span> : <Money size="md" value={toSettle.value} hidden={p.hidden} />}
-        </Stat>
-        <Stat icon={<ShieldAlert aria-hidden />} label="Bloqueado por MED" note={med.note} alert={med.alert}>
-          {med.value === null ? <span className="hm-trio-none">—</span> : <Money size="md" value={med.value} hidden={p.hidden} />}
-        </Stat>
-        <Stat icon={<CheckCircle2 aria-hidden />} label="Taxa de sucesso hoje" note={p.success?.note ?? "Nenhuma cobrança hoje"}>
-          {p.success?.rate == null ? <span className="hm-trio-none">—</span> : <span className="hm-pct cn-num">{PCT.format(p.success.rate)}%</span>}
-        </Stat>
-      </div>}
+      {!p.error && (
+        <div className="hm-split">
+          <div className="hm-split-h">
+            <span>Como o saldo total se divide</span>
+            {ready && <span className="hm-split-tot">Total <b className="cn-v">{masked(total)}</b></span>}
+          </div>
+          {ready && total > 0 && (
+            <div className="hm-split-bar" aria-hidden>
+              {avail > 0 && <i data-tone="or" style={{ flexGrow: avail }} />}
+              {(toSettle.value ?? 0) > 0 && <i data-tone="mut" style={{ flexGrow: toSettle.value! }} />}
+              {(med.value ?? 0) > 0 && <i data-tone="bad" style={{ flexGrow: Math.max(med.value!, total * 0.006) }} />}
+            </div>
+          )}
+          <dl className="hm-split-cols">
+            {parts.map((x) => (
+              <div key={x.key} className="hm-split-c">
+                <dt><i data-tone={x.tone} aria-hidden />{x.label}</dt>
+                <dd>
+                  <span className="hm-split-v cn-v">{x.value === null || (x.key === "av" && !ready) ? "—" : p.hidden ? "R$ ••••" : formatBRL(x.value)}</span>
+                  <span className="hm-split-n" data-alert={x.alert || undefined}>{x.note}</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
     </section>
   );
 }

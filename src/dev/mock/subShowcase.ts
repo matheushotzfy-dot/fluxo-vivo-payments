@@ -24,8 +24,8 @@ export const SUB_SHOWCASE: SubShowcase = {
   balance: {
     // O "+ hoje" do saldo é o que o saldo andou hoje: entradas − saídas Pix − tarifas − bloqueios de MED.
     available: ANCHOR.balance, dayDelta: Math.round((today.saldoFim - today.saldoIni) * 100) / 100,
-    toSettle: 345750.85, toSettleNote: "Próxima amanhã às 06:00",
-    med: 18420, medOpen: 3,
+    toSettle: 345750.85, toSettleNote: "Próxima liquidação amanhã às 06:00",
+    med: 18420, medOpen: 3, medNoDefense: 2,
     success: { rate: Math.round((1 - ANCHOR.fails / (ANCHOR.in.count + ANCHOR.out.count)) * 10_000) / 100, fails: ANCHOR.fails, ops: ANCHOR.in.count + ANCHOR.out.count },
   },
   today: {
@@ -37,7 +37,7 @@ export const SUB_SHOWCASE: SubShowcase = {
   },
   // Subcontas ATIVAS: o mesmo número do filtro "Ativas" da tela Subcontas (214 no total, 193 ativas).
   subaccounts: 193,
-  nextSettleShort: "Próxima 06:00",
+  nextSettleShort: "Próxima às 06:00",
   pending: [
     { id: "med", tone: "bad", icon: "med", title: "2 MEDs para defender", desc: "A primeira vence em", strong: "15h", action: "Defender", to: "/med", primary: true },
     { id: "lote", tone: "warn", icon: "lote", title: "2 lotes para aprovar", desc: "184 saques, R$ 471.290,25", action: "Aprovar", to: "/pix/lote" },
@@ -59,4 +59,6 @@ export const SUB_SHOWCASE: SubShowcase = {
     { id: "l3", at: atDay(3, 6), count: 1120, amount: 28420 },
   ],
   health: [{ label: "Pix operante", ok: true }, { label: "API 99,98%", ok: true }],
+  integration: { calls: 48210, errorPct: 0.02, p95Ms: 182, lastWebhook: "há 4 s" },
+  avg7: { in: last7.reduce((s, d) => s + d.in, 0) / last7.length, out: last7.reduce((s, d) => s + d.out, 0) / last7.length },
 };

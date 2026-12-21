@@ -7,6 +7,8 @@ export interface FlowPoint { label: string; full: string; in: number; out: numbe
 
 const RANGES: Array<{ value: FlowRange; label: string }> = [{ value: "24h", label: "24h" }, { value: "7d", label: "7 dias" }, { value: "30d", label: "30 dias" }];
 const SUB: Record<FlowRange, string> = { "24h": "Hoje, por hora, em reais", "7d": "Últimos 7 dias, em reais", "30d": "Últimos 30 dias, em reais" };
+/** Balão fixo do ponto de hoje: "R$ 2,91 mi" + "entradas hoje" (ou "nesta hora" no 24h). */
+const NOW_NOTE: Record<FlowRange, string> = { "24h": "entradas nesta hora", "7d": "entradas hoje", "30d": "entradas hoje" };
 
 /** Eixo: "4 mi", "300 mil", "850". */
 export function axisLabel(v: number): string {
@@ -91,7 +93,7 @@ export function PixFlowChart(p: PixFlowChartProps) {
   }, []);
 
   const small = w < 520;
-  const H = small ? 200 : 270, L = 38, R = 12, T = 10, B = 28;
+  const H = small ? 220 : 300, L = 44, R = 20, T = 36, B = 30;
   const n = p.points.length;
   const totalIn = p.points.reduce((s, x) => s + x.in, 0);
   const totalOut = p.points.reduce((s, x) => s + x.out, 0);
@@ -118,16 +120,19 @@ export function PixFlowChart(p: PixFlowChartProps) {
 
   return (
     <section className="hm-chart cn-card" aria-labelledby={`${id}-t`}>
-      <div className="hm-ch-hd">
-        <div className="hm-ch-title">
+      <div className="hm-card-hd hm-ch-hd">
+        <div className="hm-ch-title min-w-0">
           <h2 id={`${id}-t`} className="hm-card-t">Fluxo Pix</h2>
           <p className="hm-card-s">{SUB[p.range]}</p>
         </div>
-        <div className="hm-lg"><span><i aria-hidden />Entradas</span><b className="cn-v cn-num">{p.loading ? "—" : p.hidden ? "R$ ••••" : legendValue(totalIn)}</b></div>
-        <div className="hm-lg" data-out><span><i aria-hidden />Saídas</span><b className="cn-v cn-num">{p.loading ? "—" : p.hidden ? "R$ ••••" : legendValue(totalOut)}</b></div>
         <div className="ss-seg hm-ch-seg" role="group" aria-label="Período do gráfico">
           {RANGES.map((r) => <button key={r.value} type="button" className="ss-seg-item" aria-pressed={p.range === r.value} onClick={() => p.onRange(r.value)}>{r.label}</button>)}
         </div>
+      </div>
+      <div className="cn-legend2 hm-ch-lg">
+        <div><div className="cn-legend2-k"><i aria-hidden />Entradas</div><div className="cn-legend2-v cn-v">{p.loading ? "—" : p.hidden ? "R$ ••••" : legendValue(totalIn)}</div></div>
+        <div><div className="cn-legend2-k"><i data-dash aria-hidden />Saídas</div><div className="cn-legend2-v cn-v">{p.loading ? "—" : p.hidden ? "R$ ••••" : legendValue(totalOut)}</div></div>
+        <div className="cn-only-d"><div className="cn-legend2-k">Ficou na conta</div><div className={`cn-legend2-v cn-v ${totalIn - totalOut >= 0 ? "cn-tone-ok" : ""}`}>{p.loading ? "—" : p.hidden ? "R$ ••••" : `${totalIn - totalOut >= 0 ? "+" : "−"} ${legendValue(Math.abs(totalIn - totalOut))}`}</div></div>
       </div>
 
       <div ref={box} className="hm-ch-box" style={{ height: H }}>
@@ -166,11 +171,22 @@ export function PixFlowChart(p: PixFlowChartProps) {
                   <path d={`${lineIn} L${X(n - 1).toFixed(1)} ${Y(0)} L${L} ${Y(0)} Z`} fill={`url(#${id}-g)`} />
                   <path d={curve(outPts)} className="hm-ch-out" />
                   <path d={lineIn} className="hm-ch-in" />
+                  <rect x={X(n - 1) - (w - L - R) / (n - 1) / 2} y={T} width={(w - L - R) / (n - 1) / 2} height={H - T - B} className="hm-ch-band" />
                   <line x1={X(n - 1)} x2={X(n - 1)} y1={T} y2={H - B} className="hm-ch-now" />
                   <circle cx={X(n - 1)} cy={outPts[n - 1]![1]} r="4" className="hm-ch-dot-out" />
                   <circle cx={X(n - 1)} cy={inPts[n - 1]![1]} r="4.5" className="hm-ch-dot-in" />
                 </>
               )}
+              {!bars && n > 1 && !empty && hover === null && !p.hidden && (() => {
+                const tw = 132, tx = Math.min(X(n - 1) - tw / 2, w - R - tw), ty = Math.max(inPts[n - 1]![1] - 58, 0);
+                return (
+                  <g aria-hidden>
+                    <rect x={tx} y={ty} width={tw} height={44} rx={10} className="hm-ch-tipbg" />
+                    <text x={tx + 12} y={ty + 19} className="hm-ch-tip1">{legendValue(p.points[n - 1]!.in)}</text>
+                    <text x={tx + 12} y={ty + 34} className="hm-ch-tip2">{NOW_NOTE[p.range]}</text>
+                  </g>
+                );
+              })()}
               {hv && hover !== null && (
                 <g className="hm-ch-hover">
                   <line x1={X(hover)} x2={X(hover)} y1={T} y2={H - B} />
@@ -178,7 +194,7 @@ export function PixFlowChart(p: PixFlowChartProps) {
                 </g>
               )}
               {p.points.map((x, i) => (i % every === 0 || i === n - 1) && (i === n - 1 || n - 1 - i >= every) ? (
-                <text key={i} x={X(i)} y={H - 8} textAnchor={bars ? "middle" : i === 0 ? "start" : i === n - 1 ? "end" : "middle"} className={i === n - 1 ? "hm-ch-ax hm-ch-ax-on" : "hm-ch-ax"}>{x.label}</text>
+                <text key={i} x={X(i)} y={H - 8} textAnchor={bars ? "middle" : i === 0 ? "start" : i === n - 1 ? "end" : "middle"} className={i === n - 1 ? "hm-ch-ax hm-ch-ax-on" : "hm-ch-ax"}>{i === n - 1 && p.range !== "24h" ? "hoje" : x.label}</text>
               ) : null)}
             </svg>
             {empty && <p className="hm-ch-empty">Nenhuma entrada ou saída no período.</p>}
