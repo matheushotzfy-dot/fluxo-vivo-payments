@@ -4,8 +4,7 @@
  * Entrar resume o que a conta é; abrir conta mostra os sete passos e o que acontece depois; recuperar mostra as três etapas.
  */
 import { Link } from "react-router-dom";
-import { Building2, KeyRound, Lock, ShieldCheck } from "lucide-react";
-import type { ReactNode } from "react";
+import { Lock } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { Icon } from "@/components/kit";
 import { KYB_AFTER, KYB_STEPS } from "@/features/auth/kybModel";
@@ -22,12 +21,12 @@ interface AuthSceneProps {
 
 const COPY: Record<AuthMode, { title: string; sub: string }> = {
   login: {
-    title: "Infraestrutura Pix para gateways de pagamento.",
-    sub: "Saldo, cobranças, transferências e integrações da sua empresa num só painel.",
+    title: "A conta Pix da sua gateway, num só lugar.",
+    sub: "Saldo, cobranças, envios, subcontas e MED da sua empresa.",
   },
   signup: {
     title: "Conta empresarial para a sua gateway.",
-    sub: "O cadastro é da empresa. Depois de enviar, a conta passa por análise de compliance.",
+    sub: "O cadastro é da empresa. Depois de enviar, a equipe de compliance analisa a conta.",
   },
   recovery: {
     title: "Vamos devolver o seu acesso.",
@@ -35,11 +34,11 @@ const COPY: Record<AuthMode, { title: string; sub: string }> = {
   },
 };
 
-/** Só o que a conta é de verdade hoje. */
-const FACTS: Array<{ icon: ReactNode; title: string; text: string }> = [
-  { icon: <Building2 />, title: "Conta só para empresa", text: "Aberta com CNPJ, com responsável legal e sócios identificados." },
-  { icon: <ShieldCheck />, title: "Análise de compliance", text: "Toda conta é conferida pela equipe antes de operar em produção." },
-  { icon: <KeyRound />, title: "Ações sensíveis pedem a senha", text: "Saque e troca de dados de recebimento confirmam a senha de novo." },
+/** Só o que a entrada é de verdade hoje (não há código de autenticador para a empresa). */
+const FACTS: Array<[string, string]> = [
+  ["Entrada", "E-mail e senha da empresa"],
+  ["Tentativas", "Pausa depois de 5 erros seguidos"],
+  ["Ações sensíveis", "Pedem a senha de novo"],
 ];
 
 export function AuthScene({ mode, step, created, recoveryStage }: AuthSceneProps) {
@@ -55,14 +54,9 @@ export function AuthScene({ mode, step, created, recoveryStage }: AuthSceneProps
 
       <div className="en-scene-body" key={mode}>
         {mode === "login" && (
-          <ul className="en-facts">
-            {FACTS.map((f) => (
-              <li key={f.title}>
-                <span className="en-facts-ic" aria-hidden="true">{f.icon}</span>
-                <span><b>{f.title}</b><small>{f.text}</small></span>
-              </li>
-            ))}
-          </ul>
+          <dl className="en-kv">
+            {FACTS.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+          </dl>
         )}
         {mode === "signup" && <SignupGuide step={created ? KYB_STEPS.length + 1 : step} />}
         {mode === "recovery" && <RecoveryGuide stage={recoveryStage} />}
@@ -70,7 +64,8 @@ export function AuthScene({ mode, step, created, recoveryStage }: AuthSceneProps
 
       <p className="en-scene-foot">
         <Lock aria-hidden="true" />
-        O CNPJ da conta fica guardado com criptografia e a senha nunca é exibida.
+        <span>O CNPJ da conta fica guardado com criptografia.</span>
+        <Link to="/status" className="en-scene-link">Ver status</Link>
       </p>
     </aside>
   );

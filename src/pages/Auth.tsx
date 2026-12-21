@@ -4,7 +4,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Seo } from "@/components/Seo";
 import { BrandLogo } from "@/components/BrandLogo";
 import { usePageScroll } from "@/components/site/usePageScroll";
-import { CnRoot, Icon } from "@/components/kit";
+import { CnRoot } from "@/components/kit";
 import { AuthScene, type AuthMode } from "@/components/auth/AuthScene";
 import { LoginForm, type LoginNotice } from "@/features/auth/LoginForm";
 import { RecoveryFlow, type RecoveryStage } from "@/features/auth/RecoveryFlow";
@@ -54,7 +54,9 @@ export default function Auth() {
       <div className="en-side">
         <div className="en-side-top">
           <Link to="/" className="en-brand en-brand--mobile" aria-label="CoinPag Sub, página inicial"><BrandLogo size={30} withWordmark /></Link>
-          <Link to="/" className="en-site-link">Conhecer a CoinPag Sub <Icon name="arrow-up-right" size={15} aria-hidden="true" /></Link>
+          {mode === "login"
+            ? <span className="en-top-ask"><span>Sua empresa ainda não tem conta?</span> <button type="button" className="en-top-btn" onClick={() => go("signup")}>Abrir conta</button></span>
+            : <span className="en-top-ask"><span>Já tem conta?</span> <button type="button" className="en-top-btn" onClick={() => go("login")}>Entrar</button></span>}
         </div>
         <main className="en-main">
           <div className="en-card" data-wide={mode === "signup" || undefined}>

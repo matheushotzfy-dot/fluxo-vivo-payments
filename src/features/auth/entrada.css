@@ -327,3 +327,47 @@
 [data-cn] .en-rep-hint { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; padding: 10px 10px 10px 14px; border-radius: 14px; background: var(--cn-accent-soft); box-shadow: 0 0 0 1px rgb(var(--cn-accent) / .22) inset; }
 [data-cn] .en-rep-hint p { font-size: 13px; color: rgb(var(--cn-ink-2)); min-width: 0; }
 [data-cn] .en-rep-hint b { color: rgb(var(--cn-ink)); font-weight: 600; }
+
+/* ── Desenho v2 da sub (docs/design/sub/v2/31-entrar.html e 32-abrir-conta.html): coluna da esquerda mais larga
+      no entrar e estreita no cadastro, formulário solto (sem cartão), pergunta "já tem conta?" no topo. ── */
+[data-cn].en-page[data-mode="login"], [data-cn].en-page[data-mode="recovery"] { grid-template-columns: minmax(0, 654fr) minmax(0, 786fr); }
+[data-cn].en-page[data-mode="signup"] { grid-template-columns: 400px minmax(0, 1fr); }
+[data-cn] .en-scene { padding: 40px 56px 40px; }
+[data-cn].en-page[data-mode="signup"] .en-scene { padding: 40px; }
+[data-cn] .en-scene-copy { margin-top: auto; }
+[data-cn].en-page[data-mode="signup"] .en-scene-copy { margin-top: 48px; }
+[data-cn] .en-scene-title { font-size: 40px; font-weight: 600; line-height: 1.1; letter-spacing: -.03em; }
+[data-cn].en-page[data-mode="signup"] .en-scene-title { font-size: 28px; }
+[data-cn] .en-scene-sub { font-size: 16px; color: rgb(var(--cn-ink-2)); }
+[data-cn].en-page[data-mode="signup"] .en-scene-sub { font-size: 14px; color: rgb(var(--cn-ink-3)); }
+[data-cn].en-page[data-mode="login"] .en-scene-body { flex: none; margin-bottom: auto; }
+[data-cn] .en-kv { margin: 0; max-width: 542px; border-top: 1px solid var(--cn-hair); }
+[data-cn] .en-kv > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 53px; border-bottom: 1px solid var(--cn-hair); }
+[data-cn] .en-kv dt { font-size: 14px; color: rgb(var(--cn-ink-3)); }
+[data-cn] .en-kv dd { font-size: 14px; font-weight: 600; color: rgb(var(--cn-ink)); text-align: right; }
+[data-cn] .en-scene-foot { gap: 10px; }
+[data-cn] .en-scene-link { color: rgb(var(--cn-accent-2)); font-weight: 550; }
+[data-cn] .en-side { padding: 32px 40px 32px; }
+[data-cn] .en-top-ask { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; color: rgb(var(--cn-ink-3)); }
+[data-cn] .en-top-btn { height: 32px; padding: 0 12px; border-radius: 10px; font-size: 13px; font-weight: 600; color: rgb(var(--cn-ink)); background: rgb(var(--cn-surface-2)); box-shadow: 0 0 0 1px var(--cn-hair-2) inset; }
+[data-cn] .en-top-btn:hover { background: rgb(var(--cn-surface-3)); }
+[data-cn] .en-card { max-width: 420px; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+[data-cn] .en-card[data-wide] { max-width: 600px; }
+[data-cn] .en-heading h1 { font-size: 32px; font-weight: 600; letter-spacing: -.03em; }
+[data-cn] .en-heading p { font-size: 14px; }
+[data-cn] .en-guide-steps li { padding: 9px 0; }
+[data-cn] .en-guide-steps li[data-state="done"] .en-guide-dot { color: rgb(var(--cn-ok)); background: rgb(61 214 140 / .12); }
+[data-cn] .en-guide-steps li[data-state="done"]:not(:last-child)::before { background: rgb(61 214 140 / .45); }
+[data-cn] .en-guide-label { font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; color: rgb(var(--cn-ink)); }
+@media (max-width: 1100px) {
+  [data-cn] .en-side { padding: 14px 16px 18px; }
+  [data-cn] .en-top-ask { font-size: 12.5px; gap: 8px; }
+}
+@media (max-width: 760px) {
+  [data-cn] .en-card { padding: 0; }
+  [data-cn] .en-heading h1 { font-size: 26px; }
+  [data-cn] .en-top-ask > :first-child { display: none; }
+}
+[data-cn].en-page[data-mode="signup"] .en-scene-foot { display: none; }
+[data-cn].en-page[data-mode="signup"] .en-guide { height: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: 24px; }
+[data-cn] .en-guide-after { padding: 16px; border-radius: 14px; background: rgb(var(--cn-surface)); }
