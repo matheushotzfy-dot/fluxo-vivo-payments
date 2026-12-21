@@ -1,0 +1,28 @@
+/* Configurações (desenho v2, docs/design/sub/v2/26-configuracoes.html). Prefixo cf-. */
+[data-cn] .cf-tabs { margin-bottom: 4px; }
+[data-cn] .cf-h { font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
+[data-cn] .cf-p { margin-top: 12px; max-width: 64ch; font-size: 14px; color: rgb(var(--cn-ink-3)); }
+[data-cn] .cf-notyet { display: flex; flex-direction: column; gap: 4px; }
+[data-cn] .cf-notyet > div:last-child { margin-top: 12px; }
+[data-cn] .cf-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+[data-cn] .cf-tbl { width: 100%; border-collapse: collapse; }
+[data-cn] .cf-tbl th { height: 40px; padding: 0 12px; font-size: 12px; font-weight: 500; color: rgb(var(--cn-ink-3)); text-align: left; border-top: 1px solid var(--cn-hair); border-bottom: 1px solid var(--cn-hair); background: rgb(255 255 255 / .015); white-space: nowrap; }
+[data-cn] .cf-tbl td { height: 64px; padding: 8px 12px; border-bottom: 1px solid var(--cn-hair); font-size: 14px; vertical-align: middle; }
+[data-cn] .cf-tbl :is(th, td):first-child { padding-left: 24px; }
+[data-cn] .cf-tbl :is(th, td):last-child { padding-right: 24px; }
+[data-cn] .cf-tbl tr:last-child td { border-bottom: 0; }
+[data-cn] .cf-tbl td small { display: block; font-size: 12px; color: rgb(var(--cn-ink-3)); margin-top: 2px; }
+[data-cn] .cf-tbl .r { text-align: right; }
+[data-cn] .cf-ip { font-size: 13px; font-weight: 550; color: rgb(var(--cn-ink)); }
+[data-cn] .cf-tags { display: flex; gap: 6px; flex-wrap: nowrap; }
+[data-cn] .cf-only-m { display: none !important; }
+[data-cn] .cf-blk { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--cn-hair); }
+[data-cn] .cf-blk:first-child { padding-top: 0; }
+[data-cn] .cf-blk small { display: block; font-size: 12px; color: rgb(var(--cn-ink-3)); margin-top: 2px; }
+[data-cn] .cf-blk + .cn-note { margin-top: 16px; }
+@media (max-width: 900px) {
+  [data-cn] .cf-hide-m { display: none; }
+  [data-cn] .cf-only-m { display: block !important; }
+  [data-cn] .cf-tbl :is(th, td):first-child { padding-left: 16px; }
+  [data-cn] .cf-tbl :is(th, td):last-child { padding-right: 16px; }
+}

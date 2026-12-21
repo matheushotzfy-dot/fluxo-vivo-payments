@@ -7,10 +7,11 @@
  * isso, com o atalho para o que já dá para usar. Vitrine: tudo funcionando com dados de exemplo.
  */
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowRight, Bell, FlaskConical, Globe, Moon, Plus, Trash2 } from "lucide-react";
-import { Button, Card, CnRoot, Dialog, Field, Input, Notice, PageHeader, Select, Skeleton, Switch, Tabs } from "@/components/kit";
+import { ArrowRight, Ban, Bell, FlaskConical, Globe, Moon, Plus, ShieldCheck, Trash2, TriangleAlert } from "lucide-react";
+import { Button, Card, CardHead, CnRoot, Dialog, Field, Grid, Input, LabelTag, LineTabs, Menu, MenuItem, Note, Notice, PageHeader, Select, Skeleton, StatusChip, Switch, TileIcon } from "@/components/kit";
+import { Mono } from "@/components/integrations/devParts";
 import { Seo } from "@/components/Seo";
 import { useAuth } from "@/hooks/useAuth";
 import { useProfile } from "@/hooks/useProfile";
@@ -23,6 +24,7 @@ import { fmtAgo, fmtDate, parseMoney } from "@/features/sub/ops/opsFormat";
 import { KeyRows } from "@/features/sub/ops/SidePanel";
 import { St, rise } from "@/features/sub/ops/OpsParts";
 import "@/features/sub/ops/ops.css";
+import "./config.css";
 
 type Sec = "empresa" | "avisos" | "noturno" | "ips" | "teste";
 const SECS: Array<{ value: Sec; label: string }> = [
@@ -35,13 +37,14 @@ const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", curren
 export default function Configuracoes() {
   const { data, loading } = useOpsShowcase();
   const real = !data && !loading;
-  const [sec, setSec] = useState<Sec>("empresa");
+  const [params] = useSearchParams();
+  const [sec, setSec] = useState<Sec>(() => (SECS.find((x) => x.value === params.get("aba"))?.value ?? "empresa"));
   return (
     <CnRoot area="seller">
       <Seo title="Configurações | CoinPag Sub" description="Dados da empresa, IPs e avisos." path="/configuracoes" noindex />
       <main className="cn-page op-page">
-        <PageHeader className="cn-rise" title="Configurações" subtitle="Dados da conta, avisos, horário noturno, IPs liberados e ambiente de teste." />
-        <div className="opcf-tabs cn-rise"><Tabs label="Seções das configurações" value={sec} onChange={(v) => setSec(v as Sec)} items={SECS} /></div>
+        <PageHeader className="cn-rise" title="Configurações" subtitle="Dados da conta, avisos, horário noturno, os IPs que podem chamar a API e o ambiente de teste." />
+        <LineTabs<Sec> label="Seções das configurações" value={sec} onChange={setSec} items={SECS} className="cf-tabs cn-rise" />
         {real ? <RealSection sec={sec} /> : !data ? <Card><div className="op-card-b" style={{ paddingTop: 22 }}><Skeleton height={220} /></div></Card> : <ShowSection sec={sec} data={data} />}
       </main>
     </CnRoot>
@@ -79,10 +82,10 @@ function RealSection({ sec }: { sec: Sec }) {
   };
   const m = map[sec];
   return (
-    <Card className="cn-rise" style={rise(1)} aria-label={m.title}>
-      <div className="op-card-h"><div className="op-cell-lead"><span className="cn-chipic" aria-hidden>{m.icon}</span><span><h2 style={{ fontSize: 15 }}>{m.title}</h2></span></div><St tone="warn">Em implantação</St></div>
-      <div className="op-card-b"><p className="op-muted" style={{ maxWidth: "64ch", fontSize: 14 }}>{m.text}</p>
-        {m.link && <Link to={m.link.to} className="cn-btn cn-btn--sm" style={{ marginTop: 16 }}>{m.link.label}<ArrowRight aria-hidden /></Link>}</div>
+    <Card pad className="cn-rise cf-notyet" aria-label={m.title}>
+      <div className="flex items-center gap-3"><span className="cn-chipic" data-size="lg" aria-hidden>{m.icon}</span><h2 className="cf-h">{m.title}</h2><StatusChip tone="warn" className="ml-auto">Em implantação</StatusChip></div>
+      <p className="cf-p">{m.text}</p>
+      {m.link && <div><Button asChild size="sm" iconEnd={<ArrowRight aria-hidden />}><Link to={m.link.to}>{m.link.label}</Link></Button></div>}
     </Card>
   );
 }
@@ -168,25 +171,55 @@ function ShowSection({ sec, data }: { sec: Sec; data: SubOpsShowcase }) {
       );
     }
     if (sec === "ips") {
+      const prod = ips.filter((x) => x.env === "producao");
+      const kind = (c: string) => (c.includes(":") ? "IPv6" : "IPv4") + (c.includes("/") ? `, faixa com ${c.includes(":") ? "vários" : String(2 ** (32 - Number(c.split("/")[1] || 32)))} endereços` : ", um endereço");
+      const BLOCKED = [{ ip: "45.160.12.9", what: "2 tentativas em envios, credencial Worker de saques" }];
       return (
-        <Card className="cn-rise" style={rise(1)} aria-label="IPs liberados">
-          <div className="op-card-h"><div><h2>IPs liberados</h2><p>Só estes endereços chamam a API. Lista vazia em produção = nenhum envio de Pix pela API funciona.</p></div>
-            <Button size="sm" variant="soft" icon={<Plus />} onClick={() => setAdding(true)}>Liberar IP</Button></div>
-          <div className="op-card-b">
-            <ul className="opcf-ips">
-              {ips.map((ip) => (
-                <li key={ip.id}>
-                  <span><code>{ip.cidr}</code><small>{ip.label}, desde {fmtDate(ip.createdAt)}</small></span>
-                  <span className="op-pill-row"><span className="op-tag" data-tone={ip.env === "teste" ? "warn" : undefined}>{ip.env === "teste" ? "Teste" : "Produção"}</span><span className="op-tag">{ip.scope === "tudo" ? "Todas as rotas" : "Só rotas de dinheiro"}</span></span>
-                  <Button size="sm" variant="ghost" icon={<Trash2 />} aria-label={`Remover ${ip.cidr}`}
-                    onClick={() => sensitive.confirm(`Remover ${ip.cidr} (${ip.label}). Chamadas desse endereço passam a ser recusadas.`, async () => { setIps((l) => l.filter((x) => x.id !== ip.id)); toast.success("IP removido."); })}>Remover</Button>
-                </li>
-              ))}
-            </ul>
-            <Notice tone="warn" className="mt-4" title="Bloqueados nas últimas 24 h">2 chamadas de <span className="op-id">45.160.12.9</span> foram recusadas (fora da lista). Se for seu servidor, libere o IP.</Notice>
-          </div>
-          <AddIpDialog open={adding} onOpenChange={setAdding} onAdd={(ip) => sensitive.confirm(`Liberar ${ip.cidr} (${ip.label}) em ${ip.env === "teste" ? "teste" : "produção"}.`, async () => { setIps((l) => [...l, ip]); setAdding(false); toast.success("IP liberado."); })} />
-        </Card>
+        <Grid cols="main" className="cn-rise">
+          <Card aria-label="IPs liberados">
+            <CardHead title={`IPs liberados${prod.length ? " em produção" : ""}`} description="Só chamadas vindas destes endereços são aceitas pela API."
+              action={<Button size="sm" variant="primary" icon={<Plus aria-hidden />} onClick={() => setAdding(true)}>Adicionar IP</Button>} />
+            <table className="cf-tbl">
+              <caption className="cn-sr">IPs liberados</caption>
+              <thead><tr><th>Endereço ou faixa</th><th>Descrição</th><th className="cf-hide-m">Vale para</th><th className="cf-hide-m">Adicionado em</th><th><span className="cn-sr">Ações</span></th></tr></thead>
+              <tbody>
+                {ips.map((ip) => (
+                  <tr key={ip.id}>
+                    <td><Mono className="cf-ip">{ip.cidr}</Mono><small>{kind(ip.cidr)}</small></td>
+                    <td>{ip.label}<small className="cf-only-m">{ip.env === "teste" ? "Teste" : "Produção"}, {ip.scope === "tudo" ? "todas as rotas" : "só rotas de dinheiro"}</small></td>
+                    <td className="cf-hide-m"><span className="cf-tags"><LabelTag>{ip.env === "teste" ? "Teste" : "Produção"}</LabelTag><LabelTag>{ip.scope === "tudo" ? "Todas as rotas" : "Só dinheiro"}</LabelTag></span></td>
+                    <td className="cf-hide-m">{fmtDate(ip.createdAt)}</td>
+                    <td className="r">
+                      <Menu label={`Ações do IP ${ip.cidr}`}>
+                        <MenuItem icon={<Trash2 />} tone="danger" onSelect={() => sensitive.confirm(`Remover ${ip.cidr} (${ip.label}). Chamadas desse endereço passam a ser recusadas.`, async () => { setIps((l) => l.filter((x) => x.id !== ip.id)); toast.success("IP removido."); })}>Remover</MenuItem>
+                      </Menu>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div className="cn-card-foot"><span>{ips.length} de 20 entradas. Mudar a lista pede a sua senha.</span></div>
+            <AddIpDialog open={adding} onOpenChange={setAdding} onAdd={(ip) => sensitive.confirm(`Liberar ${ip.cidr} (${ip.label}) em ${ip.env === "teste" ? "teste" : "produção"}.`, async () => { setIps((l) => [...l, ip]); setAdding(false); toast.success("IP liberado."); })} />
+          </Card>
+          <aside className="cf-side" aria-label="Bloqueios">
+            <Card aria-label="Bloqueados nas últimas 24 h">
+              <CardHead title="Bloqueados nas últimas 24 h" description="Tentativas de fora da lista" action={<span className="cn-cnt" data-tone="bad">{BLOCKED.length}</span>} />
+              <div className="cn-card-body">
+                {BLOCKED.map((b) => (
+                  <div key={b.ip} className="cf-blk">
+                    <TileIcon icon={Ban} tone="bad" size="sm" />
+                    <span className="min-w-0 flex-1"><Mono className="cf-ip">{b.ip}</Mono><small>{b.what}</small></span>
+                    <Button size="sm" onClick={() => setAdding(true)}>Liberar</Button>
+                  </div>
+                ))}
+                <Note tone="warn" icon={TriangleAlert}>Só libere um endereço que você reconhece. Na dúvida, pergunte a quem cuida dos servidores.</Note>
+              </div>
+            </Card>
+            <Card pad aria-label="Envios protegidos">
+              <div className="flex items-start gap-3"><TileIcon icon={ShieldCheck} tone="ok" /><div><b className="cf-h">Envios protegidos</b><p className="cn-small cn-mut" style={{ marginTop: 2 }}>Com a lista vazia, nenhuma rota de envio funciona em produção.</p></div></div>
+            </Card>
+          </aside>
+        </Grid>
       );
     }
     return (
