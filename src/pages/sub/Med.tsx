@@ -11,9 +11,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { Clock3, FileText, Gavel, Paperclip, ShieldAlert, Upload, X } from "lucide-react";
+import { Bell, Clock3, Download, FileText, Gavel, Image as ImageIcon, LockKeyhole, Paperclip, Percent, Lock, ShieldAlert, ShieldCheck, X } from "lucide-react";
 import {
-  Button, Card, CnRoot, DataTable, Dialog, ErrorState, Field, Icon, IconButton, MetricStrip, Money, Notice, PageHeader, SearchInput, Segmented, Textarea, Toolbar, type Column,
+  Amount, Bar, Button, Card, CnRoot, DataTable, Dialog, Drawer, ErrorState, Field, Grid, IdMask, KvList, Note, PageHeader, SearchInput, Stat, StatusChip,
+  Textarea, Timeline, TileIcon, formatBRL, type Column,
 } from "@/components/kit";
 import { Seo } from "@/components/Seo";
 import { supabase } from "@/integrations/supabase/client";
@@ -23,20 +24,35 @@ import { useSensitiveConfirm } from "@/features/admin-finance/useSensitiveConfir
 import { useOpsShowcase } from "@/features/sub/ops/useOpsShowcase";
 import type { MedCase } from "@/features/sub/ops/opsTypes";
 import {
-  DEFENSE_MAX, DEFENSE_MIN, FILES_MAX, FILE_MB, MED_STATUS, URGENCY_TONE, canDefend, checkDefense, countdown, isOpenMed, medFromDisputes, mergeFiles, sortMed, summarizeMed, type MedFile,
+  DEFENSE_MAX, DEFENSE_MIN, FILES_MAX, FILE_MB, MED_STATUS, canDefend, checkDefense, countdown, isOpenMed, medFromDisputes, mergeFiles, sortMed, summarizeMed, type MedFile,
 } from "@/features/sub/ops/medModel";
-import { fmtBytes, fmtDateTime, fmtPct, norm } from "@/features/sub/ops/opsFormat";
-import { KeyRows, PanelBlock, SidePanel } from "@/features/sub/ops/SidePanel";
-import { St, rise } from "@/features/sub/ops/OpsParts";
-import "@/features/sub/ops/ops.css";
+import { fmtBytes, fmtDateShort, fmtDateTime, fmtPct, fmtTime, norm } from "@/features/sub/ops/opsFormat";
+import { baixarArquivo } from "@/features/sub/extratoModel";
+import { DrawerTitle, Head, Pills } from "@/features/sub/opsv2/parts";
+import "./med.css";
 
 type View = "abertas" | "encerradas" | "todas";
+type Tone = "ok" | "warn" | "bad" | "run" | "neutral";
+const tone = (t: string): Tone => (t === "ok" || t === "warn" || t === "bad" || t === "run" ? t : "neutral");
+const plain = (v: number) => formatBRL(v).replace("R$ ", "");
+const cell = (v: string) => { const s = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v; return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+const SUGGEST = ["Registro de acesso", "Conversa com o comprador", "Nota fiscal", "Termo aceito", "Comprovante de entrega", "Rastreio"];
+/** Resultado curto, como a maquete escreve ("A seu favor", "Devolvido"). */
+const RESULT: Partial<Record<MedCase["status"], { label: string; tone: Tone }>> = { rejeitada: { label: "A seu favor", tone: "ok" }, aceita: { label: "Devolvido", tone: "neutral" }, cancelada: { label: "Cancelada", tone: "neutral" } };
 
 /** Relógio que anda a cada 30 s (a contagem regressiva não precisa de segundos). */
 function useNow(ms = 30_000) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => { const t = window.setInterval(() => setNow(new Date()), ms); return () => window.clearInterval(t); }, [ms]);
   return now;
+}
+
+/** "15h 00min" grande, com as unidades menores. */
+function BigCountdown({ deadline, now }: { deadline: string | null; now: Date }) {
+  const ms = deadline ? new Date(deadline).getTime() - now.getTime() : 0;
+  if (!deadline || ms <= 0) return <>Vencido</>;
+  const min = Math.floor(ms / 60_000), d = Math.floor(min / 1440), h = Math.floor((min % 1440) / 60), m = min % 60;
+  return d > 0 ? <>{d}<small>{d === 1 ? "dia" : "dias"}</small>{h}<small>h</small></> : <>{h}<small>h</small>{String(m).padStart(2, "0")}<small>min</small></>;
 }
 
 export default function Med() {
@@ -74,22 +90,11 @@ export default function Med() {
     return list.filter((c) => (view === "abertas" ? isOpenMed(c) : view === "encerradas" ? !isOpenMed(c) : true))
       .filter((c) => !t || [c.id, c.e2e, c.reason ?? "", c.subconta?.name ?? "", c.chargeId ?? ""].some((x) => norm(x).includes(t)));
   }, [list, view, search]);
+  const closed = useMemo(() => list.filter((c) => !isOpenMed(c)), [list]);
+  const recent30 = useMemo(() => closed.filter((c) => c.decision && now.getTime() - new Date(c.decision.at).getTime() < 30 * 86_400_000 && (c.status === "aceita" || c.status === "rejeitada")), [closed, now]);
+  const won30 = recent30.filter((c) => c.status === "rejeitada");
   const open = list.find((c) => c.id === openId) ?? null;
-  const nextCd = sum.next ? countdown(sum.next.subDeadline, now) : null;
-
-  const columns: Column<MedCase>[] = [
-    { key: "id", header: "Infração", primary: true, cell: (c) => (
-      <span className="op-cell-lead">
-        <span className="cn-chipic" data-size="sm" data-tone={MED_STATUS[c.status].tone === "neutral" ? "neutral" : MED_STATUS[c.status].tone}><ShieldAlert aria-hidden /></span>
-        <span><b>{c.reason ?? "Infração Pix"}</b><small><span className="op-id">{c.id.length > 14 ? `${c.id.slice(0, 14)}…` : c.id}</span>{c.subconta ? ` · ${c.subconta.name}` : c.payer ? ` · pagador ${c.payer}` : ""}</small></span>
-      </span>
-    ) },
-    { key: "status", header: "Situação", mobileEnd: true, cell: (c) => <St tone={MED_STATUS[c.status].tone}>{MED_STATUS[c.status].label}</St> },
-    { key: "amount", header: "Valor", align: "end", cell: (c) => (
-      <span className="op-cell-lead" style={{ justifyContent: "flex-end" }}><span><Money value={c.amount} />{c.blocked > 0 && <small style={{ textAlign: "right", color: "rgb(var(--cn-bad))" }}>bloqueado</small>}</span></span>
-    ) },
-    { key: "deadline", header: "Prazo da defesa", align: "end", cell: (c) => <Clock c={c} now={now} /> },
-  ];
+  const urgent = sum.next && sum.next.status === "aberta" ? sum.next : list.find((c) => c.status === "aberta") ?? null;
 
   const sendDefense = async (c: MedCase, text: string, files: MedFile[]) => {
     if (real) {
@@ -107,65 +112,131 @@ export default function Med() {
     toast.success("Defesa enviada. Avisamos quando a instituição decidir.");
   };
 
+  const exportar = () => {
+    const head = "id;e2e;motivo;subconta;situacao;valor;bloqueado;aberta_em;decidida_em;devolvido";
+    const lines = list.map((c) => [c.id, c.e2e, c.reason ?? "", c.subconta?.name ?? "", MED_STATUS[c.status].label, c.amount.toFixed(2).replace(".", ","), c.blocked.toFixed(2).replace(".", ","),
+      fmtDateTime(c.openedAt), c.decision ? fmtDateTime(c.decision.at) : "", c.decision ? c.decision.refunded.toFixed(2).replace(".", ",") : ""].map((x) => cell(String(x))).join(";"));
+    baixarArquivo("med-historico.csv", `\uFEFF${[head, ...lines].join("\r\n")}\r\n`);
+  };
+
+  const who = (c: MedCase) => c.subconta?.name ?? (c.payer ? `Pagador ${c.payer}` : "Conta principal");
+  const columns: Column<MedCase>[] = [
+    { key: "id", header: "Infração", primary: true, cell: (c) => (
+      <div className="cn-who"><TileIcon icon={c.status === "defesa" ? ShieldCheck : ShieldAlert} tone={tone(MED_STATUS[c.status].tone)} />
+        <div className="cn-who-text"><div className="cn-who-t">{c.reason ?? "Infração Pix"}</div><div className="cn-who-s">{who(c)}{c.paidAt ? `, Pix de ${fmtDateShort(c.paidAt)}, ${fmtTime(c.paidAt)}` : ""}</div></div></div>
+    ) },
+    { key: "status", header: "Situação", cell: (c) => <StatusChip tone={tone(MED_STATUS[c.status].tone)}>{MED_STATUS[c.status].label}</StatusChip> },
+    { key: "amount", header: "Valor (R$)", align: "end", cell: (c) => <span className="md2-amt"><span className="cn-v">{plain(c.amount)}</span>{c.blocked > 0 && <small>bloqueado</small>}</span> },
+    { key: "deadline", header: "Prazo da defesa", align: "end", width: "176px", cell: (c) => <Deadline c={c} now={now} /> },
+  ];
+
   return (
-    <CnRoot area="seller">
+    <CnRoot area="seller" hideValues={hidden}>
       <Seo title="MED | CoinPag Sub" description="Infrações Pix e a sua defesa." path="/med" noindex />
-      <main className="cn-page op-page">
-        <PageHeader className="cn-rise" title="MED" subtitle={<>Quando um pagador contesta um Pix, o valor fica <b>bloqueado</b> e a instituição decide em até 7 dias. Mande a defesa antes do prazo.</>} />
+      <main className="cn-page md2-page">
+        <PageHeader stack title="MED" subtitle="Quando um pagador contesta um Pix, o valor fica bloqueado até a instituição decidir."
+          actions={<Button icon={<Download aria-hidden />} onClick={exportar} disabled={list.length === 0}>Exportar histórico</Button>} />
 
         {real && q.isError ? (
           <Card><ErrorState title="Não foi possível carregar as infrações" onRetry={() => void q.refetch()} retrying={q.isFetching} /></Card>
         ) : (
           <>
-            {sum.next && nextCd && sum.next.status === "aberta" && (
-              <Notice tone={nextCd.urgency === "bad" ? "bad" : "warn"} className="cn-rise" title={`${sum.waiting} ${sum.waiting === 1 ? "infração espera" : "infrações esperam"} a sua defesa`}
-                actions={<Button size="sm" variant="primary" onClick={() => setDefending(sum.next)}>Defender a mais urgente</Button>}>
-                A primeira vence em <b>{nextCd.label}</b>{sum.next.subconta ? `, ${sum.next.subconta.name}` : ""}. Sem defesa, a decisão sai só com o que o pagador contou.
-              </Notice>
+            {urgent && sum.waiting > 0 && (
+              <section className="md2-urg" aria-label="Infrações sem defesa">
+                {urgent.subDeadline && (
+                  <div className="md2-cd"><div className="md2-cd-k">Vence em</div><div className="md2-cd-v"><BigCountdown deadline={urgent.subDeadline} now={now} /></div></div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <h2>{sum.waiting === 1 ? "1 infração espera a sua defesa" : `${sum.waiting} infrações esperam a sua defesa`}</h2>
+                  <p>A mais urgente é {urgent.subconta ? `da ${urgent.subconta.name}` : "de um Pix recebido"}, <span className="cn-v">{formatBRL(urgent.amount)}</span>. Sem defesa, a instituição decide só com o que o pagador contou.</p>
+                </div>
+                <Button variant="primary" size="lg" icon={<ShieldCheck aria-hidden />} onClick={() => setDefending(urgent)}>Defender a mais urgente</Button>
+              </section>
             )}
 
-            <MetricStrip className="cn-rise" label="Resumo das infrações" columns={4} items={[
-              { label: "Abertas", icon: <ShieldAlert />, tone: "coral", loading, value: String(sum.open), foot: sum.waiting ? `${sum.waiting} sem defesa` : sum.open ? "todas com defesa enviada" : "nenhuma infração aberta" },
-              { label: "Valor bloqueado", icon: <Icon name="shield" />, tone: "amber", loading, value: <Money size="lg" value={sum.blocked} />, foot: sum.blocked ? "até a decisão da instituição" : "nada bloqueado" },
-              { label: "Prazo mais curto", icon: <Clock3 />, tone: "blue", loading, value: nextCd ? nextCd.short : "—", foot: sum.next ? `${sum.due48} vencendo em 48 h` : "sem prazo correndo" },
-              { label: "Taxa de defesa", icon: <Gavel />, tone: "teal", loading, value: sum.winRate == null ? "—" : <>{sum.winRate.toLocaleString("pt-BR")}<sub>%</sub></>,
-                foot: sum.decided ? `${sum.won} de ${sum.decided} a seu favor${show ? `, taxa de MED ${fmtPct(show.med.rate30d)}` : ""}` : "nenhuma decidida ainda" },
-            ]} />
+            <Grid cols="4" m2>
+              <Stat icon={ShieldAlert} tone="bad" label="Abertas" value={loading ? "—" : String(sum.open)} desc={loading ? undefined : sum.waiting ? `${sum.waiting} sem defesa` : sum.open ? "Todas com defesa enviada" : "Nenhuma infração aberta"} />
+              <Stat icon={Lock} tone="warn" label="Valor bloqueado" value={loading ? "—" : <Amount value={sum.blocked} />} desc={sum.blocked ? "Até a decisão da instituição" : "Nada bloqueado"} />
+              <Stat icon={Gavel} tone="ok" label="A seu favor, 30 dias" value={loading ? "—" : recent30.length ? `${won30.length} de ${recent30.length}` : "—"}
+                desc={recent30.length ? <><span className="cn-v">{formatBRL(won30.reduce((s, c) => s + c.amount, 0))}</span> liberados de volta</> : "Nenhuma decidida em 30 dias"} />
+              <Stat icon={Percent} label="Taxa de MED" value={show ? fmtPct(show.med.rate30d) : "—"} desc={show ? `Limite do contrato: ${fmtPct(show.med.rateLimit, 1)}` : "Aparece quando a conta tiver volume na instituição"}>
+                {show && <div className="md2-rate"><Bar value={Math.min(100, (show.med.rate30d / show.med.rateLimit) * 100)} tone="ok" label="Taxa de MED perto do limite" /></div>}
+              </Stat>
+            </Grid>
 
-            <Card className="cn-rise" style={rise(3)} aria-label="Infrações">
-              <Toolbar end={<SearchInput label="Buscar infração" placeholder="ID, E2E, motivo ou subconta" value={search} onChange={(e) => setSearch(e.target.value)} />}>
-                <Segmented<View> label="Filtrar infrações" value={view} onChange={setView} items={[
-                  { value: "abertas", label: "Abertas", count: loading ? undefined : sum.open },
-                  { value: "encerradas", label: "Histórico", count: loading ? undefined : list.length - sum.open },
-                  { value: "todas", label: "Todas", count: loading ? undefined : list.length },
+            <Grid cols="main">
+              <div className="md2-stack">
+                <Card aria-label="Infrações">
+                  <div className="cn-fbar">
+                    <Pills label="Filtrar infrações" value={view} onChange={setView} items={[
+                      { value: "abertas", label: "Abertas", count: loading ? null : sum.open },
+                      { value: "encerradas", label: "Histórico", count: loading ? null : closed.length },
+                      { value: "todas", label: "Todas", count: loading ? null : list.length },
+                    ]} />
+                    <div className="cn-fbar-search"><SearchInput label="Buscar infração" size="sm" placeholder="ID, E2E, motivo ou subconta" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
+                  </div>
+                  <DataTable className="md2-table" caption="Infrações MED" columns={columns} rows={shown} rowKey={(c) => c.id} loading={loading} skeletonRows={4}
+                    onRowClick={(c) => setOpenId(c.id)} selectedKey={openId}
+                    mobileRow={(c) => {
+                      const cd = isOpenMed(c) ? countdown(c.subDeadline, now) : null;
+                      return { lead: <TileIcon icon={ShieldAlert} tone={tone(MED_STATUS[c.status].tone)} />, title: c.reason ?? "Infração Pix", sub: `${who(c)}, ${formatBRL(c.amount)}`,
+                        value: cd ? <span className={`md2-u md2-u--${cd.urgency}`}>{cd.short}</span> : null, valueSub: <StatusChip tone={tone(MED_STATUS[c.status].tone)}>{c.status === "aberta" ? "Sem defesa" : MED_STATUS[c.status].label}</StatusChip> };
+                    }}
+                    empty={list.length === 0
+                      ? { icon: ShieldCheck, title: "Nenhuma infração. Ótimo sinal.", text: "Se um pagador contestar um Pix recebido, a infração aparece aqui com o prazo para você responder." }
+                      : { title: view === "abertas" ? "Nenhuma infração aberta" : "Nada nesta lista", text: "Troque o filtro ou limpe a busca.", actions: <Button variant="soft" onClick={() => { setView("todas"); setSearch(""); }}>Ver todas</Button> }} />
+                </Card>
+
+                {view === "abertas" && closed.length > 0 && (
+                  <Card aria-label="Encerradas há pouco">
+                    <Head title="Encerradas há pouco" sub="O resultado e quanto foi devolvido."
+                      right={<button type="button" className="ox-link cn-only-d" onClick={() => setView("encerradas")}>Ver {closed.length === 1 ? "a encerrada" : `as ${closed.length}`}</button>} />
+                    <DataTable className="md2-table" caption="Infrações encerradas" compact columns={[
+                      { key: "i", header: "Infração", primary: true, cell: (c: MedCase) => <div className="cn-who"><TileIcon icon={c.status === "rejeitada" ? ShieldCheck : ShieldAlert} tone={c.status === "rejeitada" ? "ok" : "neutral"} /><div className="cn-who-text"><div className="cn-who-t">{c.reason ?? "Infração Pix"}</div><div className="cn-who-s">{c.id}, {who(c)}</div></div></div> },
+                      { key: "q", header: "Decidida em", cell: (c: MedCase) => <span className="ox-mut2">{c.decision ? fmtDateShort(c.decision.at) : "—"}</span> },
+                      { key: "s", header: "Resultado", cell: (c: MedCase) => { const r = RESULT[c.status] ?? { label: MED_STATUS[c.status].label, tone: "neutral" as Tone }; return <StatusChip tone={r.tone}>{r.label}</StatusChip>; } },
+                      { key: "v", header: "Valor (R$)", align: "end", cell: (c: MedCase) => <span className="cn-v">{plain(c.amount)}</span> },
+                      { key: "d", header: "Devolvido", align: "end", cell: (c: MedCase) => c.decision?.refunded ? <span className="cn-v cn-tone-bad">{plain(c.decision.refunded)}</span> : <span className="cn-v ox-mut">0,00</span> },
+                    ]} rows={closed.slice(0, 4)} rowKey={(c) => c.id} onRowClick={(c) => setOpenId(c.id)}
+                      mobileRow={(c) => ({ lead: <TileIcon icon={c.status === "rejeitada" ? ShieldCheck : ShieldAlert} tone={c.status === "rejeitada" ? "ok" : "neutral"} />, title: c.reason ?? "Infração Pix", sub: `${who(c)}, ${c.decision ? fmtDateShort(c.decision.at) : ""}`, value: <span className="cn-v">{plain(c.amount)}</span>, valueSub: <StatusChip tone={(RESULT[c.status] ?? { tone: "neutral" as Tone }).tone}>{(RESULT[c.status] ?? MED_STATUS[c.status]).label}</StatusChip> })}
+                      empty={{ title: "Nada encerrado ainda" }} />
+                  </Card>
+                )}
+              </div>
+
+              <Card pad className="md2-how" aria-label="Como o prazo funciona">
+                <Head title="Como o prazo funciona" sub="A instituição decide em até 7 dias corridos." />
+                <Timeline items={[
+                  { title: "O pagador contesta o Pix", sub: "Pode acontecer até 80 dias depois" },
+                  { title: "O valor é bloqueado na hora", sub: show ? "Na subconta que recebeu" : "No saldo da conta" },
+                  { title: "Você manda a defesa", sub: "Prazo da CoinPag Sub: antes do prazo final da instituição", state: "now" },
+                  { title: "A instituição decide", sub: "A favor: o valor volta. Contra: é devolvido", state: "todo" },
                 ]} />
-              </Toolbar>
-              <DataTable caption="Infrações MED" columns={columns} rows={shown} rowKey={(c) => c.id} loading={loading} skeletonRows={4}
-                onRowClick={(c) => setOpenId(c.id)} selectedKey={openId}
-                empty={list.length === 0
-                  ? { title: "Nenhuma infração. Ótimo sinal.", text: "Se um pagador contestar um Pix recebido, a infração aparece aqui com o prazo para você responder." }
-                  : { title: view === "abertas" ? "Nenhuma infração aberta" : "Nada nesta lista", text: "Troque o filtro ou limpe a busca.", actions: <Button variant="soft" onClick={() => { setView("todas"); setSearch(""); }}>Ver todas</Button> }} />
-            </Card>
+                <Note icon={Bell}>Avisamos no painel quando uma infração nova chega. O prazo de cada uma aparece na lista.</Note>
+              </Card>
+            </Grid>
           </>
         )}
       </main>
 
       <MedPanel c={open} now={now} hidden={hidden} real={real} onClose={() => setOpenId(null)} onDefend={setDefending} />
-      <DefenseDialog c={defending} real={real} onClose={() => setDefending(null)} onSend={sendDefense} />
+      <DefenseDialog c={defending} real={real} now={now} onClose={() => setDefending(null)} onSend={sendDefense} />
     </CnRoot>
   );
 }
 
-function Clock({ c, now }: { c: MedCase; now: Date }) {
-  if (!isOpenMed(c)) return <span className="op-muted">{c.decision ? `Decidida ${fmtDateTime(c.decision.at).slice(0, 5)}` : "—"}</span>;
+function Deadline({ c, now }: { c: MedCase; now: Date }) {
+  if (!isOpenMed(c)) return <span className="ox-mut2">{c.decision ? `Decidida ${fmtDateShort(c.decision.at)}` : "—"}</span>;
   const cd = countdown(c.subDeadline, now);
-  if (!cd) return <span className="op-muted">Sem prazo</span>;
+  if (!cd) return <span className="ox-mut2">Sem prazo</span>;
   const total = c.subDeadline ? new Date(c.subDeadline).getTime() - new Date(c.openedAt).getTime() : 0;
   const used = total > 0 ? Math.min(100, Math.max(0, ((now.getTime() - new Date(c.openedAt).getTime()) / total) * 100)) : 100;
+  const t = cd.urgency === "bad" ? "bad" : cd.urgency === "warn" ? "warn" : "ok";
   return (
-    <span className="opmd-clock" data-u={cd.urgency}>
-      <b><Clock3 aria-hidden />{cd.short}</b>
-      <span className="cn-track" data-tone={URGENCY_TONE[cd.urgency] === "ok" ? "ok" : URGENCY_TONE[cd.urgency] === "warn" ? "warn" : "bad"} aria-hidden><i style={{ width: `${used}%` }} /></span>
+    <span className="md2-dl">
+      <span className={`md2-dl-l md2-u md2-u--${cd.urgency}`}><Clock3 aria-hidden />{cd.label}</span>
+      <Bar value={c.status === "defesa" ? Math.min(used, 30) : used} tone={t} label="Tempo do prazo já usado" />
+      <small>{c.status === "defesa" ? "para complementar" : c.subDeadline ? `até ${fmtDateTime(c.subDeadline).replace(/\/\d{4}/, "").replace(" às ", ", ")}` : ""}</small>
     </span>
   );
 }
@@ -177,63 +248,68 @@ function MedPanel({ c: cur, now, hidden, real, onClose, onDefend }: { c: MedCase
   if (!c) return null;
   const cd = countdown(c.subDeadline, now);
   const can = canDefend(c, now);
+  const total = c.subDeadline ? new Date(c.subDeadline).getTime() - new Date(c.openedAt).getTime() : 0;
+  const used = total > 0 ? Math.min(100, Math.max(0, ((now.getTime() - new Date(c.openedAt).getTime()) / total) * 100)) : 100;
+  const st = MED_STATUS[c.status];
   return (
-    <SidePanel open={!!cur} onOpenChange={(o) => { if (!o) onClose(); }} hideValues={hidden} wide
-      lead={<span className="cn-chipic" data-tone={MED_STATUS[c.status].tone === "neutral" ? "neutral" : MED_STATUS[c.status].tone}><ShieldAlert aria-hidden /></span>}
-      title={<Money value={c.amount} />} subtitle={<span className="op-id">{c.id}</span>} status={<St tone={MED_STATUS[c.status].tone}>{MED_STATUS[c.status].label}</St>}
-      footer={can ? (
-        <><span className="op-foot-lead">{c.defense ? "Dá para complementar até o prazo." : "Sem defesa, decide-se só com o relato do pagador."}</span>
-          <Button size="sm" variant="primary" icon={<FileText />} onClick={() => onDefend(c)}>{c.defense ? "Complementar defesa" : "Enviar defesa"}</Button></>
-      ) : undefined}>
+    <Drawer open={!!cur} onOpenChange={(o) => { if (!o) onClose(); }} className={hidden ? "ox-pop cn-hide-values" : "ox-pop"}
+      title={<DrawerTitle lead={<TileIcon icon={ShieldAlert} tone={tone(st.tone)} />} chip={<StatusChip tone={tone(st.tone)}>{c.status === "aberta" ? "Sem defesa" : st.label}</StatusChip>}>
+        <span className="cn-v">{formatBRL(c.blocked > 0 ? c.blocked : c.amount)}</span> {c.blocked > 0 ? "bloqueados" : ""}</DrawerTitle>}
+      description={`${c.id}${c.subconta ? `, ${c.subconta.name}` : ""}`}
+      footerLead={can ? (c.defense ? "Dá para complementar até o prazo." : "Pede a sua senha para enviar.") : undefined}
+      footer={can ? <Button variant="primary" icon={<ShieldCheck aria-hidden />} onClick={() => onDefend(c)}>{c.defense ? "Complementar defesa" : "Enviar defesa"}</Button> : undefined}>
       {isOpenMed(c) && cd && (
-        <div className="opmd-hero" data-u={cd.urgency}>
-          <div><span>Prazo para a defesa</span><strong>{cd.label}</strong><span>até {fmtDateTime(c.subDeadline)}</span></div>
-          {c.partnerDeadline && <div style={{ textAlign: "right" }}><span>Prazo final da instituição</span><span className="op-strong">{fmtDateTime(c.partnerDeadline)}</span></div>}
+        <div className="md2-pz" data-u={cd.urgency}>
+          <div className="md2-pz-row">
+            <div><div className="md2-pz-k">Prazo para a defesa</div><div className="md2-pz-v">{cd.label}</div></div>
+            {c.partnerDeadline && <div className="md2-pz-r"><div className="md2-pz-k">Prazo final da instituição</div><b>{fmtDateTime(c.partnerDeadline)}</b></div>}
+          </div>
+          <Bar value={used} tone={cd.urgency === "bad" ? "bad" : cd.urgency === "warn" ? "warn" : "ok"} label="Tempo do prazo já usado" />
+          {c.subDeadline && <div className="md2-pz-k">Sua defesa precisa chegar até {fmtDateTime(c.subDeadline)}.</div>}
         </div>
       )}
       {c.decision && (
-        <Notice tone={c.status === "aceita" ? "bad" : "ok"} title={c.decision.label}>
-          {c.decision.refunded > 0 ? <>Devolvidos <b>{c.decision.refunded.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</b> ao pagador em {fmtDateTime(c.decision.at)}.</> : `Valor liberado em ${fmtDateTime(c.decision.at)}.`}
-        </Notice>
+        <Note tone={c.status === "aceita" ? "bad" : "ok"} icon={c.status === "aceita" ? ShieldAlert : ShieldCheck}>
+          <b>{c.decision.label}.</b> {c.decision.refunded > 0 ? <>Devolvidos <span className="cn-v">{formatBRL(c.decision.refunded)}</span> ao pagador em {fmtDateTime(c.decision.at)}.</> : `Valor liberado em ${fmtDateTime(c.decision.at)}.`}
+        </Note>
       )}
-      {c.reason && <PanelBlock title="Motivo informado pelo pagador"><p className="opmd-quote">{c.reason}</p></PanelBlock>}
+      {c.reason && (<><h5>Motivo informado pelo pagador</h5><div className="md2-mot">{c.reason}</div></>)}
 
-      <PanelBlock title="Transação original">
-        <KeyRows rows={[
-          c.e2e && { k: "ID fim a fim (E2E)", v: c.e2e, mono: true },
-          c.txid && { k: "txid", v: c.txid, mono: true },
-          c.chargeId && (real
-            ? { k: "Transação", v: <Link to={`/pix/cobrancas?venda=${c.chargeId}`} className="op-strong op-id">{c.chargeId.slice(0, 8)}… ver a cobrança</Link> }
-            : { k: "Cobrança", v: c.chargeId, mono: true }),
-          c.subconta && { k: "Subconta", v: <Link to="/subcontas" className="op-strong">{c.subconta.name} <span className="op-id">{c.subconta.id}</span></Link> },
-          c.payer && { k: "Pagador", v: c.payer, mono: true },
-          { k: "Valor da infração", v: <Money value={c.amount} /> },
-          { k: "Bloqueado agora", v: <Money value={c.blocked} tone={c.blocked > 0 ? "bad" : "default"} /> },
-          c.paidAt && { k: "Pix recebido em", v: fmtDateTime(c.paidAt) },
-          { k: "Infração aberta em", v: fmtDateTime(c.openedAt) },
-        ]} />
-      </PanelBlock>
+      <h5>Pix contestado</h5>
+      <KvList box items={[
+        ...(c.e2e ? [{ label: "ID fim a fim", value: <IdMask id={c.e2e} label="ID fim a fim" /> }] : []),
+        ...(c.txid ? [{ label: "txid", value: <IdMask id={c.txid} label="txid" /> }] : []),
+        ...(c.chargeId ? [real
+          ? { label: "Transação", value: <Link to={`/pix/cobrancas?venda=${c.chargeId}`} className="ox-link">Ver a cobrança</Link> }
+          : { label: "Cobrança", value: <IdMask id={c.chargeId} label="cobrança" /> }] : []),
+        ...(c.subconta ? [{ label: "Subconta", value: <Link to="/subcontas" className="ox-link">{c.subconta.name}</Link> }] : []),
+        ...(c.payer ? [{ label: "Pagador", value: c.payer }] : []),
+        { label: "Valor da infração", value: <span className="cn-v">{formatBRL(c.amount)}</span> },
+        ...(c.paidAt ? [{ label: "Recebido em", value: fmtDateTime(c.paidAt) }] : []),
+      ]} />
 
-      <PanelBlock title="Linha do tempo">
-        <ol className="op-tl">
-          {[...c.timeline].reverse().map((t, i) => <li key={i}><span className="op-dot" data-tone={t.tone} /><span><b>{t.label}</b><small>{fmtDateTime(t.at)}</small></span></li>)}
-        </ol>
-      </PanelBlock>
+      <h5>Linha do tempo</h5>
+      <Timeline items={[
+        ...c.timeline.map((t, i) => ({ key: String(i), title: t.label, sub: fmtDateTime(t.at), state: t.tone === "bad" ? "bad" as const : "done" as const })),
+        ...(c.status === "aberta" ? [{ key: "def", title: "Sua defesa", sub: cd ? `Ainda não enviada, vence em ${cd.label}` : "Ainda não enviada", state: "now" as const }] : []),
+        ...(isOpenMed(c) ? [{ key: "dec", title: "Decisão da instituição", sub: c.partnerDeadline ? `Até ${fmtDateTime(c.partnerDeadline)}` : "Em até 7 dias corridos", state: "todo" as const }] : []),
+      ]} />
 
       {c.defense && (
-        <PanelBlock title={`Sua defesa, ${fmtDateTime(c.defense.at)}`}>
-          <p className="opmd-quote" style={{ whiteSpace: "pre-wrap" }}>{c.defense.text}</p>
+        <>
+          <h5>Sua defesa, {fmtDateTime(c.defense.at)}</h5>
+          <div className="md2-mot md2-pre">{c.defense.text}</div>
           {c.defense.files.length > 0 && (
-            <ul className="opmd-files">{c.defense.files.map((f) => <li key={f.name}><Paperclip aria-hidden /><span>{f.name}</span><small>{fmtBytes(f.size)}</small></li>)}</ul>
+            <div className="md2-fg">{c.defense.files.map((f) => <div key={f.name} className="md2-file"><TileIcon icon={Paperclip} tone="neutral" size="sm" /><div className="min-w-0 flex-1"><div className="md2-file-t">{f.name}</div><div className="md2-file-s">{fmtBytes(f.size)}</div></div></div>)}</div>
           )}
-          {!real && <p className="op-small" style={{ marginTop: 8 }}>Enviada por {c.defense.by}. A equipe da CoinPag Sub encaminha os anexos à instituição.</p>}
-        </PanelBlock>
+          {!real && <p className="md2-small">Enviada por {c.defense.by}. A equipe da CoinPag Sub encaminha os anexos à instituição.</p>}
+        </>
       )}
-    </SidePanel>
+    </Drawer>
   );
 }
 
-function DefenseDialog({ c, real, onClose, onSend }: { c: MedCase | null; real: boolean; onClose: () => void; onSend: (c: MedCase, text: string, files: MedFile[]) => Promise<void> }) {
+function DefenseDialog({ c, real, now, onClose, onSend }: { c: MedCase | null; real: boolean; now: Date; onClose: () => void; onSend: (c: MedCase, text: string, files: MedFile[]) => Promise<void> }) {
   const [last, setLast] = useState<MedCase | null>(c);
   if (c && c !== last) setLast(c);
   const m = c ?? last;
@@ -248,12 +324,14 @@ function DefenseDialog({ c, real, onClose, onSend }: { c: MedCase | null; real: 
   useEffect(() => { if (c) { setText(""); setFiles([]); setFileErr(null); setTouched(false); setFailure(null); } }, [c]);
   const problem = checkDefense(text, files);
   const complement = !!m?.defense;
+  const cd = m ? countdown(m.subDeadline, now) : null;
+  const named = (k: string) => files.some((f) => norm(f.name).includes(norm(k).split(" ")[0]!.slice(0, 6)));
 
   return (
     <>
-      <Dialog open={!!c} onOpenChange={(o) => { if (!o) onClose(); }} size="lg" busy={busy}
+      <Dialog className="ox-pop" open={!!c} onOpenChange={(o) => { if (!o) onClose(); }} size="lg" busy={busy}
         title={complement ? "Complementar defesa" : "Enviar defesa"}
-        description={m ? `${m.reason ?? "Infração Pix"}, ${m.amount.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}${m.subconta ? `, ${m.subconta.name}` : ""}` : undefined}
+        description={m ? `${m.reason ?? "Infração Pix"}, ${formatBRL(m.amount)}${m.subconta ? `, ${m.subconta.name}` : ""}.${cd ? ` Vence em ${cd.label}.` : ""}` : undefined}
         error={failure}
         onSubmit={(e) => {
           e.preventDefault(); setTouched(true);
@@ -264,33 +342,39 @@ function DefenseDialog({ c, real, onClose, onSend }: { c: MedCase | null; real: 
           });
         }}
         footerLead="Pede a sua senha."
-        footer={<><Button variant="ghost" onClick={onClose} disabled={busy}>Cancelar</Button><Button type="submit" variant="primary" busy={busy}>{busy ? "Enviando…" : complement ? "Enviar complemento" : "Enviar defesa"}</Button></>}>
-        <Field label={complement ? "O que acrescentar" : "Justificativa"} error={touched ? (problem && !problem.startsWith('"') && !problem.startsWith("No máximo 5") ? problem : null) : null}
-          hint={<span style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><span>Conte o que foi vendido, quando e como o comprador recebeu. Mínimo de {DEFENSE_MIN} caracteres.</span><span className="op-num">{text.trim().length}/{DEFENSE_MAX}</span></span>}>
-          {(cc) => <Textarea {...cc} rows={7} maxLength={DEFENSE_MAX} value={text} onChange={(e) => setText(e.target.value)} onBlur={() => setTouched(true)}
-            placeholder="Ex.: pedido 88231 entregue em 15/12 no endereço do comprador (rastreio BR…), conversa em anexo confirmando o recebimento." />}
-        </Field>
+        footer={<><Button variant="ghost" onClick={onClose} disabled={busy}>Cancelar</Button><Button type="submit" variant="primary" icon={<LockKeyhole aria-hidden />} busy={busy}>{busy ? "Enviando…" : complement ? "Enviar complemento" : "Enviar defesa"}</Button></>}>
+        <div>
+          <div className="md2-lbl"><span>{complement ? "O que acrescentar" : "Justificativa"}</span><span className="md2-count">{text.trim().length.toLocaleString("pt-BR")} de {DEFENSE_MAX.toLocaleString("pt-BR")}</span></div>
+          <Field label={<span className="cn-sr">{complement ? "O que acrescentar" : "Justificativa"}</span>} error={touched ? (problem && !problem.startsWith('"') && !problem.startsWith("No máximo 5") ? problem : null) : null}
+            hint={`Conte o que foi vendido, quando e como o comprador recebeu. Mínimo de ${DEFENSE_MIN} caracteres. Depois de enviada, só dá para complementar.`}>
+            {(cc) => <Textarea {...cc} rows={6} maxLength={DEFENSE_MAX} value={text} onChange={(e) => setText(e.target.value)} onBlur={() => setTouched(true)}
+              placeholder="Ex.: pedido 88231 entregue em 15/12 no endereço do comprador (rastreio BR…), conversa em anexo confirmando o recebimento." />}
+          </Field>
+        </div>
         {real ? (
-          <Notice tone="info" title="Anexos">Esta tela ainda não recebe arquivos. Mande comprovantes por um chamado em <Link to="/suporte?novo=med" className="op-strong">MED e contestações</Link>, com o ID da infração.</Notice>
+          <Note icon={Paperclip}><b>Anexos.</b> Esta tela ainda não recebe arquivos. Mande comprovantes por um chamado em <Link to="/suporte?novo=med" className="ox-link">MED e contestações</Link>, com o ID da infração.</Note>
         ) : (
           <div>
-            <label className="opmd-drop">
-              <Upload aria-hidden />
-              <span>Anexar comprovantes</span>
-              <small>PDF, JPG ou PNG, até {FILE_MB} MB cada, no máximo {FILES_MAX} arquivos</small>
-              <input ref={input} type="file" multiple accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-                onChange={(e) => { const added = Array.from(e.target.files ?? []).map((f) => ({ name: f.name, size: f.size, type: f.type })); const r = mergeFiles(files, added); setFiles(r.files); setFileErr(r.error); e.target.value = ""; }} />
-            </label>
-            {fileErr && <p className="op-small" style={{ color: "rgb(var(--cn-bad))", marginTop: 8 }} role="alert">{fileErr}</p>}
-            {files.length > 0 && (
-              <ul className="opmd-files">
-                {files.map((f) => (
-                  <li key={f.name}><Paperclip aria-hidden /><span>{f.name}</span><small>{fmtBytes(f.size)}</small>
-                    <IconButton label={`Tirar ${f.name}`} size="sm" variant="ghost" onClick={() => setFiles((l) => l.filter((x) => x !== f))}><X aria-hidden /></IconButton></li>
-                ))}
-              </ul>
-            )}
-            <p className="op-small" style={{ marginTop: 8 }}>Ajudam: comprovante de entrega, conversa com o comprador, nota fiscal, termo aceito, registro de acesso e rastreio.</p>
+            <div className="md2-lbl"><span>Comprovantes</span><span className="md2-count">{files.length} de {FILES_MAX} arquivos, até {FILE_MB} MB cada</span></div>
+            <div className="md2-fg">
+              {files.map((f) => (
+                <div key={f.name} className="md2-file">
+                  <TileIcon icon={/\.(png|jpe?g)$/i.test(f.name) ? ImageIcon : FileText} tone="neutral" size="sm" />
+                  <div className="min-w-0 flex-1"><div className="md2-file-t">{f.name}</div><div className="md2-file-s">{f.name.split(".").pop()?.toUpperCase()}, {fmtBytes(f.size)}</div></div>
+                  <button type="button" className="md2-file-x" aria-label={`Tirar ${f.name}`} onClick={() => setFiles((l) => l.filter((x) => x !== f))}><X aria-hidden /></button>
+                </div>
+              ))}
+              {files.length < FILES_MAX && (
+                <label className="md2-file md2-file--add">
+                  <TileIcon icon={Paperclip} tone="neutral" size="sm" />
+                  <div className="min-w-0 flex-1"><div className="md2-file-t">{files.length ? "Anexar outro arquivo" : "Anexar comprovantes"}</div><div className="md2-file-s">PDF, JPG ou PNG</div></div>
+                  <input ref={input} type="file" multiple className="cn-sr" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                    onChange={(e) => { const added = Array.from(e.target.files ?? []).map((f) => ({ name: f.name, size: f.size, type: f.type })); const r = mergeFiles(files, added); setFiles(r.files); setFileErr(r.error); e.target.value = ""; }} />
+                </label>
+              )}
+            </div>
+            {fileErr && <p className="md2-err" role="alert">{fileErr}</p>}
+            <div className="md2-sug" aria-label="Comprovantes que ajudam">{SUGGEST.map((s) => <span key={s} className="cn-label-tag" data-on={named(s) || undefined}>{s}</span>)}</div>
           </div>
         )}
       </Dialog>

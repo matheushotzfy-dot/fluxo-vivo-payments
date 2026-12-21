@@ -1,6 +1,6 @@
-import { useMemo, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowUpRight, Building2, Clock, Eye, EyeOff, FileText, Hourglass, Landmark, MapPin, PauseCircle, Percent, Send, ShieldCheck, Wallet, Zap } from "lucide-react";
+import { ArrowUpRight, Download, FileText, Landmark, MapPin, PauseCircle, Send, Wallet, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -10,43 +10,51 @@ import { usePrivacyMode } from "@/hooks/usePrivacyMode";
 import { useLedgerBalance, usePixKeys, useWithdrawals } from "@/hooks/useQueryData";
 import { useSaquesVitrine } from "@/features/sub/useSubMoney";
 import {
-  Button, Card, Cell, CnRoot, DataTable, ErrorState, IconButton, Money, Notice, PageHeader,
-  Pagination, SearchInput, Segmented, Skeleton, StatusTag, Toolbar, formatBRL, type Column,
+  Amount, Button, Card, CnRoot, DataTable, Grid, IconButton, IdMask, KvList, Notice, PageHeader, Pagination, SearchInput, Skeleton, StatusChip, TileIcon,
+  formatBRL, type Column,
 } from "@/components/kit";
 import type { Tables } from "@/integrations/supabase/types";
 import AutoWithdrawalSettings from "@/components/financeiro/AutoWithdrawalSettings";
-import { WithdrawDialog } from "@/components/financeiro/WithdrawDialog";
 import { getPixKeyLabel, getPixKeyMeta } from "@/components/financeiro/WithdrawDestinationPicker";
-import { destinationLabel, releaseSlots, sumInReview, withdrawStatusKey, withdrawStatusView, type ReleaseSlot, type WithdrawStatusKey } from "@/components/financeiro/saquesModel";
+import { releaseSlots, spDayKey, sumInReview, withdrawStatusKey, withdrawStatusView, type WithdrawStatusKey } from "@/components/financeiro/saquesModel";
 import { useRefreshAfterWithdraw, useRetained, useWithdrawFee } from "@/components/financeiro/useSaquesData";
-import { ReauthenticationDialog } from "@/components/security/ReauthenticationDialog";
 import { useIdempotencyKey } from "@/lib/idempotency";
-import { SectionTabs } from "@/components/seller-ui/SectionTabs";
 import { parseBRL } from "@/components/seller-ui/money";
 import { friendlyError } from "@/lib/friendlyError";
 import { functionErrorMessage } from "@/lib/functionError";
 import { openExternal } from "@/lib/safeUrl";
+import { baixarArquivo } from "@/features/sub/extratoModel";
+import { Head, Pills, Trio } from "@/features/sub/opsv2/parts";
+import { useSubAccount } from "@/components/seller-shell/subAccount";
+import { SacarDialog } from "./SacarDialog";
 import "@/components/financeiro/financeiro.css";
-import "./transferir.css";
+import "./sacar.css";
 
 const PAGE_SIZE = 8;
 type Withdrawal = Tables<"withdrawals">;
 type Filter = Exclude<WithdrawStatusKey, "other"> | "all";
 
+const SP_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" });
 const SP_YEAR = new Intl.DateTimeFormat("pt-BR", { year: "numeric", timeZone: "America/Sao_Paulo" });
-/** "20/12 às 14:54" no ano corrente (de São Paulo), "20/12/2025 às 14:54" nos outros: a tabela cabe no cartão sem rolar. */
+const SP_HM = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
+const SP_DATE = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric" });
+/** "Hoje, 16:40", "19/12, 17:05" no ano corrente (de São Paulo) e "19/12/2025, 17:05" nos outros. */
 const when = (iso: string) => {
   const d = new Date(iso);
+  if (SP_DAY.format(d) === SP_DAY.format(new Date())) return `Hoje, ${SP_HM.format(d)}`;
   const sameYear = SP_YEAR.format(d) === SP_YEAR.format(new Date());
-  return d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", ...(sameYear ? {} : { year: "numeric" }), hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).replace(",", " às");
+  return `${d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", ...(sameYear ? {} : { year: "numeric" }), timeZone: "America/Sao_Paulo" })}, ${SP_HM.format(d)}`;
 };
-const rise = (d: number) => ({ "--d": d }) as CSSProperties;
+const toneOf = (t: string) => (t === "ok" || t === "warn" || t === "bad" || t === "run" ? t : "neutral") as "ok" | "warn" | "bad" | "run" | "neutral";
+const plain = (v: number) => formatBRL(v).replace("R$ ", "");
+/** Célula de CSV que não vira fórmula na planilha. */
+const cell = (v: string) => { const s = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v; return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 
 /** `tabs`: a troca entre Pix e cripto, que o `SaquesHub` só entrega para conta com saque em cripto liberado. */
 export default function Saques({ tabs }: { tabs?: ReactNode } = {}) {
   const { user } = useAuth();
   const { profile, loading: profileLoading } = useProfile();
-  const { hidden, toggle: toggleHidden } = usePrivacyMode();
+  const { hidden } = usePrivacyMode();
   const navigate = useNavigate();
   const pauses = usePlatformPauses();
   const balanceQ = useLedgerBalance();
@@ -54,14 +62,16 @@ export default function Saques({ tabs }: { tabs?: ReactNode } = {}) {
   const retainedQ = useRetained(user?.id);
   const withdrawalsQ = useWithdrawals();
   const { data: pixKeys = [] } = usePixKeys();
-    const refreshAfter = useRefreshAfterWithdraw();
+  const refreshAfter = useRefreshAfterWithdraw();
+  const account = useSubAccount();
 
   const [open, setOpen] = useState(false);
+  const [step, setStep] = useState<0 | 1>(0);
   const [amount, setAmount] = useState("");
   const [pickedKey, setPickedKey] = useState("");
   const [copyPasteCode, setCopyPasteCode] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
-  const [reauthOpen, setReauthOpen] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
   const [pending, setPending] = useState<Record<string, unknown> | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [search, setSearch] = useState("");
@@ -77,13 +87,17 @@ export default function Saques({ tabs }: { tabs?: ReactNode } = {}) {
 
   const review = useMemo(() => sumInReview(withdrawals), [withdrawals]);
   const release = useMemo(() => releaseSlots(vit?.retained ?? retainedQ.data?.items ?? [], new Date(), 4), [vit, retainedQ.data]);
+  const today = useMemo(() => {
+    const k = spDayKey(new Date());
+    const rows = withdrawals.filter((w) => spDayKey(w.created_at) === k && withdrawStatusKey(w.status) !== "rejected");
+    return { total: Math.round(rows.reduce((s, w) => s + Number(w.amount || 0), 0) * 100) / 100, count: rows.length };
+  }, [withdrawals]);
   const counts = useMemo(() => {
     const c: Record<Filter, number> = { all: withdrawals.length, approved: 0, pending: 0, rejected: 0 };
     for (const w of withdrawals) { const k = withdrawStatusKey(w.status); if (k !== "other") c[k] += 1; }
     return c;
   }, [withdrawals]);
 
-  const keyLabels = useMemo(() => pixKeys.map((k) => ({ id: k.id, label: getPixKeyMeta(k.key_type).label, masked: getPixKeyLabel(k) })), [pixKeys]);
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return withdrawals.filter((w) => {
@@ -92,15 +106,17 @@ export default function Saques({ tabs }: { tabs?: ReactNode } = {}) {
     });
   }, [withdrawals, search, filter]);
   const pageItems = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const requester = (w: Withdrawal) => (w.origin === "auto" ? "Saque automático" : profile?.full_name?.trim() || "Você");
 
   const openWithdraw = () => {
     if (pauses.withdrawals) { toast.error("Os saques estão pausados no momento. Tente de novo mais tarde."); return; }
     if (!hasAddress) { toast.error("Preencha seu endereço antes de solicitar saques"); navigate("/perfil?focus=address"); return; }
     if (!pickedKey && pixKeys[0]?.id) setPickedKey(pixKeys[0].id);
-    setFormError(null);
+    setFormError(null); setPasswordError(null); setStep(0);
     setOpen(true);
   };
 
+  /** Passo 1: confere o pedido (as mesmas regras de antes) e só então pede a senha. */
   const submit = (e: FormEvent) => {
     e.preventDefault();
     setFormError(null);
@@ -115,13 +131,15 @@ export default function Saques({ tabs }: { tabs?: ReactNode } = {}) {
     setPending(pickedKey === "copy_paste"
       ? { amount: value, withdrawal_type: "pix_copy_paste", pix_copy_paste_code: copyPasteCode.trim() }
       : { amount: value, withdrawal_type: "pix", pix_key_id: pickedKey });
-    setReauthOpen(true);
+    setPasswordError(null);
+    setStep(1);
   };
 
   const idem = useIdempotencyKey();
+  /** Passo 2: o pedido com a senha, pela mesma função de sempre (`sensitive-financial-action`). */
   const confirm = async (password: string) => {
     if (!pending) return;
-    setSubmitting(true);
+    setSubmitting(true); setPasswordError(null);
     const { data, error } = await supabase.functions.invoke("sensitive-financial-action", {
       body: { action: "request_withdrawal", password, payload: pending },
       headers: { "x-idempotency-key": idem.keyFor(pending) },
@@ -131,14 +149,14 @@ export default function Saques({ tabs }: { tabs?: ReactNode } = {}) {
     if (data || (error && (error as { name?: string }).name !== "FunctionsFetchError")) idem.settle();
     if (error || !data?.success) {
       const message = data?.error || (await functionErrorMessage(error, data, friendlyError(error)));
-      // Senha errada: tenta de novo no mesmo passo. Outro motivo volta para o popup, com o motivo escrito lá.
-      if (/senha/i.test(message)) { toast.error(message); return; }
-      setReauthOpen(false); setPending(null); setFormError(message);
+      // Senha errada: tenta de novo no mesmo passo. Outro motivo volta para o valor, com o motivo escrito lá.
+      if (/senha/i.test(message)) { setPasswordError(message); return; }
+      setPending(null); setStep(0); setFormError(message);
       void refreshAfter();
       return;
     }
     toast.success("Pedido de saque enviado");
-    setReauthOpen(false); setPending(null); setOpen(false);
+    setPending(null); setOpen(false); setStep(0);
     setAmount(""); setCopyPasteCode(""); setPickedKey("");
     void refreshAfter();
   };
@@ -149,49 +167,33 @@ export default function Saques({ tabs }: { tabs?: ReactNode } = {}) {
     openExternal(data.signedUrl);
   };
 
+  const exportar = () => {
+    const head = "id;pedido_em;pedido_por;situacao;valor_pedido;taxa;valor_liquido;motivo_recusa";
+    const lines = filtered.map((w) => [w.id, `${SP_DATE.format(new Date(w.created_at))} ${SP_HM.format(new Date(w.created_at))}`, requester(w), withdrawStatusView(w.status).label,
+      Number(w.amount).toFixed(2).replace(".", ","), Number(w.fee_amount ?? 0).toFixed(2).replace(".", ","), Number(w.net_amount ?? 0).toFixed(2).replace(".", ","), w.rejection_reason ?? ""].map((x) => cell(String(x))).join(";"));
+    baixarArquivo(`saques-${spDayKey(new Date())}.csv`, `\uFEFF${[head, ...lines].join("\r\n")}\r\n`);
+  };
+
   const columns: Column<Withdrawal>[] = [
-    {
-      key: "dest", header: "Destino", primary: true,
-      cell: (w) => {
-        const d = destinationLabel(w, keyLabels);
-        const auto = w.origin === "auto";
-        return (
-          <Cell
-            lead={<span className="cn-chipic" data-round data-tone="neutral">{w.withdrawal_type === "crypto" ? <ArrowUpRight aria-hidden /> : auto ? <Zap aria-hidden /> : <ArrowUpRight aria-hidden />}</span>}
-            main={d.title}
-            sub={<>{d.sub && <span className="cn-code fn-mask">{d.sub}</span>}{auto && <span className="fn-auto">Automático</span>}</>}
-          />
-        );
-      },
-    },
-    {
-      key: "status", header: "Situação",
-      cell: (w) => {
-        const st = withdrawStatusView(w.status);
-        return (
-          <span className="fn-status">
-            <StatusTag tone={st.tone} live={st.key === "pending"}>{st.label}</StatusTag>
-            {st.key === "rejected" && w.rejection_reason && <small title={w.rejection_reason}>{w.rejection_reason}</small>}
-          </span>
-        );
-      },
-    },
-    { key: "when", header: "Quando", hideOnMobile: true, cell: (w) => <span className="fn-when"><b>{when(w.created_at)}</b><small className="cn-code">#{w.id.slice(0, 8).toUpperCase()}</small></span> },
-    {
-      key: "amount", header: "Valor", align: "end", mobileEnd: true,
-      cell: (w) => (
-        <span className="fn-amt">
-          <Money value={Number(w.amount)} />
-          <small>{withdrawStatusKey(w.status) === "rejected" ? "voltou ao saldo" : <>chega <Money value={Number(w.net_amount)} /></>}</small>
+    { key: "when", header: "Pedido em", primary: true, cell: (w) => (
+      <div className="cn-who"><TileIcon icon={w.origin === "auto" ? Zap : ArrowUpRight} tone={withdrawStatusKey(w.status) === "rejected" ? "bad" : "neutral"} /><div className="cn-who-text"><div className="cn-who-t">{when(w.created_at)}</div></div></div>
+    ) },
+    { key: "id", header: "ID do saque", cell: (w) => (
+      <span className="sq2-id"><IdMask id={w.id} keep={12} label="ID do saque" />
+        {w.payment_proof_url && <IconButton label="Ver comprovante" variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); void viewProof(w.payment_proof_url as string); }}><FileText aria-hidden /></IconButton>}</span>
+    ) },
+    { key: "by", header: "Pedido por", cell: (w) => <span className="ox-mut2">{requester(w)}</span> },
+    { key: "status", header: "Situação", cell: (w) => {
+      const st = withdrawStatusView(w.status);
+      return (
+        <span className="sq2-st">
+          <StatusChip tone={toneOf(st.tone)}>{st.label}</StatusChip>
+          {st.key === "rejected" && w.rejection_reason && <small title={w.rejection_reason}>{w.rejection_reason}</small>}
         </span>
-      ),
-    },
-    {
-      key: "proof", header: <span className="cn-sr">Comprovante</span>, label: "Comprovante", align: "end", actions: true, width: "64px",
-      cell: (w) => w.payment_proof_url
-        ? <IconButton label="Ver comprovante" variant="outline" size="sm" onClick={() => void viewProof(w.payment_proof_url as string)}><FileText aria-hidden /></IconButton>
-        : null,
-    },
+      );
+    } },
+    { key: "fee", header: "Taxa", align: "end", cell: (w) => <span className="sq2-fee cn-v">{plain(withdrawStatusKey(w.status) === "rejected" ? 0 : Number(w.fee_amount ?? 0))}</span> },
+    { key: "amount", header: "Valor pedido (R$)", align: "end", cell: (w) => <span className="cn-v">{plain(Number(w.amount))}</span> },
   ];
 
   const balanceError = !vit && balanceQ.isError && balance == null;
@@ -200,18 +202,12 @@ export default function Saques({ tabs }: { tabs?: ReactNode } = {}) {
   const wdPending = !vit && withdrawalsQ.isPending, wdError = !vit && withdrawalsQ.isError;
   const firstKey = pixKeys[0];
   const nextSlot = release.slots[0];
+  const payee = account.name;
 
   return (
-    <CnRoot area="seller">
-      <main className="cn-page fn-page tf-page">
-        <PageHeader
-          className="cn-rise"
-          stack
-          title="Sacar"
-          subtitle="Saque do saldo disponível para a conta bancária da empresa, por Pix."
-          actions={tabs}
-        />
-        <SectionTabs section="money" className="flex min-w-0 cn-rise" />
+    <CnRoot area="seller" hideValues={hidden}>
+      <main className="cn-page sq2-page">
+        <PageHeader stack title="Sacar" subtitle="Leve o saldo disponível para a conta bancária da empresa, por Pix." actions={tabs} />
 
         {pauses.withdrawals && (
           <Notice tone="warn" icon={<PauseCircle aria-hidden />} title="Os saques estão pausados no momento">
@@ -225,177 +221,113 @@ export default function Saques({ tabs }: { tabs?: ReactNode } = {}) {
           </Notice>
         )}
 
-        <div className="cn-grid tf-top">
-          <section className="cn-card tf-hero cn-col-8 cn-rise" style={rise(1)} aria-labelledby="tf-bal-h">
-            <div className="tf-hero-top">
-              <Wallet aria-hidden className="tf-hero-ic" />
-              <h2 id="tf-bal-h">Saldo disponível</h2>
-              <button type="button" className="tf-eye" onClick={toggleHidden} aria-pressed={hidden} aria-label={hidden ? "Mostrar valores" : "Ocultar valores"}>
-                {hidden ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
-              </button>
-              <span className="tf-pill">
-                {fee == null
-                  ? (feeQ.isError ? <>Taxa indisponível <button type="button" className="tf-pill-link" onClick={() => void feeQ.refetch()}>tentar de novo</button></> : "Lendo a taxa…")
-                  : <>Taxa por saque <b className="cn-v">{formatBRL(fee)}</b></>}
-              </span>
-            </div>
-
-            <div className="tf-amount">
-              {balancePending ? <Skeleton width={320} height={56} /> : balanceError ? (
-                <div className="tf-bal-err" role="alert">
-                  <p>Não conseguimos ler o saldo agora.</p>
-                  <Button size="sm" busy={balanceQ.isFetching} onClick={() => void balanceQ.refetch()}>Tentar de novo</Button>
-                </div>
-              ) : <Money size="hero" value={balance ?? 0} hidden={hidden} />}
-            </div>
-            <p className="tf-sub">
-              {balance != null && balance < 0
-                ? <span className="tf-neg">Saldo negativo. <Link to="/suporte?novo=payouts">Fale com o suporte</Link> se não souber o motivo.</span>
-                : "Livre para sacar para a conta da empresa. A taxa sai do valor pedido."}
-            </p>
-
-            <div className="tf-acts">
-              <Button variant="primary" size="lg" icon={<Send aria-hidden />} onClick={openWithdraw}>Sacar para a conta da empresa</Button>
-              <Button size="lg" icon={<Landmark aria-hidden />} asChild><Link to="/financeiro/config">Dados bancários</Link></Button>
-              <Button size="lg" icon={<Percent aria-hidden />} asChild className="tf-x"><Link to="/taxas">Taxas</Link></Button>
-            </div>
-
-            <div className="tf-trio">
-              <div>
-                <span className="tf-lbl"><Clock aria-hidden />A liberar</span>
-                {retainedPending ? <Skeleton width={120} height={24} /> : retainedError
-                  ? <strong className="tf-dash">—</strong>
-                  : <strong><Money size="md" value={release.total} hidden={hidden} /></strong>}
-                <em>{retainedError ? "não carregou" : nextSlot ? `próxima parte: ${nextSlot.label.toLowerCase()}` : "nada retido agora"}</em>
+        <Grid cols="main">
+          <Card className="sq2-hero" aria-labelledby="sq2-bal-h">
+            <div className="sq2-hero-in">
+              <div className="sq2-hero-top">
+                <h2 id="sq2-bal-h"><Wallet aria-hidden />Saldo disponível</h2>
+                <span className="sq2-fee-chip cn-only-d">
+                  {fee == null
+                    ? (feeQ.isError ? <>Taxa indisponível <button type="button" className="ox-link" onClick={() => void feeQ.refetch()}>tentar de novo</button></> : "Lendo a taxa…")
+                    : <>Taxa por saque <b className="cn-v">{formatBRL(fee)}</b></>}
+                </span>
               </div>
-              <div>
-                <span className="tf-lbl"><Hourglass aria-hidden />Saques em análise</span>
-                {wdPending ? <Skeleton width={120} height={24} /> : wdError
-                  ? <strong className="tf-dash">—</strong>
-                  : <strong><Money size="md" value={review.total} hidden={hidden} /></strong>}
-                <em className={review.count > 0 ? "tf-warn" : undefined}>{wdError ? "não carregou" : review.count === 0 ? "nenhum pedido" : review.count === 1 ? "1 pedido na fila" : `${review.count} pedidos na fila`}</em>
+              <div className="sq2-big ox-big">
+                {balancePending ? <Skeleton width={320} height={56} /> : balanceError ? (
+                  <div className="sq2-bal-err" role="alert">
+                    <p>Não conseguimos ler o saldo agora.</p>
+                    <Button size="sm" busy={balanceQ.isFetching} onClick={() => void balanceQ.refetch()}>Tentar de novo</Button>
+                  </div>
+                ) : <Amount value={balance ?? 0} />}
               </div>
-              <div>
-                <span className="tf-lbl"><Building2 aria-hidden />Conta de destino</span>
-                <strong className="tf-dest">{firstKey ? `Chave ${getPixKeyMeta(firstKey.key_type).label}` : "Nenhuma chave"}</strong>
-                <em>{firstKey ? <span className="cn-code">{getPixKeyLabel(firstKey)}</span> : <Link to="/financeiro/config" className="cn-link">Cadastrar chave Pix</Link>}</em>
+              <p className="sq2-sub">
+                {balance != null && balance < 0
+                  ? <span className="cn-tone-bad">Saldo negativo. <Link to="/suporte?novo=payouts" className="ox-link">Fale com o suporte</Link> se não souber o motivo.</span>
+                  : fee != null ? `Livre para sacar agora para a conta da empresa. A taxa de ${formatBRL(fee)} sai do valor pedido.` : "Livre para sacar agora para a conta da empresa. A taxa sai do valor pedido."}
+              </p>
+              <div className="sq2-acts">
+                <Button variant="primary" size="lg" icon={<Send aria-hidden />} onClick={openWithdraw}>Sacar para a conta da empresa</Button>
+                <Button size="lg" icon={<Landmark aria-hidden />} asChild><Link to="/financeiro/config">Dados bancários</Link></Button>
               </div>
             </div>
-          </section>
-
-          <div className="cn-col-4 fn-side">
-            <Card className="tf-rel cn-rise" style={rise(2)} aria-labelledby="tf-rel-h">
-              <div className="tf-card-h">
-                <div>
-                  <h2 id="tf-rel-h" className="cn-sec-title">Próximas liberações</h2>
-                  <p>Quando cada valor retido cai no saldo disponível.</p>
-                </div>
-              </div>
-              {retainedPending ? <div className="tf-rel-body"><Skeleton height={46} /><Skeleton height={46} /><Skeleton height={46} /></div>
-                : retainedError ? <ErrorState title="Não deu para ler o que vai liberar" onRetry={() => void retainedQ.refetch()} retrying={retainedQ.isFetching} />
-                : release.slots.length === 0 ? <p className="tf-rel-empty">Nada retido agora. Valores que ainda vão cair no saldo aparecem aqui, com o dia de cada parte.</p>
-                : (
-                  <ul className="tf-rel-list">
-                    {release.slots.map((s: ReleaseSlot) => (
-                      <li key={s.key} title={s.title}>
-                        <span className="tf-day"><b>{s.day}</b><small>{s.weekday}</small></span>
-                        <span className="tf-rel-l"><b>{s.label}</b><small>{s.title}</small></span>
-                        <Money value={s.amount} hidden={hidden} />
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              {!retainedPending && !retainedError && release.slots.length > 0 && (
-                <p className="tf-rel-total"><span>Total a liberar</span><Money value={release.total} hidden={hidden} /></p>
-              )}
-            </Card>
-
-          </div>
-        </div>
-
-        <div className="cn-grid fn-bottom">
-          <Card className="cn-col-8 fn-history cn-rise" style={rise(4)} aria-label="Histórico de saques">
-            <div className="tf-card-h tf-card-h--table">
-              <div>
-                <h2 className="cn-sec-title">Histórico de saques</h2>
-                <p>Cada pedido, com o destino, a taxa e quanto chegou na conta.</p>
-              </div>
-            </div>
-            <Toolbar end={<SearchInput label="Buscar saque" placeholder="Buscar por ID ou valor" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />}>
-              <Segmented
-                label="Filtrar por situação"
-                value={filter}
-                onChange={(v) => { setFilter(v); setPage(1); }}
-                items={[
-                  { value: "all", label: "Todos", count: counts.all },
-                  { value: "pending", label: "Em análise", count: counts.pending },
-                  { value: "approved", label: "Concluídos", count: counts.approved },
-                  { value: "rejected", label: "Recusados", count: counts.rejected },
-                ]}
-              />
-            </Toolbar>
-            <DataTable
-              caption="Histórico de saques"
-              columns={columns}
-              rows={pageItems}
-              rowKey={(w) => w.id}
-              loading={wdPending}
-              skeletonRows={4}
-              error={wdError ? { title: "Não deu para carregar o histórico", text: "Confira sua conexão e tente de novo. Os saques continuam seguros.", onRetry: () => void withdrawalsQ.refetch(), retrying: withdrawalsQ.isFetching } : null}
-              empty={withdrawals.length === 0
-                ? { title: "Nenhum saque ainda", text: "Quando você pedir o primeiro saque, ele aparece aqui com a situação e o valor que chegou.", actions: <Button variant="primary" icon={<Send aria-hidden />} onClick={openWithdraw}>Sacar para a conta da empresa</Button> }
-                : { title: "Nada com esse filtro", text: "Tente outra situação ou apague a busca.", actions: <Button variant="soft" onClick={() => { setSearch(""); setFilter("all"); setPage(1); }}>Limpar filtros</Button> }}
-            />
-            {!wdPending && !wdError && filtered.length > 0 && (
-              <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} noun={filtered.length === 1 ? "saque" : "saques"} onPageChange={setPage} />
-            )}
+            <Trio descBelow items={[
+              { key: "l", label: "A liberar", value: retainedPending ? <Skeleton width={120} height={24} /> : retainedError ? "—" : <Amount value={release.total} />,
+                desc: retainedError ? "Não carregou" : nextSlot ? `Próxima parte ${nextSlot.label.toLowerCase()}` : "Nada retido agora" },
+              { key: "a", label: "Saques em análise", value: wdPending ? <Skeleton width={120} height={24} /> : wdError ? "—" : <Amount value={review.total} />,
+                desc: wdError ? "Não carregou" : review.count === 0 ? "Nenhum pedido esperando" : review.count === 1 ? "1 pedido na fila" : `${review.count} pedidos na fila` },
+              { key: "h", label: "Sacado hoje", value: wdPending ? <Skeleton width={120} height={24} /> : wdError ? "—" : <Amount value={today.total} />,
+                desc: wdError ? "Não carregou" : today.count === 0 ? "Nenhum saque hoje" : today.count === 1 ? "1 pedido hoje" : `${today.count} pedidos hoje` },
+            ]} />
           </Card>
 
-          <div className="cn-col-4 fn-side cn-rise" style={rise(5)}>
-            <AutoWithdrawalSettings available={balance} />
-            <Card className="tf-keys" aria-labelledby="tf-keys-h">
-              <div className="tf-card-h">
-                <div>
-                  <h2 id="tf-keys-h" className="cn-sec-title">Chaves da empresa</h2>
-                  <p>O saque sai por Pix para uma destas chaves.</p>
+          <Card pad className="sq2-dest" aria-labelledby="sq2-dest-h">
+            <Head id="sq2-dest-h" title="Conta de destino" right={firstKey ? <StatusChip tone="ok">Cadastrada</StatusChip> : <StatusChip tone="warn">Falta cadastrar</StatusChip>} />
+            {firstKey ? (
+              <>
+                <div className="cn-who sq2-dest-who">
+                  <TileIcon icon={Landmark} size="lg" />
+                  <div className="cn-who-text"><div className="cn-who-t">{payee ?? `Chave ${getPixKeyMeta(firstKey.key_type).label}`}</div><div className="cn-who-s">Chave Pix da empresa {getPixKeyMeta(firstKey.key_type).label}</div></div>
                 </div>
-                <Link to="/financeiro/config" className="cn-sec-link">Gerenciar</Link>
+                <KvList box items={[
+                  { label: "Chave Pix", value: getPixKeyMeta(firstKey.key_type).label },
+                  { label: "Chave", value: <span className="sq2-mono">{getPixKeyLabel(firstKey)}</span> },
+                  { label: "Cadastrada em", value: firstKey.created_at ? SP_DATE.format(new Date(firstKey.created_at)) : "—" },
+                ]} />
+                <p className="sq2-note">
+                  {pixKeys.length > 1 ? `Mais ${pixKeys.length - 1} ${pixKeys.length - 1 === 1 ? "chave cadastrada" : "chaves cadastradas"}. ` : ""}
+                  Troque ou cadastre chaves em <Link to="/financeiro/config" className="ox-link">Dados bancários</Link>.
+                </p>
+              </>
+            ) : (
+              <div className="sq2-dest-empty">
+                <p>Nenhuma chave Pix cadastrada ainda. O saque sai por Pix para uma chave da empresa.</p>
+                <Button size="sm" variant="soft" asChild><Link to="/financeiro/config">Cadastrar chave Pix</Link></Button>
               </div>
-              {pixKeys.length === 0 ? (
-                <div className="tf-keys-empty">
-                  <p>Nenhuma chave Pix cadastrada ainda.</p>
-                  <Button size="sm" variant="soft" asChild><Link to="/financeiro/config">Cadastrar chave Pix</Link></Button>
-                </div>
-              ) : (
-                <ul className="tf-keylist">
-                  {pixKeys.slice(0, 3).map((k) => {
-                    const meta = getPixKeyMeta(k.key_type);
-                    return (
-                      <li key={k.id}>
-                        <span className="cn-chipic" data-tone="neutral"><meta.icon aria-hidden /></span>
-                        <span className="tf-key-t"><b>Chave {meta.label}</b><small className="cn-code">{getPixKeyLabel(k)}</small></span>
-                      </li>
-                    );
-                  })}
-                  {pixKeys.length > 3 && <li className="tf-more">+{pixKeys.length - 3} {pixKeys.length - 3 === 1 ? "chave" : "chaves"}</li>}
-                </ul>
-              )}
-            </Card>
-            <Card className="tf-rules" aria-labelledby="tf-rules-h">
-              <div className="tf-card-h"><h2 id="tf-rules-h" className="cn-sec-title">Como o saque funciona</h2></div>
-              <ul className="tf-rule-list">
-                <li><span className="cn-chipic" data-size="sm"><Percent aria-hidden /></span><span><b>A taxa sai do valor pedido</b><small>Você vê quanto chega antes de confirmar.</small></span></li>
-                <li><span className="cn-chipic" data-size="sm" data-tone="ok"><ShieldCheck aria-hidden /></span><span><b>Todo pedido pede a sua senha</b><small>Ninguém saca só com o painel aberto.</small></span></li>
-                <li><span className="cn-chipic" data-size="sm" data-tone="warn"><Hourglass aria-hidden /></span><span><b>Pedidos passam por análise</b><small>Recusado, o valor volta inteiro para o saldo.</small></span></li>
-              </ul>
-            </Card>
+            )}
+          </Card>
+        </Grid>
+
+        <AutoWithdrawalSettings available={balance} />
+
+        <Card aria-label="Histórico de saques">
+          <Head title="Histórico de saques" sub="Cada pedido, com quem pediu, a taxa e a situação."
+            right={<Button size="sm" className="cn-only-d" icon={<Download aria-hidden />} disabled={filtered.length === 0} onClick={exportar}>Exportar</Button>} />
+          <div className="cn-fbar sq2-fbar">
+            <Pills label="Filtrar por situação" value={filter} onChange={(v) => { setFilter(v); setPage(1); }} items={[
+              { value: "all", label: "Todos", count: counts.all },
+              { value: "pending", label: "Em análise", count: counts.pending },
+              { value: "approved", label: "Concluídos", count: counts.approved },
+              { value: "rejected", label: "Recusados", count: counts.rejected },
+            ]} />
+            <div className="cn-fbar-search"><SearchInput label="Buscar saque" size="sm" placeholder="ID ou valor" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} /></div>
           </div>
-        </div>
+          <DataTable
+            caption="Histórico de saques"
+            columns={columns}
+            rows={pageItems}
+            rowKey={(w) => w.id}
+            loading={wdPending}
+            skeletonRows={4}
+            mobileRow={(w) => {
+              const st = withdrawStatusView(w.status);
+              return { lead: <TileIcon icon={w.origin === "auto" ? Zap : ArrowUpRight} tone={st.key === "rejected" ? "bad" : "neutral"} />, title: when(w.created_at), sub: `Pedido por ${requester(w)}`, value: <span className="cn-v">{plain(Number(w.amount))}</span>, valueSub: <StatusChip tone={toneOf(st.tone)}>{st.label}</StatusChip> };
+            }}
+            error={wdError ? { title: "Não deu para carregar o histórico", text: "Confira sua conexão e tente de novo. Os saques continuam seguros.", onRetry: () => void withdrawalsQ.refetch(), retrying: withdrawalsQ.isFetching } : null}
+            empty={withdrawals.length === 0
+              ? { icon: ArrowUpRight, title: "Nenhum saque ainda", text: "Quando você pedir o primeiro saque, ele aparece aqui com a situação e o valor que chegou.", actions: <Button variant="primary" icon={<Send aria-hidden />} onClick={openWithdraw}>Sacar para a conta da empresa</Button> }
+              : { title: "Nada com esse filtro", text: "Tente outra situação ou apague a busca.", actions: <Button variant="soft" onClick={() => { setSearch(""); setFilter("all"); setPage(1); }}>Limpar filtros</Button> }}
+          />
+          {!wdPending && !wdError && filtered.length > 0 && (
+            <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} noun={filtered.length === 1 ? "saque" : "saques"} onPageChange={setPage} />
+          )}
+        </Card>
       </main>
 
-      <WithdrawDialog
+      <SacarDialog
         open={open}
-        onOpenChange={(next) => { if (!next) { setOpen(false); setFormError(null); } }}
+        step={step}
+        onOpenChange={(next) => { if (!next && !submitting) { setOpen(false); setFormError(null); setPasswordError(null); setPending(null); setStep(0); } }}
+        onBack={() => { setStep(0); setPending(null); setPasswordError(null); }}
         balance={balance}
         fee={fee}
         hidden={hidden}
@@ -406,15 +338,13 @@ export default function Saques({ tabs }: { tabs?: ReactNode } = {}) {
         onPickKey={(v) => { setPickedKey(v); setFormError(null); }}
         copyPasteCode={copyPasteCode}
         onCopyPasteChange={(v) => { setCopyPasteCode(v); setFormError(null); }}
-        error={formError}
+        payee={payee}
+        requester={profile?.full_name?.trim() || null}
+        error={step === 0 ? formError : null}
+        passwordError={passwordError}
         busy={submitting}
         onSubmit={submit}
-      />
-      <ReauthenticationDialog
-        open={reauthOpen}
-        busy={submitting}
-        onOpenChange={(next) => { setReauthOpen(next); if (!next) setPending(null); }}
-        onConfirm={confirm}
+        onConfirm={(pw) => void confirm(pw)}
       />
     </CnRoot>
   );

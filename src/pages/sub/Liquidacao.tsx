@@ -1,145 +1,285 @@
 import { useMemo, useState } from "react";
-import { CalendarClock, CalendarDays, CircleCheck, Lock, Sunrise } from "lucide-react";
-import { CnRoot, Money, PageHeader } from "@/components/kit";
+import { Link } from "react-router-dom";
+import { CalendarClock, ChevronLeft, ChevronRight, Clock, Download, Lock, Shield } from "lucide-react";
+import {
+  Amount, Button, Card, CnRoot, DataTable, Drawer, Grid, IconButton, Initials, KvList, Note, PageHeader, Pagination, Segmented, Select, Skeleton, StatusChip, TileIcon,
+  formatBRL, type Column,
+} from "@/components/kit";
 import { Seo } from "@/components/Seo";
 import { usePrivacyMode } from "@/hooks/usePrivacyMode";
-import { Facts, ImplNote, ListCard, MoList, NUM, Pills, SidePanel, St, SummaryCards, Who, brl, fmtData, type MoRow } from "@/components/sub-money/parts";
-import { AGENDA_MOTIVO, AGENDA_STATUS, agendaPorDia, diaSP, totaisAgenda } from "@/features/sub/agendaModel";
+import { NUM, fmtData } from "@/components/sub-money/parts";
+import { AGENDA_MOTIVO, diaSP, totaisAgenda } from "@/features/sub/agendaModel";
+import { baixarArquivo } from "@/features/sub/extratoModel";
 import { useAgenda } from "@/features/sub/useSubMoney";
-import type { AgendaItem } from "@/features/sub/moneyTypes";
+import type { AgendaItem, AgendaMotivo, AgendaStatus } from "@/features/sub/moneyTypes";
+import { Head, LineItem, Pills, Trio } from "@/features/sub/opsv2/parts";
+import "./liquidacao.css";
 
-const WD = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "short" });
-const DM = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "short" });
-const MON = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", month: "short" });
+type Tone = "ok" | "warn" | "bad" | "run" | "neutral";
+const STATUS: Record<AgendaStatus, { label: string; tone: Tone }> = {
+  prevista: { label: "Prevista", tone: "warn" },
+  retida: { label: "Retida", tone: "bad" },
+  liberada: { label: "Liberada", tone: "ok" },
+  usada_med: { label: "Usada para cobrir MED", tone: "run" },
+  cancelada: { label: "Cancelada", tone: "neutral" },
+};
+const WHY: Record<AgendaMotivo, { title: string; sub: string; icon: typeof Clock; tone: Tone }> = {
+  prazo_cliente: { title: "Prazo de liberação", sub: "Regra da sua conta", icon: Clock, tone: "neutral" },
+  reserva: { title: "Reserva de segurança", sub: "Cobre devoluções e MED", icon: Shield, tone: "run" },
+  retencao_cautelar: { title: "Retenção cautelar", sub: "Sem data até a análise terminar", icon: Lock, tone: "warn" },
+};
+const TZ = "America/Sao_Paulo";
+const WD_LONG = new Intl.DateTimeFormat("pt-BR", { timeZone: TZ, weekday: "long" });
+const MON_SHORT = new Intl.DateTimeFormat("pt-BR", { timeZone: TZ, month: "short" });
+const MONTH_YEAR = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" });
 const fromKey = (k: string) => new Date(`${k}T12:00:00-03:00`);
-function diaLabel(k: string): string {
-  const today = diaSP(new Date());
-  const tomorrow = diaSP(new Date(Date.now() + 86_400_000));
+const addDays = (k: string, n: number) => diaSP(new Date(fromKey(k).getTime() + n * 86_400_000));
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const dd = (k: string) => k.slice(8);
+const mon = (k: string) => MON_SHORT.format(fromKey(k)).replace(".", "");
+/** "Amanhã", "Hoje", "Terça" (sem a data), para a agenda e o detalhe do dia. */
+function dayName(k: string, today: string): string {
   if (k === today) return "Hoje";
-  if (k === tomorrow) return "Amanhã";
-  const d = fromKey(k);
-  const w = WD.format(d).replace(".", "");
-  return `${w.charAt(0).toUpperCase()}${w.slice(1)}, ${DM.format(d).replace(".", "")}`;
+  if (k === addDays(today, 1)) return "Amanhã";
+  if (k === addDays(today, -1)) return "Ontem";
+  return cap(WD_LONG.format(fromKey(k)).replace("-feira", ""));
 }
+/** 284,1 mil · 1,2 mi · 860 (para caber na célula do calendário). */
+const compact = (v: number) => (v >= 1e6 ? `${(v / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mi` : v >= 1e3 ? `${(v / 1e3).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} mil` : NUM.format(Math.round(v)));
+const plain = (v: number) => formatBRL(v).replace("R$ ", "");
+const cell = (v: string) => { const s = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v; return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+type Filtro = "tudo" | "prevista" | "retida" | "liberada" | "usada_med";
+const PAGE = 12;
 
-/** Liquidação: a agenda do que cai no saldo e quando, o que está retido e o que já foi liberado. */
+/** Liquidação: quando cada valor recebido fica disponível no saldo, o que está retido e o que já foi liberado. */
 export default function Liquidacao() {
   const { hidden } = usePrivacyMode();
   const q = useAgenda();
   const vitrine = q.source === "vitrine";
-  const [aba, setAba] = useState<"agenda" | "liberados">("agenda");
+  const today = diaSP(new Date());
+  const [view, setView] = useState<"cal" | "lista">("cal");
+  const [month, setMonth] = useState(() => today.slice(0, 7));
+  const [day, setDay] = useState<string | null>(null);
+  const [filtro, setFiltro] = useState<Filtro>("tudo");
+  const [sub, setSub] = useState("todas");
+  const [page, setPage] = useState(1);
   const [open, setOpen] = useState<AgendaItem | null>(null);
-  const itens = q.data?.itens ?? [];
+  const itens = useMemo(() => q.data?.itens ?? [], [q.data]);
   const totais = useMemo(() => totaisAgenda(itens), [itens]);
-  const dias = useMemo(() => agendaPorDia(itens), [itens]);
-  const liberados = useMemo(() => itens.filter((i) => i.status === "liberada" || i.status === "usada_med").sort((a, b) => (b.data ?? "").localeCompare(a.data ?? "")), [itens]);
   const loading = q.loading || (!q.data && !q.error);
+  const atHour = vitrine ? ", às 06:00" : "";
 
-  // Próximos 14 dias para o calendário.
+  const porDia = useMemo(() => {
+    const m = new Map<string, { prev: number; lib: number; itens: AgendaItem[] }>();
+    for (const it of itens) {
+      if (!it.data || it.status === "cancelada" || it.status === "retida") continue;
+      const k = diaSP(it.data);
+      const g = m.get(k) ?? { prev: 0, lib: 0, itens: [] };
+      if (it.status === "prevista") g.prev += it.valor; else g.lib += it.valor;
+      g.itens.push(it); m.set(k, g);
+    }
+    return m;
+  }, [itens]);
+  const futuros = useMemo(() => [...porDia.entries()].filter(([k, g]) => k >= today && g.prev > 0).sort(([a], [b]) => a.localeCompare(b)), [porDia, today]);
+  const proxima = futuros[0] ?? null;
+  const datas7 = futuros.filter(([k]) => k <= addDays(today, 6)).length;
+  const selDay = day ?? proxima?.[0] ?? today;
+  const sel = porDia.get(selDay) ?? null;
+  const motivos = useMemo(() => {
+    const m = new Map<AgendaMotivo, number>();
+    for (const it of itens) if (it.status === "prevista" || it.status === "retida") m.set(it.motivo, (m.get(it.motivo) ?? 0) + it.valor);
+    return (["prazo_cliente", "reserva", "retencao_cautelar"] as AgendaMotivo[]).filter((k) => (m.get(k) ?? 0) > 0).map((k) => ({ k, v: m.get(k)! }));
+  }, [itens]);
+
+  // calendário do mês (semanas de domingo a sábado)
   const cal = useMemo(() => {
-    const map = new Map(dias.filter((d) => d.dia).map((d) => [d.dia!, d.total]));
-    const out = Array.from({ length: 14 }, (_, i) => { const k = diaSP(new Date(Date.now() + i * 86_400_000)); return { k, v: map.get(k) ?? 0 }; });
-    const max = Math.max(1, ...out.map((x) => x.v));
-    return out.map((x) => ({ ...x, h: x.v / max }));
-  }, [dias]);
+    const first = `${month}-01`;
+    const startOffset = fromKey(first).getUTCDay();
+    const start = addDays(first, -startOffset);
+    const cells: string[] = [];
+    for (let i = 0; i < 42; i++) { const k = addDays(start, i); if (i >= 35 && k.slice(0, 7) !== month) break; cells.push(k); }
+    return cells;
+  }, [month]);
+  const shiftMonth = (n: number) => { const [y, m] = month.split("-").map(Number); const d = new Date(Date.UTC(y!, m! - 1 + n, 1)); setMonth(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`); };
 
-  const row = (it: AgendaItem): MoRow => {
-    const s = AGENDA_STATUS[it.status];
-    return {
-      key: it.id, onOpen: () => setOpen(it),
-      lead: <Who icon={<span className="cn-chipic" data-round data-tone={it.status === "retida" ? "warn" : it.status === "liberada" ? "ok" : it.status === "usada_med" ? "bad" : undefined} aria-hidden>{it.status === "retida" ? <Lock /> : <CalendarClock />}</span>}
-        title={<span className="cn-v">{hidden ? "••••" : it.origem}</span>} sub={AGENDA_MOTIVO[it.motivo]} />,
-      mid: [<span key="s">{it.subconta?.id ?? "Principal"}</span>, <span key="d" className="cn-num">{it.data ? fmtData(it.data) : "Sem data"}</span>],
-      status: <St tone={s.tone}>{s.label}</St>,
-      end: <span className="cn-v">{hidden ? "••••" : brl(it.valor, false).replace("R$ ", "")}</span>,
-    };
+  // agenda (lista)
+  const subcontas = useMemo(() => [...new Map(itens.filter((i) => i.subconta).map((i) => [i.subconta!.id, i.subconta!])).values()].sort((a, b) => a.nome.localeCompare(b.nome)), [itens]);
+  const counts = useMemo(() => {
+    const c: Record<Filtro, number> = { tudo: 0, prevista: 0, retida: 0, liberada: 0, usada_med: 0 };
+    for (const it of itens) { if (it.status === "cancelada") continue; c.tudo += 1; c[it.status as Exclude<Filtro, "tudo">] += 1; }
+    return c;
+  }, [itens]);
+  const lista = useMemo(() => itens
+    .filter((it) => it.status !== "cancelada" && (filtro === "tudo" || it.status === filtro) && (sub === "todas" || it.subconta?.id === sub))
+    .sort((a, b) => {
+      const rank = (x: AgendaItem) => (x.status === "prevista" ? 0 : x.status === "retida" ? 1 : 2);
+      if (rank(a) !== rank(b)) return rank(a) - rank(b);
+      if (rank(a) === 0) return (a.data ?? "").localeCompare(b.data ?? "");
+      return (b.data ?? "").localeCompare(a.data ?? "");
+    }), [itens, filtro, sub]);
+
+  const exportar = () => {
+    const head = "id;data;situacao;motivo;origem;subconta_id;subconta;valor";
+    const lines = lista.map((it) => [it.id, it.data ? fmtData(it.data) : "sem data", STATUS[it.status].label, AGENDA_MOTIVO[it.motivo], it.origem, it.subconta?.id ?? "", it.subconta?.nome ?? "Conta principal", it.valor.toFixed(2).replace(".", ",")].map((x) => cell(String(x))).join(";"));
+    baixarArquivo(`liquidacao-${today}.csv`, `\uFEFF${[head, ...lines].join("\r\n")}\r\n`);
   };
 
+  const DayChip = ({ k }: { k: string | null }) => (k
+    ? <span className="lq2-dc"><b>{dd(k)}</b><span>{mon(k)}</span></span>
+    : <TileIcon icon={Lock} tone="warn" className="lq2-dc-lock" />);
+  const columns: Column<AgendaItem>[] = [
+    { key: "d", header: "Data prevista", cell: (it) => {
+      const k = it.data ? diaSP(it.data) : null;
+      return <div className="cn-who"><DayChip k={k} /><div className="cn-who-text"><div className="cn-who-t">{k ? dayName(k, today) : "Sem data"}</div><div className="cn-who-s">{k ? (vitrine ? "às 06:00" : fmtData(it.data!)) : "até a análise terminar"}</div></div></div>;
+    } },
+    { key: "o", header: "Origem", primary: true, cell: (it) => <span className="lq2-orig"><span className="cn-v">{it.subconta ? `${it.subconta.nome}, ${it.subconta.id}` : "Conta principal"}</span><small>{it.origem}</small></span> },
+    { key: "m", header: "Motivo", cell: (it) => <span className="ox-mut2">{AGENDA_MOTIVO[it.motivo]}</span> },
+    { key: "s", header: "Situação", cell: (it) => <StatusChip tone={STATUS[it.status].tone}>{STATUS[it.status].label}</StatusChip> },
+    { key: "v", header: "Valor (R$)", align: "end", cell: (it) => <span className="cn-v">{plain(it.valor)}</span> },
+  ];
+
+  const nextLabel = (() => {
+    if (!proxima) return "";
+    const dn = dayName(proxima[0], today), wd = WD_LONG.format(fromKey(proxima[0])).replace("-feira", "");
+    return `${dn === "Hoje" || dn === "Amanhã" ? `${dn}, ${wd}` : cap(wd)} ${dd(proxima[0])}/${proxima[0].slice(5, 7)}${atHour}.`;
+  })();
+
   return (
-    <CnRoot area="seller" as="main" className="cn-page mo-page" hideValues={hidden}>
+    <CnRoot area="seller" as="main" className="cn-page lq2-page" hideValues={hidden}>
       <Seo title="Liquidação | CoinPag Sub" description="Quando cada valor recebido fica disponível no saldo." path="/liquidacao" noindex />
-      <PageHeader stack title="Liquidação" subtitle="Quando cada valor recebido fica disponível no saldo, e o que está retido." />
+      <PageHeader stack title="Liquidação" subtitle="Quando cada valor recebido fica disponível no saldo, e o que está retido."
+        actions={<Segmented<"cal" | "lista"> label="Ver como" value={view} onChange={setView} items={[{ value: "cal", label: "Calendário" }, { value: "lista", label: "Lista" }]} />} />
 
-      <SummaryCards loading={loading} error={q.error && !q.data} onRetry={q.refetch} items={[
-        { key: "h", label: "A liberar hoje", icon: Sunrise, value: <Money size="lg" value={totais.hoje} hidden={hidden} />, foot: totais.hoje === 0 && dias[0]?.dia ? `Próxima: ${diaLabel(dias[0].dia).toLowerCase()}` : vitrine ? "Às 06:00, todo dia" : "Pela reserva da conta" },
-        { key: "7", label: "Próximos 7 dias", icon: CalendarDays, tone: "neutral", value: <Money size="lg" value={totais.d7} hidden={hidden} />, foot: "Contando hoje" },
-        { key: "30", label: "Próximos 30 dias", icon: CalendarClock, tone: "neutral", value: <Money size="lg" value={totais.d30} hidden={hidden} />, foot: totais.semData > 0 ? <span className="cn-v">+ {brl(totais.semData, hidden)} sem data</span> : "Tudo com data" },
-        { key: "r", label: "Retido", icon: Lock, tone: "warn", value: <Money size="lg" value={totais.retido} hidden={hidden} />, foot: vitrine ? "Em análise pela CoinPag Sub" : "Retenção cautelar: em implantação" },
-      ]} />
+      <Grid cols="main">
+        <Card className="lq2-hero" aria-label="Próxima liberação">
+          <div className="lq2-hero-in">
+            <div className="lq2-hero-k"><CalendarClock aria-hidden />Próxima liberação</div>
+            <div className="ox-big lq2-big">{loading ? <Skeleton width={300} height={48} /> : q.error && !q.data ? "—" : <Amount value={proxima ? proxima[1].prev : 0} />}</div>
+            <p className="lq2-hero-s">
+              {loading ? "Lendo a agenda…" : q.error && !q.data
+                ? <>Não foi possível carregar a agenda. <button type="button" className="ox-link" onClick={q.refetch}>Tentar de novo</button></>
+                : proxima ? `${nextLabel} Cai no saldo disponível sozinho.` : "Nada previsto para liberar. Seus recebimentos ficam disponíveis na hora."}
+            </p>
+          </div>
+          <Trio items={[
+            { key: "7", label: "Próximos 7 dias", desc: loading ? undefined : datas7 === 1 ? "1 data" : `${datas7} datas`, value: loading ? <Skeleton width={110} height={22} /> : <Amount value={totais.d7} /> },
+            { key: "30", label: "Próximos 30 dias", desc: totais.semData > 0 ? `Mais ${formatBRL(totais.semData)} sem data` : "Tudo com data marcada", value: loading ? <Skeleton width={110} height={22} /> : <Amount value={totais.d30} /> },
+            { key: "r", label: <><span className="lq2-dot" />Retido, sem data</>, desc: vitrine ? "Em análise pela CoinPag Sub" : "Retenção cautelar: em implantação", value: loading ? <Skeleton width={110} height={22} /> : <Amount value={totais.retido} /> },
+          ]} />
+        </Card>
 
-      {!loading && !q.error && (
-        <section className="lq-cal cn-card" aria-label="Próximos 14 dias">
-          <div className="mo-card-hd"><div><h2 className="mo-card-t">Próximos 14 dias</h2><p className="mo-card-s">Quanto cai no saldo disponível em cada dia</p></div></div>
-          <ol className="lq-days">
-            {cal.map((d) => (
-              <li key={d.k} data-on={d.v > 0 || undefined} data-today={d.k === cal[0]!.k || undefined}>
-                <span className="lq-wd">{d.k === cal[0]!.k ? "Hoje" : WD.format(fromKey(d.k)).replace(".", "")}</span>
-                <span className="lq-dn">{d.k.slice(8)}</span>
-                <span className="lq-bar" aria-hidden><i style={{ height: `${Math.max(d.v > 0 ? 8 : 0, d.h * 100)}%` }} /></span>
-                <span className="lq-v cn-v cn-num">{d.v > 0 ? (hidden ? "••••" : d.v >= 1e3 ? `${(d.v / 1e3).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil` : NUM.format(Math.round(d.v))) : "—"}</span>
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
+        <Card pad aria-label="Por que o dinheiro espera">
+          <Head title="Por que o dinheiro espera" sub="O Pix cai na hora. Uma parte fica guardada por um tempo." />
+          {loading ? <Skeleton height={120} /> : motivos.length === 0 ? <p className="lq2-small">Nada guardado agora.</p> : motivos.map(({ k, v }) => (
+            <LineItem key={k} lead={<TileIcon icon={WHY[k].icon} tone={WHY[k].tone} />} title={WHY[k].title} sub={WHY[k].sub} end={<span className="cn-v">{plain(v)}</span>} />
+          ))}
+          <Link to="/taxas" className="ox-link lq2-more">Ver a política em Taxas e limites</Link>
+        </Card>
+      </Grid>
 
-      <ListCard
-        title={aba === "agenda" ? "Agenda" : "Liberados nos últimos 30 dias"}
-        sub={aba === "agenda" ? (q.data?.capped ? "Mostrando parte dos valores: a conta tem muitos itens presos." : "Previstos e retidos, por dia") : "O que já caiu no saldo"}
-        tools={vitrine ? <Pills label="Mostrar" value={aba} onChange={setAba} items={[{ value: "agenda", label: "A liberar" }, { value: "liberados", label: "Liberados", count: liberados.length }]} /> : undefined}
-        foot={!vitrine ? <p className="cn-small cn-muted">Valores vêm da reserva de cada Pix recebido (o dia em que cada parte sai). Agenda por subconta e histórico de liberações: em implantação.</p> : undefined}
-      >
-        {aba === "agenda" ? (
-          loading || q.error || dias.length === 0 ? (
-            <MoList caption="Agenda" head={[]} cols="1fr" rows={[]} loading={loading} error={q.error && !q.data} onRetry={q.refetch}
-              empty={<><span className="cn-chipic" data-tone="ok" aria-hidden><CircleCheck /></span><p><b>Nada a liberar.</b></p><p className="cn-muted">Seus recebimentos ficam disponíveis na hora.</p></>} />
-          ) : (
-            <div className="lq-groups">
-              {dias.map((d) => (
-                <section key={d.dia ?? "sem"} className="lq-group" aria-label={d.dia ? diaLabel(d.dia) : "Sem data definida"}>
-                  <header className="lq-gh">
-                    <span className="lq-gd" aria-hidden>{d.dia ? <><b>{d.dia.slice(8)}</b><small>{MON.format(fromKey(d.dia)).replace(".", "")}</small></> : <Lock />}</span>
-                    <span className="lq-gt"><b>{d.dia ? diaLabel(d.dia) : "Sem data definida"}</b><small>{NUM.format(d.itens.length)} {d.itens.length === 1 ? "item" : "itens"}{d.dia && vitrine ? ", às 06:00" : ""}</small></span>
-                    <b className="lq-gv cn-v cn-num">{brl(d.total, hidden)}</b>
-                  </header>
-                  <MoList caption={`Itens de ${d.dia ? diaLabel(d.dia) : "sem data"}`} head={["Origem", "Subconta", "Data", "Situação", "Valor (R$)"]}
-                    cols="minmax(220px,1.6fr) 100px 110px 210px 130px" rows={d.itens.slice(0, 50).map(row)} empty={null} className="lq-list" />
-                </section>
-              ))}
+      {view === "cal" && (
+        <Grid cols="main">
+          <Card aria-label="Calendário de liberações">
+            <Head title={cap(MONTH_YEAR.format(new Date(`${month}-15T12:00:00Z`)))} sub="Toque em um dia para ver o que libera nele."
+              right={<>
+                <span className="lq2-lgd cn-only-d"><span><i data-k="prev" />Previsto</span><span><i data-k="lib" />Já liberado</span></span>
+                <IconButton label="Mês anterior" size="sm" onClick={() => shiftMonth(-1)}><ChevronLeft aria-hidden /></IconButton>
+                <IconButton label="Próximo mês" size="sm" onClick={() => shiftMonth(1)}><ChevronRight aria-hidden /></IconButton>
+              </>} />
+            <div className="lq2-cal lq2-cal-hd" aria-hidden>{["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].map((d) => <span key={d}>{d}</span>)}</div>
+            <div className="lq2-cal lq2-cal-bd" role="grid" aria-label="Dias do mês">
+              {cal.map((k) => {
+                const g = porDia.get(k);
+                const out = k.slice(0, 7) !== month;
+                const kind = out ? "out" : g?.prev ? "fut" : g?.lib ? "past" : "none";
+                return (
+                  <button key={k} type="button" role="gridcell" className="lq2-dy" data-k={kind} data-today={k === today || undefined} aria-selected={k === selDay}
+                    disabled={out} onClick={() => setDay(k)} aria-label={`${Number(dd(k))} de ${mon(k)}${g?.prev ? `, previsto ${formatBRL(g.prev)}` : g?.lib ? `, liberado ${formatBRL(g.lib)}` : ""}`}>
+                    <span className="lq2-dy-n">{Number(dd(k))}{k === today && <span className="lq2-tg">hoje</span>}</span>
+                    {!out && (
+                      <span className="lq2-dy-a cn-v">
+                        {g?.prev ? <>{compact(g.prev)}<small>previsto</small></> : g?.lib ? <>{compact(g.lib)}<small>liberado</small></> : k === today ? <small>nada hoje</small> : <small>&nbsp;</small>}
+                      </span>
+                    )}
+                    <span className="lq2-pt" />
+                  </button>
+                );
+              })}
             </div>
-          )
-        ) : (
-          <MoList caption="Liberados" head={["Origem", "Subconta", "Data", "Situação", "Valor (R$)"]} cols="minmax(220px,1.6fr) 100px 110px 210px 130px"
-            rows={liberados.map(row)} empty={<><p><b>Nada liberado nos últimos 30 dias.</b></p></>} />
-        )}
-      </ListCard>
+          </Card>
 
-      {!vitrine && !loading && (
-        <ImplNote title="Política de liberação por subconta">
-          Reserva por subconta, prazo D+N para cliente novo e retenção cautelar com motivo entram junto com as subcontas. Hoje vale a reserva da conta, que você vê em Taxas.
-        </ImplNote>
+          <Card pad aria-label="O que libera no dia">
+            <div className="lq2-dh">
+              <span className="lq2-dcal"><b>{Number(dd(selDay))}</b><span>{mon(selDay)}</span></span>
+              <div className="min-w-0 flex-1">
+                <div className="lq2-small">{dayName(selDay, today)}{sel?.prev ? atHour : ""}</div>
+                <div className="lq2-dh-v"><Amount value={sel ? (sel.prev || sel.lib) : 0} /></div>
+              </div>
+              {sel && <StatusChip tone={sel.prev ? "warn" : "ok"}>{sel.prev ? "Prevista" : "Liberada"}</StatusChip>}
+            </div>
+            {!sel ? <p className="lq2-small lq2-dempty">Nada libera neste dia.</p> : (
+              <div className="lq2-ditems">
+                {groupBySub(sel.itens).slice(0, 5).map((g) => (
+                  <LineItem key={g.id} lead={g.nome ? <Initials name={g.nome} shape="sq" /> : <TileIcon icon={CalendarClock} tone="neutral" />}
+                    title={g.nome ?? "Conta principal"} sub={g.qtd ? `${NUM.format(g.qtd)} ${g.qtd === 1 ? "cobrança" : "cobranças"}` : `${g.n} ${g.n === 1 ? "item" : "itens"}`} end={<span className="cn-v">{plain(g.total)}</span>} />
+                ))}
+                {groupBySub(sel.itens).length > 5 && <p className="lq2-small">E mais {groupBySub(sel.itens).length - 5} subcontas neste dia.</p>}
+              </div>
+            )}
+          </Card>
+        </Grid>
       )}
 
-      <SidePanel open={!!open} onOpenChange={(o) => { if (!o) setOpen(null); }} title={open ? AGENDA_STATUS[open.status].label : ""} description={open?.data ? `Previsto para ${fmtData(open.data)}` : "Sem data definida"}>
+      <Card aria-label="Agenda">
+        <Head title="Agenda" sub={q.data?.capped ? "Mostrando parte dos valores: a conta tem muitos itens presos." : "Cada valor com a origem, o motivo e a situação."}
+          right={<Button size="sm" className="cn-only-d" icon={<Download aria-hidden />} disabled={lista.length === 0} onClick={exportar}>Exportar</Button>} />
+        <div className="cn-fbar lq2-fbar">
+          <Pills label="Situação" value={filtro} onChange={(v) => { setFiltro(v); setPage(1); }} items={[
+            { value: "tudo", label: "Tudo", count: counts.tudo }, { value: "prevista", label: "A liberar", count: counts.prevista },
+            { value: "retida", label: "Retidos", count: counts.retida }, { value: "liberada", label: "Liberados", count: counts.liberada },
+            ...(counts.usada_med > 0 ? [{ value: "usada_med" as const, label: "Usados em MED", count: counts.usada_med }] : []),
+          ]} />
+          {subcontas.length > 0 && (
+            <div className="cn-fbar-search"><Select value={sub} onValueChange={(v) => { setSub(v); setPage(1); }} aria-label="Subconta" options={[{ value: "todas", label: "Todas as subcontas" }, ...subcontas.map((s) => ({ value: s.id, label: s.nome }))]} /></div>
+          )}
+        </div>
+        <DataTable caption="Agenda de liquidação" columns={columns} rows={lista.slice((page - 1) * PAGE, page * PAGE)} rowKey={(it) => it.id} loading={loading} skeletonRows={6}
+          onRowClick={(it) => setOpen(it)} selectedKey={open?.id ?? null}
+          error={q.error && !q.data ? { title: "Não foi possível carregar a agenda", onRetry: q.refetch } : null}
+          mobileRow={(it) => ({ lead: <DayChip k={it.data ? diaSP(it.data) : null} />, title: it.subconta?.nome ?? "Conta principal", sub: AGENDA_MOTIVO[it.motivo], value: <span className="cn-v">{plain(it.valor)}</span>, valueSub: <StatusChip tone={STATUS[it.status].tone}>{STATUS[it.status].label}</StatusChip> })}
+          empty={itens.length === 0 ? { icon: CalendarClock, title: "Nada a liberar", text: "Seus recebimentos ficam disponíveis na hora." } : { title: "Nada com esse filtro", text: "Troque a situação ou a subconta." }} />
+        {!loading && lista.length > 0 && <Pagination page={page} pageSize={PAGE} total={lista.length} onPageChange={setPage} noun={lista.length === 1 ? "item" : "itens"} />}
+        {!vitrine && !loading && <div className="cn-card-foot"><span>Valores vêm da reserva de cada Pix recebido. Agenda por subconta e retenção cautelar entram junto com as subcontas.</span></div>}
+      </Card>
+
+      <Drawer open={!!open} onOpenChange={(o) => { if (!o) setOpen(null); }} className={hidden ? "ox-pop cn-hide-values" : "ox-pop"}
+        title={open ? <span className="cn-v">{formatBRL(open.valor)}</span> : ""} description={open ? (open.data ? `${STATUS[open.status].label}, ${fmtData(open.data)}` : `${STATUS[open.status].label}, sem data definida`) : undefined}>
         {open && (
           <>
-            <div className="mo-dhero">
-              <div className="mo-dhero-top"><span className="cn-chipic" aria-hidden><CalendarClock /></span><St tone={AGENDA_STATUS[open.status].tone}>{AGENDA_STATUS[open.status].label}</St></div>
-              <span className="mo-dhero-v cn-v">{brl(open.valor, hidden)}</span>
-              <p>{open.origem}</p>
-            </div>
-            <Facts items={[
+            <KvList box items={[
+              { label: "Situação", value: <StatusChip tone={STATUS[open.status].tone}>{STATUS[open.status].label}</StatusChip> },
               { label: "Motivo", value: AGENDA_MOTIVO[open.motivo] },
-              { label: "Subconta", value: open.subconta ? `${open.subconta.nome} (${open.subconta.id})` : "Conta principal" },
-              { label: "Data", value: open.data ? fmtData(open.data) : "Sem data definida" },
-              open.qtd ? { label: "Cobranças somadas", value: NUM.format(open.qtd) } : null,
-              { label: "ID", value: open.id, mono: true },
+              { label: "Origem", value: open.origem },
+              { label: "Subconta", value: open.subconta ? `${open.subconta.nome}, ${open.subconta.id}` : "Conta principal" },
+              { label: "Data", value: open.data ? `${fmtData(open.data)}${atHour}` : "Sem data definida" },
+              ...(open.qtd ? [{ label: "Cobranças somadas", value: NUM.format(open.qtd) }] : []),
+              { label: "ID", value: open.id },
             ]} />
-            {open.status === "retida" && <p className="cn-small cn-muted">A data fica suspensa enquanto a equipe CoinPag Sub analisa. Você recebe um aviso quando liberar.</p>}
-            {open.status === "usada_med" && <p className="cn-small cn-muted">Esta reserva cobriu uma devolução por MED. Veja em MED.</p>}
+            {open.status === "retida" && <Note tone="warn" icon={Lock}>A data fica suspensa enquanto a equipe CoinPag Sub analisa. Você recebe um aviso quando liberar.</Note>}
+            {open.status === "usada_med" && <Note icon={Shield}>Esta reserva cobriu uma devolução por MED. Veja em <Link to="/med" className="ox-link">MED</Link>.</Note>}
           </>
         )}
-      </SidePanel>
+      </Drawer>
     </CnRoot>
   );
+}
+
+function groupBySub(itens: AgendaItem[]) {
+  const m = new Map<string, { id: string; nome: string | null; total: number; qtd: number; n: number }>();
+  for (const it of itens) {
+    const id = it.subconta?.id ?? "principal";
+    const g = m.get(id) ?? { id, nome: it.subconta?.nome ?? null, total: 0, qtd: 0, n: 0 };
+    g.total += it.valor; g.qtd += it.qtd ?? 0; g.n += 1; m.set(id, g);
+  }
+  return [...m.values()].sort((a, b) => b.total - a.total);
 }

@@ -4,13 +4,13 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check } from "lucide-react";
+import { Check, Repeat, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useKycStatus } from "@/hooks/useKycStatus";
 import { usePixKeys } from "@/hooks/useQueryData";
-import { Button, Dialog, FeatureCard, Field, IconChip, Input, Notice, ProgressTrack, Skeleton, ToggleRow, formatBRL } from "@/components/kit";
+import { Bar, Button, Card, Dialog, Field, IconChip, Input, Notice, StatusChip, TileIcon, ToggleRow, formatBRL } from "@/components/kit";
 import { maskBRL, parseBRL, toMaskedBRL } from "@/components/seller-ui/money";
 import { ReauthenticationDialog } from "@/components/security/ReauthenticationDialog";
 import { friendlyError } from "@/lib/friendlyError";
@@ -99,30 +99,26 @@ export default function AutoWithdrawalSettings({ available }: { available?: numb
     toast.success(enabled ? "Saque automático ligado" : "Saque automático desligado");
   }
 
-  const card = configQ.isPending ? (
-    <FeatureCard title="Saque automático" description="Lendo a sua configuração…" className="fn-aw"><Skeleton height={40} style={{ opacity: .3 }} /></FeatureCard>
-  ) : configQ.isError ? (
-    <FeatureCard title="Saque automático" description="Não deu para ler a sua configuração agora. Ela continua como estava." className="fn-aw"
-      action={<Button size="sm" variant="soft" busy={configQ.isFetching} onClick={() => void configQ.refetch()}>Tentar de novo</Button>} />
-  ) : active ? (
-    <FeatureCard
-      className="fn-aw"
-      title="Saque automático"
-      description={<>Ligado. Pede o saque sozinho para a chave {activeKey ? `${getPixKeyMeta(activeKey.key_type).label} ${getPixKeyLabel(activeKey)}` : "escolhida"}.</>}
-      figure={available == null ? "—" : Math.floor(pct)}
-      unit="%"
-      figureNote={<><b>do valor alvo de <span className="cn-v">{short(target)}</span></b>{available == null ? "saldo carregando" : available >= target ? "o saldo já chegou lá" : <>faltam <span className="cn-v">{formatBRL(target - available)}</span></>}</>}
-      action={<Button size="sm" variant="soft" onClick={() => setOpen(true)}>Ajustar</Button>}
-    >
-      <ProgressTrack value={pct} label="Saldo até o valor alvo" steps={[{ label: "Saldo agora", state: "done" }, { label: "Saque sai sozinho", state: pct >= 100 ? "done" : "next" }]} />
-    </FeatureCard>
-  ) : (
-    <FeatureCard
-      className="fn-aw"
-      title="Saque automático"
-      description="Escolha um valor alvo: quando o saldo chegar nele, o saque é pedido sozinho para a chave Pix da empresa."
-      action={<Button size="sm" variant="soft" onClick={() => setOpen(true)}>Ligar saque automático</Button>}
-    />
+  const card = (
+    <Card pad className="fn-aw2" aria-label="Saque automático">
+      <TileIcon icon={Repeat} tone="neutral" size="lg" />
+      <div className="fn-aw2-main">
+        <div className="fn-aw2-t">
+          Saque automático
+          {configQ.isPending ? null : configQ.isError ? <StatusChip tone="bad">Não carregou</StatusChip> : active ? <StatusChip tone="ok">Ligado</StatusChip> : <StatusChip plain>Desligado</StatusChip>}
+        </div>
+        <p className="fn-aw2-s">
+          {configQ.isPending ? "Lendo a sua configuração…"
+            : configQ.isError ? "Não deu para ler a sua configuração agora. Ela continua como estava."
+            : active ? <>Pede o saque sozinho para a chave {activeKey ? `${getPixKeyMeta(activeKey.key_type).label} ${getPixKeyLabel(activeKey)}` : "escolhida"} quando o saldo chegar a <span className="cn-v">{short(target)}</span>.{available != null && (available >= target ? " O saldo já chegou lá." : <> Faltam <span className="cn-v">{formatBRL(target - available)}</span>.</>)}</>
+            : "Escolha um valor. Quando o saldo passar dele, o saque é pedido sozinho para a conta da empresa."}
+        </p>
+        {active && !configQ.isError && available != null && <div className="fn-aw2-bar"><Bar value={pct} label="Saldo até o valor alvo" /></div>}
+      </div>
+      {configQ.isError
+        ? <Button variant="soft" busy={configQ.isFetching} onClick={() => void configQ.refetch()}>Tentar de novo</Button>
+        : <Button icon={<SlidersHorizontal aria-hidden />} disabled={configQ.isPending} onClick={() => setOpen(true)}>Configurar</Button>}
+    </Card>
   );
 
   return (

@@ -6,9 +6,10 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ArrowRightLeft, Pause, Play, Plus, Split as SplitIcon, Trash2 } from "lucide-react";
+import { Banknote, CircleCheck, Info, Landmark, Pause, Pencil, Play, Plus, Repeat, Split as SplitIcon, Trash2 } from "lucide-react";
 import {
-  Button, Card, CnRoot, DataTable, Dialog, Field, Icon, Input, MetricStrip, Money, Notice, PageHeader, Pagination, Select, Tabs, type Column,
+  Amount, Button, Card, CnRoot, DataTable, Dialog, Drawer, Field, Grid, Input, KvList, LineTabs, Note, PageHeader, Pagination, SearchInput, Select, Stat, StatusChip,
+  TileIcon, formatBRL, type Column,
 } from "@/components/kit";
 import { Seo } from "@/components/Seo";
 import { usePrivacyMode } from "@/hooks/usePrivacyMode";
@@ -16,15 +17,41 @@ import { useSensitiveConfirm } from "@/features/admin-finance/useSensitiveConfir
 import { useOpsShowcase } from "@/features/sub/ops/useOpsShowcase";
 import type { FeePayer, SplitDestination, SplitExecution, SplitRule } from "@/features/sub/ops/opsTypes";
 import { MAX_DESTINATIONS, PAYER_LABEL, checkRule, simulateSplit } from "@/features/sub/ops/splitModel";
-import { fmtAgo, fmtDate, fmtDateTime, fmtInt, parseMoney, qty } from "@/features/sub/ops/opsFormat";
-import { KeyRows, PanelBlock, SidePanel } from "@/features/sub/ops/SidePanel";
-import { NotYet, St, rise } from "@/features/sub/ops/OpsParts";
-import "@/features/sub/ops/ops.css";
+import { fmtDateTime, fmtInt, fmtTimeSec, parseMoney, qty } from "@/features/sub/ops/opsFormat";
+import { DrawerTitle, NotYetCard, SegBar } from "@/features/sub/opsv2/parts";
+import "./split.css";
 
-/** Cores das partes (laranja da marca primeiro, depois tons neutros e de estado). */
-const PART_COLORS = ["#FF7A1A", "#7AA7FF", "#3DD68C", "#F2B544", "#B4B4BC", "#FF9A4D", "#FF6166"];
-const color = (i: number) => PART_COLORS[i % PART_COLORS.length]!;
-const fmtV = (d: SplitDestination) => (d.mode === "pct" ? `${d.value.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%` : d.value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
+/** Cores da maquete: seller laranja, coprodutor azul, sua conta clara, tarifa cinza; outros destinos depois. */
+const C = { seller: "#FF7A1A", co: "#7AA7FF", principal: "#E9E9EC", fee: "#55555E", paused: ["#3A3A40", "#2A2A2F"] };
+const EXTRA = ["#3DD68C", "#F2B544", "#B4B4BC", "#FF9A4D"];
+const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const pctFmt = (n: number) => `${n.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`;
+const isPrincipal = (target: string, label: string) => target === "principal" || /conta principal/i.test(label);
+/** Cor de cada destino, na ordem: dona da cobrança laranja, conta principal clara, os outros azul e depois a paleta. */
+function colorsFor(list: Array<{ target: string; label: string; owner?: boolean }>, paused = false): string[] {
+  let other = 0;
+  return list.map((d, i) => {
+    if (paused) return C.paused[i % 2]!;
+    if (d.owner) return C.seller;
+    if (isPrincipal(d.target, d.label)) return C.principal;
+    const c = other === 0 ? C.co : EXTRA[(other - 1) % EXTRA.length]!;
+    other += 1;
+    return c;
+  });
+}
+/** Nome curto do destino na legenda: "seller", "sua conta" ou o que está entre parênteses ("coprodutor"). */
+const role = (d: SplitDestination) => (d.owner ? "seller" : isPrincipal(d.target, d.label) ? "sua conta" : (d.label.match(/\(([^)]+)\)/)?.[1] ?? d.label));
+function legend(r: SplitRule): string[] {
+  const fixed = r.destinations.some((d) => d.mode === "fixed");
+  return r.destinations.map((d) => (d.mode === "fixed"
+    ? `${brl(d.value)} fixos para ${role(d)}`
+    : fixed && d.owner && d.value >= 100 ? `o resto para o ${role(d)}` : `${pctFmt(d.value)} ${role(d)}`));
+}
+/** Partes da barra de uma regra: valor fixo conta como 8% de uma cobrança típica. */
+const ruleParts = (r: SplitRule) => {
+  const fixed = r.destinations.filter((d) => d.mode === "fixed").length;
+  return r.destinations.map((d) => (d.mode === "fixed" ? 8 : fixed && d.owner && d.value >= 100 ? 100 - 8 * fixed : d.value));
+};
 
 export default function Split() {
   const { data, loading } = useOpsShowcase();
@@ -32,19 +59,21 @@ export default function Split() {
   const [rules, setRules] = useState<SplitRule[] | null>(null);
   useEffect(() => { if (data && !rules) setRules(data.split.rules); }, [data, rules]);
   const [tab, setTab] = useState<"regras" | "executados">("regras");
-  const [selected, setSelected] = useState<string>("sr_01");
+  const [selected, setSelected] = useState<string>("sr_02");
   const [editing, setEditing] = useState<SplitRule | "new" | null>(null);
   const [exec, setExec] = useState<SplitExecution | null>(null);
   const [page, setPage] = useState(1);
+  const [ruleFilter, setRuleFilter] = useState("todas");
+  const [search, setSearch] = useState("");
   const sensitive = useSensitiveConfirm("Confirme sua senha");
 
   if (!data && !loading) {
     return (
       <CnRoot area="seller">
         <Seo title="Split | CoinPag Sub" description="Divisão de valores entre subcontas." path="/split" noindex />
-        <main className="cn-page op-page">
-          <PageHeader className="cn-rise" title="Split" subtitle="Regras para dividir cada recebimento entre a conta principal e as subcontas." />
-          <NotYet icon={<SplitIcon />} lead="A divisão automática de cobranças ainda não existe no servidor. Hoje todo Pix recebido entra inteiro na conta."
+        <main className="cn-page sp2-page">
+          <PageHeader title="Split" subtitle="Regras para dividir cada recebimento entre a conta principal e as subcontas." />
+          <NotYetCard icon={SplitIcon} lead="A divisão automática de cobranças ainda não existe no servidor. Hoje todo Pix recebido entra inteiro na conta."
             points={["Regras por percentual ou valor fixo, até 20 destinos", "Escolha de quem paga a tarifa", "Simulador: para onde vai cada real de uma cobrança", "Histórico de cada divisão executada"]}
             now={[{ label: "Ver cobranças Pix", to: "/pix/cobrancas" }]} />
         </main>
@@ -56,8 +85,11 @@ export default function Split() {
   const rule = list.find((r) => r.id === selected) ?? list[0] ?? null;
   const execs = data?.split.executions ?? [];
   const active = list.filter((r) => r.status === "ativa");
-  const uses30 = list.reduce((s, r) => s + r.uses, 0);
+  const uses = list.reduce((s, r) => s + r.uses, 0);
   const execVolume = execs.reduce((s, e) => s + e.amount, 0);
+  const kept = execs.reduce((s, e) => s + e.parts.filter((p) => isPrincipal("", p.label)).reduce((a, p) => a + p.amount, 0), 0);
+  const term = search.trim().toLowerCase();
+  const execShown = execs.filter((e) => (ruleFilter === "todas" || e.ruleId === ruleFilter) && (!term || e.chargeId.toLowerCase().includes(term) || e.id.toLowerCase().includes(term)));
 
   const save = (r: SplitRule) => {
     sensitive.confirm(`${r.revision > 1 ? `Salvar a revisão ${r.revision} de` : "Criar"} "${r.name}". Cobranças já pagas seguem a revisão delas.`, async () => {
@@ -71,92 +103,106 @@ export default function Split() {
     toast.success(r.status === "ativa" ? "Regra pausada: novas cobranças não usam mais." : "Regra reativada.");
   });
 
+  const execParts = (e: SplitExecution) => { const own = e.parts.findIndex((p) => !isPrincipal("", p.label)); const cs = colorsFor(e.parts.map((p, i) => ({ target: "", label: p.label, owner: i === own }))); return e.parts.map((p, i) => ({ value: p.amount, color: cs[i]! })); };
+  const ownerOf = (e: SplitExecution) => e.parts.find((p) => !isPrincipal("", p.label))?.label ?? "Conta principal";
   const execColumns: Column<SplitExecution>[] = [
-    { key: "charge", header: "Cobrança", primary: true, cell: (e) => <span className="op-cell-lead"><span><b className="op-id" style={{ color: "rgb(var(--cn-ink))" }}>{e.chargeId}</b><small>{e.ruleName}, rev. {e.revision}</small></span></span> },
-    { key: "status", header: "Situação", mobileEnd: true, cell: (e) => <St tone={e.status}>{e.status === "run" ? "Processando" : "Dividido"}</St> },
-    { key: "parts", header: "Divisão", hideOnMobile: true, cell: (e) => <span className="op-muted">{e.parts.map((p) => p.label).join(", ")}</span> },
-    { key: "amount", header: "Valor", align: "end", cell: (e) => <Money value={e.amount} /> },
-    { key: "at", header: "Quando", align: "end", hideOnMobile: true, cell: (e) => <span className="op-muted">{fmtAgo(e.at)}</span> },
+    { key: "charge", header: "Cobrança", primary: true, cell: (e) => (
+      <div className="cn-who"><TileIcon icon={SplitIcon} tone="run" /><div className="cn-who-text"><div className="cn-who-t">{ownerOf(e)}</div><div className="cn-who-s">cobrança {e.chargeId}</div></div></div>
+    ) },
+    { key: "rule", header: "Regra aplicada", cell: (e) => <span className="sp2-rule-c">{e.ruleName}<small>revisão {e.revision}{e.status === "run" ? ", processando" : ""}</small></span> },
+    { key: "parts", header: "Divisão", cell: (e) => <span className="sp2-div"><SegBar size="mini" parts={execParts(e)} /><span>{qty(e.parts.length, "destino", "destinos")}</span></span> },
+    { key: "at", header: "Quando", cell: (e) => <span className="ox-mut2 ox-num">{fmtTimeSec(e.at)}</span> },
+    { key: "amount", header: "Valor (R$)", align: "end", cell: (e) => <span className="cn-v">{formatBRL(e.amount).replace("R$ ", "")}</span> },
   ];
 
   return (
-    <CnRoot area="seller">
+    <CnRoot area="seller" hideValues={hidden}>
       <Seo title="Split | CoinPag Sub" description="Divisão de valores entre subcontas." path="/split" noindex />
-      <main className="cn-page op-page">
-        <PageHeader className="cn-rise" stack title="Split" subtitle="Divida cada cobrança entre o seller, coprodutores e a sua conta principal, na confirmação do pagamento."
-          actions={<Button variant="primary" icon={<Plus />} onClick={() => setEditing("new")} disabled={!rules}>Nova regra</Button>} />
+      <main className="cn-page sp2-page">
+        <PageHeader stack title="Split" subtitle="Divida cada cobrança entre o seller, coprodutores e a sua conta, na confirmação do pagamento."
+          actions={<Button variant="primary" icon={<Plus aria-hidden />} onClick={() => setEditing("new")} disabled={!rules}>Nova regra</Button>} />
 
-        <MetricStrip className="cn-rise" label="Resumo do split" columns={4} items={[
-          { label: "Regras ativas", icon: <SplitIcon />, tone: "blue", loading: !rules, value: fmtInt(active.length), foot: `${fmtInt(list.length - active.length)} pausada${list.length - active.length === 1 ? "" : "s"}` },
-          { label: "Cobranças divididas", icon: <ArrowRightLeft />, tone: "sky", loading: !rules, value: fmtInt(uses30), foot: "desde a criação das regras" },
-          { label: "Volume dividido hoje", icon: <Icon name="chart" />, tone: "teal", loading: !rules, value: <Money size="lg" value={execVolume} />, foot: `${qty(execs.length, "split", "splits")} nas últimas horas` },
-          { label: "Destinos por regra", icon: <Icon name="box" />, tone: "amber", loading: !rules, value: <>até 20</>, foot: "mesmo teto do split Pix da instituição" },
+        <LineTabs label="Partes do split" value={tab} onChange={(v) => { setTab(v); setPage(1); }} items={[
+          { value: "regras", label: "Regras", count: rules ? list.length : undefined },
+          { value: "executados", label: "Splits executados", count: execs.length },
         ]} />
 
-        <Tabs label="Seções do split" value={tab} onChange={(v) => { setTab(v); setPage(1); }} items={[
-          { value: "regras", label: "Regras", count: rules ? list.length : undefined },
-          { value: "executados", label: "Splits executados", count: execs.length || undefined },
-        ]} className="cn-rise" />
-
         {tab === "regras" ? (
-          <div className="op-grid op-grid--2r">
-            <Card className="cn-rise" style={rise(3)} aria-label="Regras de split">
-              <div className="op-card-h"><div><h2>Regras</h2><p>Escolha a regra ao criar a cobrança ou mande os destinos direto na API.</p></div></div>
-              {!rules ? <div className="op-card-b op-small">Carregando…</div> : (
-                <ul className="opsp-rules">
-                  {list.map((r) => (
-                    <li key={r.id} className="opsp-rule" data-active={r.id === rule?.id || undefined} tabIndex={0} role="button" aria-pressed={r.id === rule?.id}
-                      onClick={() => setSelected(r.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSelected(r.id); } }}>
-                      <div>
-                        <h3>{r.name}<span className="op-tag">rev. {r.revision}</span></h3>
-                        <p>{qty(r.uses, "cobrança", "cobranças")}, tarifa: {PAYER_LABEL[r.payer].toLowerCase()}</p>
-                      </div>
-                      <St tone={r.status === "ativa" ? "ok" : "neutral"}>{r.status === "ativa" ? "Ativa" : "Pausada"}</St>
-                      <div className="opsp-mix" aria-hidden>{r.destinations.map((d, i) => <i key={i} style={{ flex: d.mode === "pct" ? d.value : 4, background: color(i) }} />)}</div>
-                      <div className="opsp-legend">{r.destinations.map((d, i) => <span key={i}><i style={{ background: color(i) }} />{fmtV(d)} {d.label}</span>)}</div>
-                    </li>
-                  ))}
-                </ul>
+          <div className="sp2-grid">
+            <Card aria-label="Regras de split">
+              <div className="ox-head sp2-rules-h"><div><h2>Regras</h2><p>Escolha a regra ao criar a cobrança ou mande os destinos pela API.</p></div></div>
+              {!rules ? <p className="sp2-small sp2-pad">Carregando…</p> : (
+                <div role="list">
+                  {list.map((r) => {
+                    const paused = r.status !== "ativa";
+                    const cs = colorsFor(r.destinations, paused);
+                    const lg = legend(r);
+                    return (
+                      <button key={r.id} type="button" role="listitem" className="sp2-rule" aria-pressed={r.id === rule?.id} data-on={r.id === rule?.id || undefined} onClick={() => setSelected(r.id)}>
+                        <div className="sp2-rule-top">
+                          <span className="sp2-rule-t"><span className="truncate">{r.name}</span><span className="cn-label-tag">rev. {r.revision}</span></span>
+                          <StatusChip tone={paused ? "neutral" : "ok"}>{paused ? "Pausada" : "Ativa"}</StatusChip>
+                        </div>
+                        <div className="sp2-rule-s">{paused ? "Nenhuma cobrança nova usa esta regra" : `${qty(r.uses, "cobrança", "cobranças")}, tarifa ${PAYER_LABEL[r.payer].toLowerCase()}`}</div>
+                        <SegBar className="sp2-rule-bar" parts={ruleParts(r).map((v, i) => ({ value: v, color: cs[i]! }))} />
+                        <div className="sp2-lg">{lg.map((t, i) => <span key={i}><i style={{ background: cs[i] }} />{t}</span>)}</div>
+                      </button>
+                    );
+                  })}
+                </div>
               )}
             </Card>
-            {rule && data && (
-              <Simulator key={rule.id + rule.revision} rule={rule} fee={data.split.fee} onEdit={() => setEditing(rule)} onToggle={() => toggle(rule)} />
-            )}
+            {rule && data && <Simulator key={rule.id + rule.revision} rule={rule} fee={data.split.fee} onEdit={() => setEditing(rule)} onToggle={() => toggle(rule)} />}
           </div>
         ) : (
-          <Card className="cn-rise" style={rise(3)} aria-label="Splits executados">
-            <div className="op-card-h"><div><h2>Splits executados</h2><p>Cada cobrança paga com regra de split, com a divisão aplicada.</p></div></div>
-            <DataTable caption="Splits executados" columns={execColumns} rows={execs.slice((page - 1) * 12, page * 12)} rowKey={(e) => e.id} onRowClick={(e) => setExec(e)} selectedKey={exec?.id}
-              empty={{ title: "Nenhum split executado", text: "Quando uma cobrança com regra for paga, a divisão aparece aqui." }} />
-            {execs.length > 12 && <Pagination page={page} pageSize={12} total={execs.length} onPageChange={setPage} noun="splits" />}
-          </Card>
+          <>
+            <Grid cols="4" m2>
+              <Stat icon={SplitIcon} tone="or" label="Regras ativas" value={fmtInt(active.length)} desc={list.length - active.length === 0 ? "Nenhuma pausada" : `${list.length - active.length} ${list.length - active.length === 1 ? "pausada" : "pausadas"}`} />
+              <Stat icon={Repeat} label="Cobranças divididas" value={fmtInt(uses)} desc="Desde a primeira regra" />
+              <Stat icon={Banknote} tone="ok" label="Dividido hoje" value={<Amount value={execVolume} />} desc={`${qty(execs.length, "split", "splits")} nas últimas horas`} />
+              <Stat icon={Landmark} label="Ficou na sua conta" value={<Amount value={kept} />} desc="Sua taxa nos splits de hoje" />
+            </Grid>
+            <Card aria-label="Splits executados">
+              <div className="cn-fbar">
+                <div className="sp2-sel"><Select value={ruleFilter} onValueChange={(v) => { setRuleFilter(v); setPage(1); }} aria-label="Regra" options={[{ value: "todas", label: "Todas as regras" }, ...list.map((r) => ({ value: r.id, label: r.name }))]} /></div>
+                <div className="cn-fbar-search"><SearchInput label="Buscar split" size="sm" placeholder="ID da cobrança" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} /></div>
+              </div>
+              <DataTable caption="Splits executados" columns={execColumns} rows={execShown.slice((page - 1) * 12, page * 12)} rowKey={(e) => e.id} onRowClick={(e) => setExec(e)} selectedKey={exec?.id}
+                mobileRow={(e) => ({ lead: <TileIcon icon={SplitIcon} tone="run" />, title: ownerOf(e), sub: `${e.ruleName}, ${fmtTimeSec(e.at)}`, value: <span className="cn-v">{formatBRL(e.amount).replace("R$ ", "")}</span>, valueSub: qty(e.parts.length, "destino", "destinos") })}
+                empty={execs.length === 0 ? { icon: SplitIcon, title: "Nenhum split executado", text: "Quando uma cobrança com regra for paga, a divisão aparece aqui." } : { title: "Nada com esse filtro", text: "Troque a regra ou apague a busca." }} />
+              {execShown.length > 0 && <Pagination page={page} pageSize={12} total={execShown.length} onPageChange={setPage} noun={execShown.length === 1 ? "split" : "splits"} />}
+            </Card>
+          </>
         )}
       </main>
 
-      <SidePanel open={!!exec} onOpenChange={(o) => { if (!o) setExec(null); }} hideValues={hidden}
-        lead={<span className="cn-chipic"><SplitIcon aria-hidden /></span>} title={exec ? <Money value={exec.amount} /> : ""} subtitle={exec ? <span className="op-id">{exec.chargeId}</span> : undefined}
-        status={exec ? <St tone={exec.status}>{exec.status === "run" ? "Processando" : "Dividido"}</St> : undefined}>
+      <Drawer open={!!exec} onOpenChange={(o) => { if (!o) setExec(null); }} className={hidden ? "ox-pop cn-hide-values" : "ox-pop"}
+        title={exec ? <DrawerTitle lead={<TileIcon icon={SplitIcon} tone="run" />} chip={<StatusChip tone={exec.status === "run" ? "run" : "ok"}>{exec.status === "run" ? "Processando" : "Dividido"}</StatusChip>}><span className="cn-v">{brl(exec.amount)}</span></DrawerTitle> : ""}
+        description={exec ? `${exec.ruleName}, revisão ${exec.revision}` : undefined}>
         {exec && (
           <>
-            <PanelBlock title="Para onde foi cada real">
-              <ul className="opsp-flow">
-                {exec.parts.map((p, i) => (
-                  <li key={i}><i style={{ background: color(i) }} /><span><b>{p.label}</b><small>{Math.round((p.amount / exec.amount) * 1000) / 10}% da cobrança</small></span><Money value={p.amount} /></li>
-                ))}
-                <li data-fee><i style={{ background: "rgb(var(--cn-surface-3))" }} /><span><b>Tarifa CoinPag Sub</b><small>Pix recebido</small></span><Money value={exec.fee} tone="muted" /></li>
-              </ul>
-            </PanelBlock>
-            <PanelBlock title="Dados">
-              <KeyRows rows={[
-                { k: "Regra", v: `${exec.ruleName}, revisão ${exec.revision}` },
-                { k: "Cobrança", v: exec.chargeId, mono: true },
-                { k: "Split", v: exec.id, mono: true },
-                { k: "Quando", v: fmtDateTime(exec.at) },
-              ]} />
-            </PanelBlock>
+            <SegBar size="big" parts={[...execParts(exec), { value: exec.fee, color: C.fee }]} label="Divisão da cobrança" />
+            <h5>Para onde foi cada real</h5>
+            <div>
+              {exec.parts.map((p, i) => (
+                <div key={i} className="sp2-dest"><span className="sp2-dest-bar" style={{ background: execParts(exec)[i]!.color }} />
+                  <div className="min-w-0 flex-1"><div className="sp2-dest-t">{p.label}</div><div className="sp2-dest-s">{pctFmt(Math.round((p.amount / exec.amount) * 1000) / 10)} da cobrança</div></div>
+                  <div className="sp2-dest-v cn-v"><Amount value={p.amount} /></div></div>
+              ))}
+              <div className="sp2-dest"><span className="sp2-dest-bar" style={{ background: C.fee }} />
+                <div className="min-w-0 flex-1"><div className="sp2-dest-t">Tarifa CoinPag Sub</div><div className="sp2-dest-s">Pix recebido</div></div>
+                <div className="sp2-dest-v ox-mut2 cn-v"><Amount value={exec.fee} /></div></div>
+            </div>
+            <h5>Dados</h5>
+            <KvList box items={[
+              { label: "Regra", value: `${exec.ruleName}, revisão ${exec.revision}` },
+              { label: "Cobrança", value: exec.chargeId },
+              { label: "Split", value: exec.id },
+              { label: "Quando", value: fmtDateTime(exec.at) },
+            ]} />
           </>
         )}
-      </SidePanel>
+      </Drawer>
 
       {data && <RuleDialog value={editing} fee={data.split.fee} subcontas={data.subcontas.filter((s) => s.status === "ativa").slice(0, 60).map((s) => ({ id: s.id, name: s.name }))}
         onClose={() => setEditing(null)} onSave={save} />}
@@ -170,40 +216,49 @@ function Simulator({ rule, fee, onEdit, onToggle }: { rule: SplitRule; fee: { pc
   const [payer, setPayer] = useState<FeePayer>(rule.payer);
   const amount = parseMoney(raw) ?? 0;
   const r = useMemo(() => simulateSplit({ amount, destinations: rule.destinations, payer, fee }), [amount, rule.destinations, payer, fee]);
+  const cs = colorsFor(r.lines.map((l) => ({ target: l.target, label: l.label, owner: l.owner })), rule.status !== "ativa");
   return (
-    <Card className="cn-rise" style={rise(4)} aria-label="Simulador">
-      <div className="op-card-h">
-        <div><h2>Para onde vai cada real</h2><p>{rule.name}, revisão {rule.revision}. Criada em {fmtDate(rule.createdAt)}.</p></div>
-        <div className="op-headrow">
-          <Button size="sm" variant="ghost" icon={rule.status === "ativa" ? <Pause /> : <Play />} onClick={onToggle}>{rule.status === "ativa" ? "Pausar" : "Reativar"}</Button>
-          <Button size="sm" onClick={onEdit}>Editar</Button>
+    <Card pad className="sp2-sim" aria-label="Simulador">
+      <div className="sp2-sim-h">
+        <div className="min-w-0"><div className="sp2-small">{rule.name}, revisão {rule.revision}</div><h2 className="sp2-sim-t">Para onde vai cada real</h2></div>
+        <div className="sp2-sim-a">
+          <Button size="sm" variant="ghost" icon={rule.status === "ativa" ? <Pause aria-hidden /> : <Play aria-hidden />} onClick={onToggle}>{rule.status === "ativa" ? "Pausar" : "Reativar"}</Button>
+          <Button size="sm" icon={<Pencil aria-hidden />} onClick={onEdit}>Editar</Button>
         </div>
       </div>
-      <div className="op-card-b">
-        <div className="opsp-sim-in">
-          <Field label="Valor da cobrança">{(c) => <Input {...c} money prefix="R$" inputMode="decimal" value={raw} onChange={(e) => setRaw(e.target.value.replace(/[^\d.,]/g, ""))} />}</Field>
-          <Field label="Quem paga a tarifa">{(c) => <Select {...c} value={payer} onValueChange={(v) => setPayer(v as FeePayer)} options={(Object.keys(PAYER_LABEL) as FeePayer[]).map((p) => ({ value: p, label: PAYER_LABEL[p] }))} />}</Field>
-        </div>
-        {!r.ok ? <Notice tone="warn" className="mt-4">{r.errors[0]}</Notice> : (
-          <>
-            <ul className="opsp-flow">
-              {r.lines.map((l, i) => (
-                <li key={l.key}>
-                  <i style={{ background: color(i) }} />
-                  <span><b>{l.label}</b><small>{l.owner ? "Dona da cobrança. " : ""}Parte <span className="cn-v">{l.gross.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</span>{l.fee > 0 ? <>, tarifa <span className="cn-v">−{l.fee.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</span></> : ""}</small></span>
-                  <Money size="md" value={l.net} />
-                </li>
-              ))}
-              <li data-fee>
-                <i style={{ background: "rgb(var(--cn-surface-3))" }} />
-                <span><b>Tarifa CoinPag Sub</b><small>{fee.pct.toLocaleString("pt-BR")}% + {fee.fixed.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} por Pix recebido{r.feeOutside ? ", sai do saldo da conta principal" : ""}</small></span>
-                <Money size="md" value={r.fee} tone="muted" />
-              </li>
-            </ul>
-            <p className="opsp-total"><span>Total</span><Money value={amount} /></p>
-          </>
-        )}
+      <div className="sp2-f2">
+        <Field label="Valor da cobrança">{(c) => <Input {...c} money prefix="R$" inputMode="decimal" value={raw} onChange={(e) => setRaw(e.target.value.replace(/[^\d.,]/g, ""))} />}</Field>
+        <Field label="Quem paga a tarifa">{(c) => <Select {...c} value={payer} onValueChange={(v) => setPayer(v as FeePayer)} options={(Object.keys(PAYER_LABEL) as FeePayer[]).map((p) => ({ value: p, label: PAYER_LABEL[p] }))} />}</Field>
       </div>
+      {!r.ok ? <Note tone="warn" icon={Info}>{r.errors[0]}</Note> : (
+        <>
+          <div>
+            <SegBar size="big" parts={[...r.lines.map((l, i) => ({ value: l.net, color: cs[i]! })), { value: r.fee, color: C.fee }]} label="Divisão da cobrança simulada" />
+            <div className="sp2-scale cn-v"><span>R$ 0</span><span>{brl(amount / 2).replace(",00", "")}</span><span>{brl(amount).replace(",00", "")}</span></div>
+          </div>
+          <div>
+            {r.lines.map((l, i) => (
+              <div key={l.key} className="sp2-dest">
+                <span className="sp2-dest-bar" style={{ background: cs[i] }} />
+                <div className="min-w-0 flex-1">
+                  <div className="sp2-dest-t">{l.label.replace(" (sua taxa)", "")}</div>
+                  <div className="sp2-dest-s">{l.owner ? "Dona da cobrança. " : isPrincipal(l.target, l.label) ? "A taxa da gateway. " : ""}Parte de <span className="cn-v">{brl(l.gross)}</span>{l.fee > 0 ? <>, tarifa de <span className="cn-v">{brl(l.fee)}</span></> : ""}</div>
+                </div>
+                <div className="sp2-dest-pc">{amount > 0 ? pctFmt(Math.round((l.gross / amount) * 1000) / 10) : "—"}</div>
+                <div className="sp2-dest-v cn-v"><Amount value={l.net} /></div>
+              </div>
+            ))}
+            <div className="sp2-dest">
+              <span className="sp2-dest-bar" style={{ background: C.fee }} />
+              <div className="min-w-0 flex-1"><div className="sp2-dest-t">Tarifa CoinPag Sub</div><div className="sp2-dest-s">{fee.pct.toLocaleString("pt-BR")}% mais {brl(fee.fixed)} por Pix recebido{r.feeOutside ? ", sai do saldo da conta principal" : ""}</div></div>
+              <div className="sp2-dest-pc" />
+              <div className="sp2-dest-v ox-mut2 cn-v"><Amount value={r.fee} /></div>
+            </div>
+          </div>
+          <div className="sp2-tot"><span><CircleCheck aria-hidden />A divisão fecha no valor da cobrança</span><b className="cn-v">{brl(amount)}</b></div>
+        </>
+      )}
+      <Note icon={Info}>O split acontece na confirmação do pagamento. <b>Editar cria a revisão {rule.revision + 1}</b>; cobranças já pagas continuam na revisão {rule.revision}.</Note>
     </Card>
   );
 }
@@ -236,7 +291,7 @@ function RuleDialog({ value, fee, subcontas, onClose, onSave }: {
   const setDest = (i: number, patch: Partial<SplitDestination & { raw: string }>) => setDests((l) => l.map((d, k) => (k === i ? { ...d, ...patch } : d)));
 
   return (
-    <Dialog open={!!value} onOpenChange={(o) => { if (!o) onClose(); }} size="lg"
+    <Dialog className="ox-pop" open={!!value} onOpenChange={(o) => { if (!o) onClose(); }} size="lg"
       title={value === "new" ? "Nova regra de split" : `Editar "${value?.name ?? ""}"`}
       description={value && value !== "new" ? `Salvar cria a revisão ${value.revision + 1}. Cobranças já pagas seguem a revisão ${value.revision}.` : "Percentuais fecham em 100%. Valores fixos saem primeiro e o resto vai para a dona da cobrança."}
       onSubmit={(e) => {
@@ -251,14 +306,14 @@ function RuleDialog({ value, fee, subcontas, onClose, onSave }: {
       error={touched && errors.length ? errors[0] : null}
       footerLead="Pede a sua senha."
       footer={<><Button variant="ghost" onClick={onClose}>Cancelar</Button><Button type="submit" variant="primary">{value === "new" ? "Criar regra" : "Salvar revisão"}</Button></>}>
-      <div className="op-form-2">
+      <div className="sp2-f2">
         <Field label="Nome da regra">{(c) => <Input {...c} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="Seller + coprodutor" />}</Field>
         <Field label="Quem paga a tarifa">{(c) => <Select {...c} value={payer} onValueChange={(v) => setPayer(v as FeePayer)} options={(Object.keys(PAYER_LABEL) as FeePayer[]).map((p) => ({ value: p, label: PAYER_LABEL[p] }))} />}</Field>
       </div>
-      <div className="op-form">
+      <div className="ox-form">
         {dests.map((d, i) => (
-          <div key={i} className="opsp-dest">
-            <p className="opsp-dest-n"><span>Destino {i + 1}{d.owner ? ", dona da cobrança" : ""}</span>
+          <div key={i} className="sp2-rd">
+            <p className="sp2-rd-n"><span>Destino {i + 1}{d.owner ? ", dona da cobrança" : ""}</span>
               {dests.length > 1 && <button type="button" className="cn-btn cn-btn--ghost cn-btn--sm" onClick={() => setDests((l) => l.filter((_, k) => k !== i))} aria-label={`Tirar o destino ${i + 1}`}><Trash2 aria-hidden /></button>}
             </p>
             <Field label="Para">{(c) => <Select {...c} value={d.target} onValueChange={(v) => setDest(i, { target: v, label: targets.find((t) => t.id === v)?.name ?? v, owner: v === "seller" })} options={targets.map((t) => ({ value: t.id, label: t.name }))} />}</Field>
@@ -269,13 +324,13 @@ function RuleDialog({ value, fee, subcontas, onClose, onSave }: {
             </Field>
           </div>
         ))}
-        <div className="opsp-sum">
+        <div className="sp2-rsum">
           <Button size="sm" variant="soft" icon={<Plus />} disabled={dests.length >= MAX_DESTINATIONS}
             onClick={() => { const t = targets.find((x) => !dests.some((d) => d.target === x.id)); if (t) setDests((l) => [...l, { target: t.id, label: t.name, mode: "pct", value: 0, raw: "" }]); }}>Adicionar destino</Button>
           <span>Percentuais: <b data-ok={Math.abs(pctSum - 100) < 0.001 || undefined} data-bad={pctSum > 100 || undefined}>{pctSum.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%</b></span>
         </div>
         {preview.ok && (
-          <p className="op-small">Numa cobrança de R$ 100,00: {preview.lines.map((l) => `${l.label.replace(/ \(.+\)$/, "")} ${l.net.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}`).join(", ")}; tarifa {preview.fee.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}.</p>
+          <p className="sp2-small">Numa cobrança de R$ 100,00: {preview.lines.map((l) => `${l.label.replace(/ \(.+\)$/, "")} ${l.net.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}`).join(", ")}; tarifa {preview.fee.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}.</p>
         )}
       </div>
     </Dialog>

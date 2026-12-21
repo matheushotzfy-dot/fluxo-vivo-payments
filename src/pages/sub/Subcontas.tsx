@@ -6,24 +6,38 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowDownLeft, ArrowUpRight, Ban, LifeBuoy, LockOpen, Plus, ShieldCheck, Users } from "lucide-react";
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Ban, Download, FileCheck, LifeBuoy, LockOpen, Plus, ShieldAlert, Users, Wallet } from "lucide-react";
 import {
-  Avatar, Button, Card, CnRoot, DataTable, Dialog, Field, FilterChips, Icon, MetricStrip, Money, Notice, PageHeader, Pagination, SearchInput,
-  Segmented, Textarea, Toolbar, type Column,
+  Amount, Button, Card, CnRoot, DataTable, Dialog, Drawer, Field, Grid, IdMask, Initials, KvList, Note, PageHeader, Pagination, SearchInput, Stat,
+  StatusChip, Textarea, Timeline, TileIcon, formatBRL, type Column,
 } from "@/components/kit";
 import { Seo } from "@/components/Seo";
 import { usePrivacyMode } from "@/hooks/usePrivacyMode";
 import { useSensitiveConfirm } from "@/features/admin-finance/useSensitiveConfirm";
 import { useOpsShowcase } from "@/features/sub/ops/useOpsShowcase";
 import type { Subconta, SubcontaLimits } from "@/features/sub/ops/opsTypes";
-import { KYC_LABEL, SUB_STATUS, filterSubcontas, reasonProblem, summarizeSubcontas, type SubFilter } from "@/features/sub/ops/subcontaModel";
+import { SUB_STATUS, filterSubcontas, reasonProblem, summarizeSubcontas, type SubFilter } from "@/features/sub/ops/subcontaModel";
 import { fmtAgo, fmtDate, fmtDateTime, fmtInt, qty } from "@/features/sub/ops/opsFormat";
-import { KeyRows, PanelBlock, SidePanel } from "@/features/sub/ops/SidePanel";
-import { NotYet, St, rise } from "@/features/sub/ops/OpsParts";
 import { CreateSubcontaDialog } from "@/features/sub/ops/CreateSubcontaDialog";
-import "@/features/sub/ops/ops.css";
+import { baixarArquivo } from "@/features/sub/extratoModel";
+import { DrawerTitle, LineItem, NotYetCard, Pills, SegBar } from "@/features/sub/opsv2/parts";
+import "./subcontas.css";
 
 const PAGE = 20;
+const plain = (v: number) => formatBRL(v).replace("R$ ", "");
+/** Cadastro (KYC) como a maquete escreve: completo, básico ou falta documento. */
+function cadastro(s: Subconta): { tone: "ok" | "run" | "warn" | "bad"; label: string } {
+  if (s.kycPending.length > 0) return { tone: "warn", label: "Falta documento" };
+  if (s.kyc === "aprovado") return { tone: "ok", label: "Completo" };
+  if (s.kyc === "recusado") return { tone: "bad", label: "Recusado" };
+  if (s.kyc === "basico") return { tone: "run", label: "Básico" };
+  return { tone: "warn", label: "Pendente" };
+}
+const Cadastro = ({ s }: { s: Subconta }) => { const c = cadastro(s); return <span className="sc2-kyc"><span className="sc2-dot" data-tone={c.tone} />{c.label}</span>; };
+const Zero = ({ v, tone }: { v: number; tone?: "bad" }) => (v ? <span className={tone === "bad" ? "cn-v cn-tone-bad" : "cn-v"}>{plain(v)}</span> : <span className="cn-v ox-mut">0,00</span>);
+/** "1,17 mi" para os números grandes no celular. */
+const short = (v: number) => (v >= 1e6 ? `${(v / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} mi` : plain(v));
+const cell = (v: string) => { const s = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v; return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 
 export default function Subcontas() {
   const { data, loading } = useOpsShowcase();
@@ -32,7 +46,6 @@ export default function Subcontas() {
   useEffect(() => { if (data && !list) setList(data.subcontas); }, [data, list]);
 
   const [status, setStatus] = useState<SubFilter>("todas");
-  const [kyc, setKyc] = useState<"pendente"[]>([]);
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -40,10 +53,12 @@ export default function Subcontas() {
 
   const all = list ?? [];
   const sum = useMemo(() => summarizeSubcontas(all), [all]);
-  const shown = useMemo(() => filterSubcontas(all, { status, q, kyc: kyc.length ? "pendente" : "todos" }), [all, status, q, kyc]);
+  const shown = useMemo(() => filterSubcontas(all, { status, q }), [all, status, q]);
   const rows = shown.slice((page - 1) * PAGE, page * PAGE);
   const open = all.find((s) => s.id === openId) ?? null;
-  useEffect(() => { setPage(1); }, [status, q, kyc]);
+  useEffect(() => { setPage(1); }, [status, q]);
+  const paid30 = useMemo(() => all.reduce((s, x) => s + x.count30d, 0), [all]);
+  const docWait = useMemo(() => all.filter((s) => s.status === "analise" && s.kycPending.length > 0).length, [all]);
 
   const update = (id: string, patch: Partial<Subconta>) => setList((l) => (l ?? []).map((s) => (s.id === id ? { ...s, ...patch } : s)));
 
@@ -51,9 +66,9 @@ export default function Subcontas() {
     return (
       <CnRoot area="seller">
         <Seo title="Subcontas | CoinPag Sub" description="Um seller da sua gateway, uma subconta." path="/subcontas" noindex />
-        <main className="cn-page op-page">
-          <PageHeader className="cn-rise" title="Subcontas" subtitle="Cada seller da sua gateway vira uma subconta, com saldo, limites e bloqueio próprios." />
-          <NotYet icon={<Users />} lead="O cadastro de subcontas ainda não existe no servidor. Quando entrar no ar, cada seller da sua gateway terá saldo, extrato, limites e bloqueio próprios, criados pelo painel ou pela API."
+        <main className="cn-page sc2-page">
+          <PageHeader title="Subcontas" subtitle="Cada seller da sua gateway vira uma subconta, com saldo, limites e bloqueio próprios." />
+          <NotYetCard icon={Users} lead="O cadastro de subcontas ainda não existe no servidor. Quando entrar no ar, cada seller da sua gateway terá saldo, extrato, limites e bloqueio próprios, criados pelo painel ou pela API."
             points={["Lista com saldo, volume de 30 dias e situação de cada seller", "Cadastro em passos com KYC simplificado", "Bloqueio e desbloqueio com motivo e senha", "Limites por subconta dentro dos limites da empresa"]}
             now={[{ label: "Ver cobranças Pix", to: "/pix/cobrancas" }]} />
         </main>
@@ -61,53 +76,67 @@ export default function Subcontas() {
     );
   }
 
+  const exportar = () => {
+    const head = "subconta_id;nome;tipo;documento;situacao;cadastro;disponivel;a_liberar;bloqueado;recebido_30_dias;cobrancas_30_dias;criada_em";
+    const lines = shown.map((s) => [s.id, s.name, s.kind === "pj" ? "PJ" : "PF", s.doc, SUB_STATUS[s.status].label, cadastro(s).label, s.balance.toFixed(2).replace(".", ","), s.toSettle.toFixed(2).replace(".", ","),
+      s.blocked.toFixed(2).replace(".", ","), s.volume30d.toFixed(2).replace(".", ","), String(s.count30d), fmtDate(s.createdAt)].map((x) => cell(String(x))).join(";"));
+    baixarArquivo("subcontas.csv", `\uFEFF${[head, ...lines].join("\r\n")}\r\n`);
+  };
+
   const columns: Column<Subconta>[] = [
     { key: "name", header: "Subconta", primary: true, cell: (s) => (
-      <span className="op-cell-lead">
-        <Avatar name={s.name} shape="soft" size="sm" />
-        <span><b>{s.name}</b><small><span className="op-id">{s.id}</span> · {s.doc}</small></span>
-      </span>
+      <div className="cn-who"><Initials name={s.name} shape="sq" /><div className="cn-who-text"><div className="cn-who-t">{s.name}</div><div className="cn-who-s">{s.id}, {s.doc}</div></div></div>
     ) },
-    { key: "status", header: "Situação", mobileEnd: true, cell: (s) => <St tone={SUB_STATUS[s.status].tone}>{SUB_STATUS[s.status].label}</St> },
-    { key: "kyc", header: "KYC", hideOnMobile: true, cell: (s) => (
-      <span className="opsc-kyc"><span className="op-dot" data-tone={s.kycPending.length ? "warn" : s.kyc === "aprovado" ? "ok" : "run"} />{KYC_LABEL[s.kyc]}{s.kycPending.length ? `, falta ${s.kycPending.length}` : ""}</span>
-    ) },
-    { key: "balance", header: "Saldo", align: "end", cell: (s) => <Money value={s.balance} /> },
-    { key: "volume", header: "Volume 30 dias", align: "end", cell: (s) => <span className="op-cell-lead" style={{ justifyContent: "flex-end" }}><span><Money value={s.volume30d} /><small style={{ textAlign: "right" }}>{fmtInt(s.count30d)} {s.count30d === 1 ? "cobrança" : "cobranças"}</small></span></span> },
-    { key: "created", header: "Criada em", align: "end", hideOnMobile: true, cell: (s) => <span className="op-muted">{fmtDate(s.createdAt)}</span> },
+    { key: "status", header: "Situação", cell: (s) => <StatusChip tone={SUB_STATUS[s.status].tone}>{SUB_STATUS[s.status].label}</StatusChip> },
+    { key: "kyc", header: "Cadastro", cell: (s) => <Cadastro s={s} /> },
+    { key: "balance", header: "Disponível (R$)", align: "end", cell: (s) => <Zero v={s.balance} /> },
+    { key: "settle", header: "A liberar", align: "end", cell: (s) => <span className="sc2-mid"><Zero v={s.toSettle} /></span> },
+    { key: "blocked", header: "Bloqueado", align: "end", cell: (s) => <Zero v={s.blocked} tone="bad" /> },
+    { key: "volume", header: "Recebido em 30 dias", align: "end", cell: (s) => <span className="sc2-vol"><span className="cn-v">{plain(s.volume30d)}</span><small>{qty(s.count30d, "cobrança", "cobranças")}</small></span> },
   ];
 
   return (
-    <CnRoot area="seller">
+    <CnRoot area="seller" hideValues={hidden}>
       <Seo title="Subcontas | CoinPag Sub" description="Um seller da sua gateway, uma subconta." path="/subcontas" noindex />
-      <main className="cn-page op-page">
-        <PageHeader className="cn-rise" stack title="Subcontas" subtitle="Cada seller da sua gateway é uma subconta, com saldo, limites e bloqueio próprios."
-          actions={<Button variant="primary" icon={<Plus />} onClick={() => setCreating(true)} disabled={!list}>Nova subconta</Button>} />
+      <main className="cn-page sc2-page">
+        <PageHeader stack title="Subcontas" subtitle="Cada seller da sua gateway é uma subconta, com saldo, limites e bloqueio próprios."
+          actions={<>
+            <Button icon={<Download aria-hidden />} onClick={exportar} disabled={!list || shown.length === 0}>Exportar</Button>
+            <Button variant="primary" icon={<Plus aria-hidden />} onClick={() => setCreating(true)} disabled={!list}>Nova subconta</Button>
+          </>} />
 
-        <MetricStrip className="cn-rise" label="Resumo das subcontas" columns={4} items={[
-          { label: "Subcontas", icon: <Users />, tone: "blue", loading: !list, value: fmtInt(sum.total), foot: `${qty(sum.ativa, "ativa", "ativas")}, ${qty(sum.bloqueada, "bloqueada", "bloqueadas")}` },
-          { label: "Saldo somado", icon: <Icon name="wallet" />, tone: "teal", loading: !list, value: <Money size="lg" value={sum.balance} />, foot: "disponível em todas as subcontas" },
-          { label: "Volume 30 dias", icon: <ArrowDownLeft />, tone: "sky", loading: !list, value: <Money size="lg" value={sum.volume} />, foot: "recebido pelas subcontas" },
-          { label: "Em análise", icon: <ShieldCheck />, tone: "amber", loading: !list, value: fmtInt(sum.analise), foot: `${fmtInt(sum.kycPending)} com documento pendente` },
-        ]} />
+        <Grid cols="4" m2>
+          <Stat icon={Users} tone="or" label="Subcontas" value={list ? fmtInt(sum.total) : "—"}>
+            {list && <SegBar className="sc2-mix" label={`${sum.ativa} ativas, ${sum.analise} em análise, ${sum.bloqueada} bloqueadas, ${sum.encerrada} encerradas`} parts={[
+              { value: sum.ativa, color: "rgb(var(--cn-ok))" }, { value: sum.analise, color: "rgb(var(--cn-warn))" }, { value: sum.bloqueada, color: "rgb(var(--cn-bad))" }, { value: sum.encerrada, color: "rgb(var(--cn-ink-4))" },
+            ]} />}
+            <div className="cn-stat-d">{list ? `${qty(sum.ativa, "ativa", "ativas")}, ${sum.analise} em análise` : "Carregando…"}</div>
+          </Stat>
+          <Stat icon={Wallet} label="Saldo somado" value={list ? <><span className="cn-only-d"><Amount value={sum.balance} /></span><span className="cn-only-m cn-amt cn-v"><i>R$</i>{short(sum.balance)}</span></> : "—"} desc="Disponível em todas" />
+          <Stat icon={ArrowDownLeft} tone="ok" label="Recebido em 30 dias" value={list ? <><span className="cn-only-d"><Amount value={sum.volume} /></span><span className="cn-only-m cn-amt cn-v"><i>R$</i>{short(sum.volume)}</span></> : "—"}
+            desc={list ? `${fmtInt(paid30)} ${paid30 === 1 ? "cobrança paga" : "cobranças pagas"}` : undefined} />
+          <Stat icon={FileCheck} tone="warn" label="Em análise" value={list ? fmtInt(sum.analise) : "—"}
+            desc={!list ? undefined : sum.analise === 0 ? "Nenhuma esperando" : docWait === sum.analise ? (sum.analise === 1 ? "Espera documento" : "Todas esperam documento") : `${docWait} ${docWait === 1 ? "espera" : "esperam"} documento`} />
+        </Grid>
 
-        <Card className="cn-rise" style={rise(3)} aria-label="Lista de subcontas">
-          <Toolbar end={<SearchInput label="Buscar subconta" placeholder="Nome, ID ou documento" value={q} onChange={(e) => setQ(e.target.value)} />}>
-            <Segmented<SubFilter> label="Filtrar por situação" value={status} onChange={setStatus} items={[
-              { value: "todas", label: "Todas", count: list ? sum.total : undefined },
-              { value: "ativa", label: "Ativas", count: list ? sum.ativa : undefined },
-              { value: "analise", label: "Em análise", count: list ? sum.analise : undefined },
-              { value: "bloqueada", label: "Bloqueadas", count: list ? sum.bloqueada : undefined },
-              { value: "encerrada", label: "Encerradas", count: list ? sum.encerrada : undefined },
+        <Card aria-label="Lista de subcontas">
+          <div className="cn-fbar">
+            <Pills label="Filtrar por situação" value={status} onChange={setStatus} items={[
+              { value: "todas", label: "Todas", count: list ? sum.total : null },
+              { value: "ativa", label: "Ativas", count: list ? sum.ativa : null },
+              { value: "analise", label: "Em análise", count: list ? sum.analise : null },
+              { value: "bloqueada", label: "Bloqueadas", count: list ? sum.bloqueada : null },
+              { value: "encerrada", label: "Encerradas", count: list ? sum.encerrada : null },
             ]} />
-            <FilterChips label="KYC" value={kyc} onChange={setKyc} items={[{ value: "pendente", label: "Documento pendente" }]} />
-          </Toolbar>
-          <DataTable className="op-tw-subs" caption="Subcontas" columns={columns} rows={rows} rowKey={(s) => s.id} loading={!list} skeletonRows={8}
+            <div className="cn-fbar-search"><SearchInput label="Buscar subconta" size="sm" placeholder="Nome, ID ou documento" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+          </div>
+          <DataTable className="sc2-table" caption="Subcontas" columns={columns} rows={rows} rowKey={(s) => s.id} loading={!list} skeletonRows={8}
             onRowClick={(s) => setOpenId(s.id)} selectedKey={openId}
+            mobileRow={(s) => ({ lead: <Initials name={s.name} shape="sq" />, title: s.name, sub: `${s.id}, ${cadastro(s).label.toLowerCase()}`, value: <span className="cn-v">R$ {plain(s.balance)}</span>, valueSub: <StatusChip tone={SUB_STATUS[s.status].tone}>{SUB_STATUS[s.status].label}</StatusChip> })}
             empty={all.length === 0
-              ? { title: "Nenhuma subconta", text: "Crie uma para cada seller da sua gateway.", actions: <Button variant="primary" icon={<Plus />} onClick={() => setCreating(true)}>Nova subconta</Button> }
-              : { title: "Nada com esses filtros", text: "Troque a situação ou limpe a busca.", actions: <Button variant="soft" onClick={() => { setStatus("todas"); setQ(""); setKyc([]); }}>Limpar filtros</Button> }} />
-          {list && shown.length > PAGE && <Pagination page={page} pageSize={PAGE} total={shown.length} onPageChange={setPage} noun="subcontas" />}
+              ? { icon: Users, title: "Nenhuma subconta", text: "Crie uma para cada seller da sua gateway.", actions: <Button variant="primary" icon={<Plus aria-hidden />} onClick={() => setCreating(true)}>Nova subconta</Button> }
+              : { title: "Nada com esses filtros", text: "Troque a situação ou limpe a busca.", actions: <Button variant="soft" onClick={() => { setStatus("todas"); setQ(""); }}>Limpar filtros</Button> }} />
+          {list && shown.length > 0 && <Pagination page={page} pageSize={PAGE} total={shown.length} onPageChange={setPage} noun={shown.length === 1 ? "subconta" : "subcontas"} />}
         </Card>
       </main>
 
@@ -131,78 +160,72 @@ function SubcontaPanel({ sub, company, hidden, onClose, onChange }: {
   if (!s) return null;
   const st = SUB_STATUS[s.status];
   const byCoinpag = s.block?.by === "coinpag";
+  const money = (v: number) => (hidden ? "R$ ••••" : formatBRL(v));
 
   return (
     <>
-      <SidePanel open={!!sub} onOpenChange={(o) => { if (!o) onClose(); }} hideValues={hidden}
-        lead={<Avatar name={s.name} shape="soft" />} title={s.name} subtitle={<><span className="op-id">{s.id}</span> · {s.kind === "pj" ? "Pessoa jurídica" : "Pessoa física"}</>}
-        status={<St tone={st.tone}>{st.label}</St>}
-        footer={s.status === "bloqueada"
-          ? byCoinpag
-            ? <><span className="op-foot-lead">Bloqueio da CoinPag Sub: só a equipe libera.</span><Link to="/suporte?novo=account" className="cn-btn cn-btn--sm"><LifeBuoy aria-hidden />Falar com o gerente</Link></>
-            : <Button size="sm" variant="soft" icon={<LockOpen />} onClick={() => setUnblocking(true)}>Desbloquear</Button>
-          : s.status === "ativa"
-            ? <Button size="sm" variant="danger-quiet" icon={<Ban />} onClick={() => setBlocking(true)}>Bloquear</Button>
-            : undefined}>
+      <Drawer open={!!sub} onOpenChange={(o) => { if (!o) onClose(); }} className={hidden ? "ox-pop cn-hide-values" : "ox-pop"}
+        title={<DrawerTitle lead={<Initials name={s.name} shape="sq" />} chip={<StatusChip tone={st.tone}>{st.label}</StatusChip>}>{s.name}</DrawerTitle>}
+        description={`${s.kind === "pj" ? "Pessoa jurídica" : "Pessoa física"}, criada em ${fmtDate(s.createdAt)}`}
+        footerLead={s.status === "bloqueada" && byCoinpag ? "Bloqueio da CoinPag Sub: só a equipe libera." : undefined}
+        footer={<>
+          {s.status === "bloqueada"
+            ? byCoinpag
+              ? <Button size="sm" asChild><Link to="/suporte?novo=account"><LifeBuoy aria-hidden />Falar com o gerente</Link></Button>
+              : <Button variant="soft" icon={<LockOpen aria-hidden />} onClick={() => setUnblocking(true)}>Desbloquear</Button>
+            : s.status === "ativa" ? <Button variant="danger" icon={<Ban aria-hidden />} onClick={() => setBlocking(true)}>Bloquear</Button> : null}
+          <span className="sc2-grow" />
+          <Button icon={<ArrowLeftRight aria-hidden />} asChild><Link to="/pix/transferencias">Transferir saldo</Link></Button>
+        </>}>
+        <div className="sc2-bal3">
+          <div><div className="sc2-k">Disponível</div><div className="sc2-v cn-v">{money(s.balance)}</div></div>
+          <div><div className="sc2-k">A liberar</div><div className="sc2-v cn-v">{money(s.toSettle)}</div></div>
+          <div><div className="sc2-k">Bloqueado</div><div className={s.blocked > 0 ? "sc2-v cn-v cn-tone-bad" : "sc2-v cn-v"}>{money(s.blocked)}</div></div>
+        </div>
+        {s.medOpen > 0 && (
+          <Note tone="bad" icon={ShieldAlert}><b>{s.medOpen === 1 ? "1 MED aberta" : `${s.medOpen} MEDs abertas`}</b>, com valor bloqueado até a decisão. <Link to="/med" className="ox-link">Ver infração</Link></Note>
+        )}
         {s.block && (
-          <Notice tone="bad" title={byCoinpag ? "Bloqueada pela CoinPag Sub" : `Bloqueada por você: ${s.block.scope === "tudo" ? "tudo" : "só envios"}`}>
-            {byCoinpag ? "Por segurança, o motivo detalhado fica com a equipe. Fale com o seu gerente." : s.block.reason}{` Desde ${fmtDateTime(s.block.at)}.`}
-          </Notice>
+          <Note tone="bad" icon={Ban}><b>{byCoinpag ? "Bloqueada pela CoinPag Sub." : `Bloqueada por você: ${s.block.scope === "tudo" ? "tudo" : "só envios"}.`}</b> {byCoinpag ? "Por segurança, o motivo detalhado fica com a equipe. Fale com o seu gerente." : s.block.reason} Desde {fmtDateTime(s.block.at)}.</Note>
         )}
         {s.kycPending.length > 0 && (
-          <Notice tone="warn" title="KYC incompleto">Falta: {s.kycPending.join(", ").toLowerCase()}. {s.status === "analise" ? "Enquanto isso a subconta não recebe nem envia." : "Exigido porque o volume passou de R$ 50 mil no mês."}</Notice>
+          <Note tone="warn" icon={FileCheck}><b>Cadastro incompleto.</b> Falta: {s.kycPending.join(", ").toLowerCase()}. {s.status === "analise" ? "Enquanto isso a subconta não recebe nem envia." : "Exigido porque o volume passou de R$ 50 mil no mês."}</Note>
         )}
-        <div className="op-tri">
-          <div><span>Disponível</span><Money size="md" value={s.balance} /></div>
-          <div><span>A liberar</span><Money size="md" value={s.toSettle} /></div>
-          <div><span>Bloqueado</span><Money size="md" value={s.blocked} tone={s.blocked > 0 ? "bad" : "default"} /></div>
-        </div>
 
-        <PanelBlock title="Dados">
-          <KeyRows rows={[
-            { k: s.kind === "pj" ? "CNPJ" : "CPF", v: s.doc, mono: true },
-            { k: "ID externo", v: s.externalId, mono: true },
-            { k: "E-mail", v: s.email },
-            { k: "Chave Pix de repasse", v: s.pixKey, mono: true },
-            { k: "KYC", v: `${KYC_LABEL[s.kyc]}${s.kycPending.length ? ` (falta ${s.kycPending.join(", ").toLowerCase()})` : ""}` },
-            { k: "Regra de split", v: s.splitRule ? <Link className="op-strong" to="/split">{s.splitRule === "sr_02" ? "Seller, coprodutor e gateway" : "Seller + taxa da gateway"}</Link> : "Nenhuma (recebe tudo)" },
-            { k: "Volume 30 dias", v: <><Money value={s.volume30d} /> <span className="op-muted">em {qty(s.count30d, "cobrança", "cobranças")}</span></> },
-            s.medOpen > 0 && { k: "MED aberta", v: <Link to="/med" className="op-strong">{s.medOpen} {s.medOpen === 1 ? "infração" : "infrações"}</Link> },
-            { k: "Criada em", v: fmtDate(s.createdAt) },
-          ]} />
-        </PanelBlock>
+        <h5>Dados</h5>
+        <KvList box items={[
+          { label: "ID da subconta", value: <IdMask id={s.id} label="ID da subconta" /> },
+          { label: "ID externo", value: <IdMask id={s.externalId} label="ID externo" /> },
+          { label: s.kind === "pj" ? "CNPJ" : "CPF", value: s.doc },
+          { label: "E-mail", value: <span className="sc2-trunc">{s.email}</span> },
+          { label: "Chave Pix de repasse", value: s.pixKey },
+          { label: "Cadastro", value: <Cadastro s={s} /> },
+          { label: "Regra de split", value: s.splitRule ? <Link className="ox-link" to="/split">{s.splitRule === "sr_02" ? "Seller, coprodutor e gateway" : "Seller + taxa da gateway"}</Link> : "Nenhuma, recebe tudo" },
+          { label: "Recebido em 30 dias", value: <span className="cn-v">{money(s.volume30d)}</span> },
+        ]} />
 
-        <PanelBlock title="Limites">
-          <KeyRows rows={[
-            { k: "Por transação", v: <Money value={s.limits.perTx} /> },
-            { k: "Por dia", v: <Money value={s.limits.daily} /> },
-            { k: "Noturno (20h às 6h)", v: <Money value={s.limits.nightly} /> },
-          ]} />
-          {company && <p className="op-small" style={{ marginTop: 8 }}>Nunca passam os da empresa (<Money value={company.daily} /> por dia).</p>}
-        </PanelBlock>
+        <h5>Limites</h5>
+        <KvList box items={[
+          { label: "Por transação", value: <span className="cn-v">{formatBRL(s.limits.perTx)}</span> },
+          { label: "Por dia", value: <span className="cn-v">{formatBRL(s.limits.daily)}</span> },
+          { label: "Noturno, das 20h às 6h", value: <span className="cn-v">{formatBRL(s.limits.nightly)}</span> },
+        ]} />
+        {company && <p className="sc2-small">Nunca passam os da empresa ({formatBRL(company.daily)} por dia).</p>}
 
-        <PanelBlock title="Últimas movimentações">
-          {s.moves.length === 0 ? <p className="op-small">Nenhuma movimentação ainda.</p> : (
-            <ul className="op-moves">
-              {s.moves.map((m) => (
-                <li key={m.id}>
-                  <span className="cn-chipic" data-size="sm" data-tone={m.dir === "in" ? "ok" : "neutral"}>{m.dir === "in" ? <ArrowDownLeft aria-hidden /> : <ArrowUpRight aria-hidden />}</span>
-                  <span><b>{m.desc}</b><small>{fmtAgo(m.at)}{m.status === "run" ? ", processando" : ""}</small></span>
-                  <Money value={m.amount} signed tone={m.amount > 0 ? "ok" : "default"} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </PanelBlock>
-
-        <PanelBlock title="Histórico">
-          <ol className="op-tl">
-            {[...s.history].reverse().map((h, i) => (
-              <li key={i}><span className="op-dot" data-tone={h.tone} /><span><b>{h.label}</b><small>{fmtDateTime(h.at)}</small></span></li>
+        <h5>Últimas movimentações</h5>
+        {s.moves.length === 0 ? <p className="sc2-small">Nenhuma movimentação ainda.</p> : (
+          <div>
+            {s.moves.map((m) => (
+              <LineItem key={m.id} lead={<TileIcon icon={m.dir === "in" ? ArrowDownLeft : ArrowUpRight} tone={m.dir === "in" ? "ok" : "neutral"} size="sm" round />}
+                title={m.desc} sub={`${fmtAgo(m.at)}${m.status === "run" ? ", processando" : ""}`}
+                end={<span className={m.amount > 0 ? "cn-v cn-tone-ok" : "cn-v"}>{hidden ? "••••" : `${m.amount > 0 ? "+" : "−"} ${plain(Math.abs(m.amount))}`}</span>} />
             ))}
-          </ol>
-        </PanelBlock>
-      </SidePanel>
+          </div>
+        )}
+
+        <h5>Histórico</h5>
+        <Timeline items={[...s.history].reverse().map((h, i) => ({ key: String(i), title: h.label, sub: fmtDateTime(h.at), state: h.tone === "bad" ? "bad" as const : i === 0 ? "now" as const : "done" as const }))} />
+      </Drawer>
 
       <BlockDialog sub={blocking ? s : null} onClose={() => setBlocking(false)}
         onDone={(scope, reason) => {
@@ -229,22 +252,22 @@ function BlockDialog({ sub, onClose, onDone }: { sub: Subconta | null; onClose: 
   useEffect(() => { if (sub) { setScope("envios"); setReason(""); setTouched(false); } }, [sub]);
   return (
     <>
-      <Dialog open={!!sub} onOpenChange={(o) => { if (!o) onClose(); }} size="md" title="Bloquear subconta" description={sub ? `${sub.name} (${sub.id})` : undefined}
+      <Dialog className="ox-pop" open={!!sub} onOpenChange={(o) => { if (!o) onClose(); }} size="md" title="Bloquear subconta" description={sub ? `${sub.name}, ${sub.id}` : undefined}
         onSubmit={(e) => {
           e.preventDefault(); setTouched(true);
           if (problem || !sub) return;
           sensitive.confirm(`Bloquear ${scope === "tudo" ? "tudo" : "os envios"} de ${sub.name}.`, async () => { onDone(scope, reason.trim()); onClose(); });
         }}
         footerLead="Pede a sua senha. Fica no histórico."
-        footer={<><Button variant="ghost" onClick={onClose}>Cancelar</Button><Button type="submit" variant="danger">Bloquear</Button></>}>
-        <Field label="O que bloquear">
-          {() => (
-            <div className="op-choice" role="group" aria-label="O que bloquear">
-              <button type="button" aria-pressed={scope === "envios"} onClick={() => setScope("envios")}>Só envios<small>Continua recebendo cobranças</small></button>
-              <button type="button" aria-pressed={scope === "tudo"} onClick={() => setScope("tudo")}>Tudo<small>Não recebe nem envia</small></button>
-            </div>
-          )}
-        </Field>
+        footer={<><Button variant="ghost" onClick={onClose}>Cancelar</Button><Button type="submit" variant="danger" icon={<Ban aria-hidden />}>Bloquear</Button></>}>
+        <div className="sc2-choices" role="radiogroup" aria-label="O que bloquear">
+          <button type="button" role="radio" aria-checked={scope === "envios"} className="cn-choice" onClick={() => setScope("envios")}>
+            <div className="min-w-0 flex-1"><div className="cn-choice-t">Só envios</div><div className="cn-choice-s">Continua recebendo cobranças</div></div><span className="cn-radio" aria-hidden />
+          </button>
+          <button type="button" role="radio" aria-checked={scope === "tudo"} className="cn-choice" onClick={() => setScope("tudo")}>
+            <div className="min-w-0 flex-1"><div className="cn-choice-t">Tudo</div><div className="cn-choice-s">Não recebe nem envia</div></div><span className="cn-radio" aria-hidden />
+          </button>
+        </div>
         <Field label="Motivo" error={touched ? problem : null} hint="O seller não vê este texto. Fica no histórico da subconta.">
           {(c) => <Textarea {...c} rows={3} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} onBlur={() => setTouched(true)} placeholder="Ex.: volume muito acima do declarado, aguardando documentos." />}
         </Field>
@@ -262,14 +285,14 @@ function UnblockDialog({ sub, onClose, onDone }: { sub: Subconta | null; onClose
   useEffect(() => { if (sub) { setReason(""); setTouched(false); } }, [sub]);
   return (
     <>
-      <Dialog open={!!sub} onOpenChange={(o) => { if (!o) onClose(); }} size="md" title="Desbloquear subconta" description={sub ? `${sub.name}: ${sub.block?.reason ?? ""}` : undefined}
+      <Dialog className="ox-pop" open={!!sub} onOpenChange={(o) => { if (!o) onClose(); }} size="md" title="Desbloquear subconta" description={sub ? `${sub.name}: ${sub.block?.reason ?? ""}` : undefined}
         onSubmit={(e) => {
           e.preventDefault(); setTouched(true);
           if (problem || !sub) return;
           sensitive.confirm(`Desbloquear ${sub.name}.`, async () => { onDone(reason.trim()); onClose(); });
         }}
         footerLead="Pede a sua senha. Fica no histórico."
-        footer={<><Button variant="ghost" onClick={onClose}>Cancelar</Button><Button type="submit" variant="primary">Desbloquear</Button></>}>
+        footer={<><Button variant="ghost" onClick={onClose}>Cancelar</Button><Button type="submit" variant="primary" icon={<LockOpen aria-hidden />}>Desbloquear</Button></>}>
         <Field label="Motivo do desbloqueio" error={touched ? problem : null}>
           {(c) => <Textarea {...c} rows={3} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} onBlur={() => setTouched(true)} placeholder="Ex.: documentos recebidos e conferidos." />}
         </Field>
@@ -278,4 +301,3 @@ function UnblockDialog({ sub, onClose, onDone }: { sub: Subconta | null; onClose
     </>
   );
 }
-

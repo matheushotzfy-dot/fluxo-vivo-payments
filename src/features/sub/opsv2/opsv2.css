@@ -1,0 +1,87 @@
+/* Peças comuns das telas de operação do desenho v2 (prefixo ox-). Aninhado em [data-cn], só tokens. */
+
+[data-cn] .ox-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+[data-cn] .ox-head h2 { font-size: 16px; font-weight: 600; letter-spacing: -.01em; line-height: 1.3; color: rgb(var(--cn-ink)); }
+[data-cn] .ox-head p { font-size: 13px; color: rgb(var(--cn-ink-3)); margin-top: 2px; }
+[data-cn] .ox-head-r { display: flex; align-items: center; gap: 8px; flex: none; }
+[data-cn] .cn-card > .ox-head { padding: 20px 24px; }
+[data-cn] .cn-card--pad > .ox-head { padding: 0 0 16px; }
+
+[data-cn] .ox-pills { flex-wrap: wrap; }
+
+/* faixa de três números no pé do cartão */
+[data-cn] .ox-trio { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 1px; background: var(--cn-hair); border-top: 1px solid var(--cn-hair); }
+[data-cn] .ox-trio > div { background: rgb(var(--cn-surface)); padding: 16px 28px; min-width: 0; }
+[data-cn] .ox-trio-k { font-size: 12px; color: rgb(var(--cn-ink-3)); display: flex; align-items: center; gap: 6px; }
+[data-cn] .ox-trio-d { font-size: 12px; color: rgb(var(--cn-ink-3)); margin-top: 2px; }
+[data-cn] .ox-trio-d--below { margin-top: 4px; }
+[data-cn] .ox-trio-v { font-size: 20px; font-weight: 600; letter-spacing: -.02em; margin-top: 4px; color: rgb(var(--cn-ink)); white-space: nowrap; }
+@media (max-width: 900px) {
+  [data-cn] .ox-trio { grid-template-columns: minmax(0, 1fr); }
+  [data-cn] .ox-trio > div { padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  [data-cn] .ox-trio-d--below { margin-top: 4px; }
+[data-cn] .ox-trio-v { font-size: 14px; margin: 0; }
+  [data-cn] .ox-trio-d { display: none; }
+}
+
+/* linha de lista com ladrilho */
+[data-cn] .ox-li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--cn-hair); min-width: 0; }
+[data-cn] .ox-li:last-child { border-bottom: 0; }
+[data-cn] .ox-li-main { min-width: 0; flex: 1; }
+[data-cn] .ox-li-t { font-weight: 600; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: rgb(var(--cn-ink)); }
+[data-cn] .ox-li-s { font-size: 12px; color: rgb(var(--cn-ink-3)); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-cn] .ox-li-end { flex: none; font-weight: 600; white-space: nowrap; }
+
+/* barra dividida */
+[data-cn] .ox-segbar { display: flex; gap: 3px; height: 8px; }
+[data-cn] .ox-segbar > i { display: block; border-radius: 4px; min-width: 4px; }
+[data-cn] .ox-segbar[data-size="big"] { height: 40px; gap: 4px; }
+[data-cn] .ox-segbar[data-size="big"] > i { border-radius: 10px; min-width: 8px; }
+[data-cn] .ox-segbar[data-size="mini"] { height: 6px; width: 120px; flex: none; }
+@media (max-width: 900px) { [data-cn] .ox-segbar[data-size="big"] { height: 32px; } }
+
+/* progresso com números */
+[data-cn] .ox-prog { min-width: 132px; }
+[data-cn] .ox-prog-l { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: rgb(var(--cn-ink-3)); margin-bottom: 6px; white-space: nowrap; }
+[data-cn] .ox-prog-l b { color: rgb(var(--cn-ink)); font-weight: 600; }
+
+/* número grande dentro do cartão (herói) */
+[data-cn] .ox-big { font-size: 48px; font-weight: 600; letter-spacing: -.04em; line-height: 1; color: rgb(var(--cn-ink)); }
+[data-cn] .ox-big .cn-amt > i { font-size: .42em; }
+[data-cn] .ox-big .cn-amt > small { font-size: .5em; }
+@media (max-width: 900px) { [data-cn] .ox-big { font-size: 34px; } }
+
+/* valores numéricos */
+[data-cn] .ox-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+[data-cn] .ox-mut { color: rgb(var(--cn-ink-3)); font-weight: 400; }
+[data-cn] .ox-mut2 { color: rgb(var(--cn-ink-2)); }
+[data-cn] .ox-link { color: rgb(var(--cn-accent-2)); font-weight: 550; font-size: 13px; }
+[data-cn] .ox-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+[data-cn] .ox-sub { display: block; font-size: 12px; color: rgb(var(--cn-ink-3)); font-weight: 400; margin-top: 1px; }
+
+/* título do painel lateral com avatar e situação */
+[data-cn] .cn-dialog-head > div:first-child:has(.ox-dlead) { position: relative; padding-left: 56px; min-height: 44px; }
+[data-cn] .ox-dtitle { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+[data-cn] .ox-dlead { position: absolute; left: 0; top: 0; }
+[data-cn] .ox-dlead > :is(.cn-av, .cn-chipic) { width: 44px; height: 44px; border-radius: 14px; font-size: 14px; }
+[data-cn] .ox-dchip { display: inline-flex; font-size: 12px; letter-spacing: 0; }
+
+/* em implantação */
+[data-cn] .ox-notyet { display: flex; flex-direction: column; gap: 12px; }
+[data-cn] .ox-notyet-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+[data-cn] .ox-notyet-t { font-size: 20px; font-weight: 600; letter-spacing: -.02em; margin-top: 8px; color: rgb(var(--cn-ink)); }
+[data-cn] .ox-notyet-l { font-size: 14px; color: rgb(var(--cn-ink-2)); max-width: 72ch; line-height: 1.5; }
+[data-cn] .ox-notyet-p { list-style: none; padding: 0; margin: 4px 0 0; display: grid; gap: 8px; }
+[data-cn] .ox-notyet-p li { display: flex; align-items: center; gap: 10px; font-size: 14px; color: rgb(var(--cn-ink-2)); }
+[data-cn] .ox-notyet-p svg { width: 16px; height: 16px; color: rgb(var(--cn-ok)); flex: none; }
+[data-cn] .ox-notyet-f { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--cn-hair); }
+[data-cn] .ox-notyet-f p { font-size: 13px; color: rgb(var(--cn-ink-3)); }
+[data-cn] .ox-notyet-a { display: flex; gap: 8px; flex-wrap: wrap; }
+[data-cn] .ox-form { display: grid; gap: 16px; min-width: 0; }
+
+/* Cor do texto dos chips de situação nas telas de operação (o tema v2 trocou o fundo e deixou o texto cinza).
+   Vale só dentro destas telas e dos seus painéis (.ox-pop). Pode sair quando o tema der a cor ao texto. */
+[data-cn] :is(.lt2-page, .sc2-page, .sp2-page, .lq2-page, .md2-page, .rp2-page, .sq2-page) .cn-st[data-tone="ok"], .ox-pop[data-cn] .cn-st[data-tone="ok"] { color: rgb(var(--cn-ok)); }
+[data-cn] :is(.lt2-page, .sc2-page, .sp2-page, .lq2-page, .md2-page, .rp2-page, .sq2-page) .cn-st[data-tone="warn"], .ox-pop[data-cn] .cn-st[data-tone="warn"] { color: rgb(var(--cn-warn)); }
+[data-cn] :is(.lt2-page, .sc2-page, .sp2-page, .lq2-page, .md2-page, .rp2-page, .sq2-page) .cn-st[data-tone="bad"], .ox-pop[data-cn] .cn-st[data-tone="bad"] { color: rgb(var(--cn-bad)); }
+[data-cn] :is(.lt2-page, .sc2-page, .sp2-page, .lq2-page, .md2-page, .rp2-page, .sq2-page) .cn-st[data-tone="run"], .ox-pop[data-cn] .cn-st[data-tone="run"] { color: rgb(var(--cn-run)); }
