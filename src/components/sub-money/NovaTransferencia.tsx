@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, CircleCheck, KeyRound, Landmark, QrCode } from "lucide-react";
-import { Button, Dialog, Field, Input, Notice, Segmented, Select, Textarea } from "@/components/kit";
+import { ArrowLeft, ArrowRight, CircleCheck, KeyRound, Landmark, QrCode, ShieldCheck } from "lucide-react";
+import { Amount, Button, Dialog, Field, FormSteps, Initials, Input, KvList, Note, Segmented, Select, Textarea, TileIcon } from "@/components/kit";
+import "./novaTransferencia.css";
 import { maskBRL, parseBRL } from "@/components/seller-ui/money";
 import { useSubShowcase } from "@/features/sub/useSubShowcase";
 import { useSubcontas } from "@/features/sub/useSubMoney";
@@ -19,7 +20,8 @@ const BANCOS = [
 const NOMES = ["Loja Aurora Ltda", "Mercado Ipê Ltda", "Marina Couto", "Studio Vento Comércio Ltda", "Eduardo Prates", "Distribuidora Ouro Fino Ltda"];
 const BANCO_FAKE = ["Nu Pagamentos", "Itaú Unibanco", "Banco Inter", "Bradesco", "Caixa Econômica"];
 const TARIFA = 0.89;
-const ALCADA = { a1: 50_000, a2: 200_000 };
+/** Alçada de aprovação do vitrine (a tela Para aprovar mostra a mesma regra). */
+export const ALCADA = { a1: 50_000, a2: 200_000 };
 
 /** Nome do dono da chave como a consulta ao DICT devolveria (no vitrine, sorteado pela própria chave). */
 function donoFicticio(chave: string) {
@@ -81,43 +83,52 @@ export function NovaTransferencia({ open, onOpenChange, confirm, onCreated, hidd
     setPasso(proximoPasso(passo));
   };
 
-  const idx = PASSOS.findIndex((p) => p.id === passo);
+  const idx = passo === "feito" ? PASSOS.length : PASSOS.findIndex((p) => p.id === passo);
+  const STEPS = [...PASSOS.map((p) => p.label), "Confirmação"];
   const footer = passo === "feito"
     ? <Button variant="primary" onClick={() => onOpenChange(false)}>Concluir</Button>
     : (
       <>
-        {passo !== "destino" ? <Button type="button" variant="ghost" onClick={() => { setErr(null); setPasso(passoAnterior(passo)); }}>Voltar</Button> : <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancelar</Button>}
-        <Button type="submit" variant="primary">{passo === "revisao" ? "Confirmar com senha" : "Continuar"}</Button>
+        {passo !== "destino" ? <Button type="button" variant="ghost" icon={<ArrowLeft aria-hidden />} onClick={() => { setErr(null); setPasso(passoAnterior(passo)); }}>Voltar</Button> : <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancelar</Button>}
+        {passo === "revisao"
+          ? <Button type="submit" variant="primary" icon={<ShieldCheck aria-hidden />}>Confirmar com senha</Button>
+          : <Button type="submit" variant="primary" iconEnd={<ArrowRight aria-hidden />}>Continuar</Button>}
       </>
     );
+  const saiDe = sub ? sub.nome : "Conta principal";
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} size="lg" title={passo === "feito" ? "Transferência criada" : "Nova transferência"}
-      description={passo === "feito" ? undefined : "Pix por chave, QR Code ou dados bancários."}
+    <Dialog open={open} onOpenChange={onOpenChange} size="lg"
+      title={passo === "feito" ? "Transferência criada" : passo === "revisao" ? "Confira antes de enviar" : "Nova transferência"}
+      description={passo === "feito" ? undefined : passo === "revisao" ? "Depois de confirmado, um Pix não pode ser desfeito." : "Pix para qualquer chave, QR Code ou conta."}
       onSubmit={(e) => { e.preventDefault(); avancar(); }} error={err} footer={footer}
-      footerLead={passo !== "feito" && r.valor > 0 && passo !== "destino" ? <span className="cn-v">{hidden ? "R$ ••••" : brl(r.valor, false)}</span> : undefined}>
-      {passo !== "feito" && (
-        <ol className="nt-steps" aria-label="Passos">
-          {PASSOS.map((p, i) => (
-            <li key={p.id} data-state={i < idx ? "done" : i === idx ? "now" : undefined} aria-current={i === idx ? "step" : undefined}>
-              <i aria-hidden>{i < idx ? <Check /> : i + 1}</i><span>{p.label}</span>
-            </li>
-          ))}
-        </ol>
-      )}
+      footerLead={passo !== "feito" ? `Passo ${idx + 1} de ${STEPS.length}` : undefined}>
+      <FormSteps steps={STEPS} current={idx} />
 
       {passo === "destino" && (
         <>
-          <Segmented label="Como enviar" value={r.modo} onChange={(modo) => set({ modo })} items={[
-            { value: "chave", label: <><KeyRound aria-hidden className="nt-ic" />Chave Pix</> },
-            { value: "qrcode", label: <><QrCode aria-hidden className="nt-ic" />QR Code</> },
-            { value: "dados", label: <><Landmark aria-hidden className="nt-ic" />Dados bancários</> },
-          ]} />
+          <div>
+            <p className="cn-label">Como você quer enviar</p>
+            <Segmented label="Como enviar" value={r.modo} onChange={(modo) => set({ modo })} items={[
+              { value: "chave", label: <><KeyRound aria-hidden className="nt-ic" />Chave Pix</> },
+              { value: "qrcode", label: <><QrCode aria-hidden className="nt-ic" />QR ou código</> },
+              { value: "dados", label: <><Landmark aria-hidden className="nt-ic" />Dados bancários</> },
+            ]} />
+          </div>
           {r.modo === "chave" && (
-            <Field label="Chave Pix" hint={tipoChave ? `Reconhecida como ${CHAVE_LABEL[tipoChave]}.` : "CPF, CNPJ, e-mail, celular ou chave aleatória. O tipo é reconhecido sozinho."}>
-              {(c) => <Input {...c} size="lg" autoComplete="off" value={r.chave} onChange={(e) => set({ chave: e.target.value })} placeholder="Digite ou cole a chave" />}
+            <Field label="Chave Pix de quem recebe" hint={tipoChave ? undefined : "CPF, CNPJ, e-mail, celular ou chave aleatória. O tipo é reconhecido sozinho."}>
+              {(c) => <Input {...c} autoComplete="off" value={r.chave} onChange={(e) => set({ chave: e.target.value })} placeholder="Digite ou cole a chave"
+                suffix={tipoChave ? <span className="nt-kind">{CHAVE_LABEL[tipoChave]}</span> : undefined} />}
             </Field>
           )}
+          {r.modo === "chave" && tipoChave && favorecido.nome && (
+            <div className="nt-found">
+              <Initials name={favorecido.nome} />
+              <div className="min-w-0 flex-1"><div className="nt-found-n">{hidden ? "••••" : favorecido.nome}</div><div className="nt-found-s">{favorecido.doc}, {favorecido.banco}</div></div>
+              <span className="nt-found-ok"><CircleCheck aria-hidden />Chave encontrada</span>
+            </div>
+          )}
+          <Field label="De qual subconta sai o dinheiro">{(c) => <Select {...c} value={r.subconta} onValueChange={(subconta) => set({ subconta })} options={[{ value: "principal", label: "Conta principal" }, ...subcontas.map((s) => ({ value: s.id, label: `${s.nome} (${s.id})` }))]} />}</Field>
           {r.modo === "qrcode" && (
             <Field label="Pix copia e cola" hint="Cole o código inteiro. Valor e recebedor são lidos do próprio código.">
               {(c) => <Textarea {...c} rows={4} value={r.copiaECola} onChange={(e) => { const t = e.target.value; const v = valorDoCopiaECola(t); set({ copiaECola: t, ...(v ? { valor: v } : {}) }); if (v) setValorTxt(maskBRL(String(Math.round(v * 100)))); }} placeholder="00020126…" />}
@@ -138,13 +149,12 @@ export function NovaTransferencia({ open, onOpenChange, confirm, onCreated, hidd
 
       {passo === "valor" && (
         <>
-          <Field label="Sai de">{(c) => <Select {...c} value={r.subconta} onValueChange={(subconta) => set({ subconta })} options={[{ value: "principal", label: "Conta principal" }, ...subcontas.map((s) => ({ value: s.id, label: `${s.nome} (${s.id})` }))]} />}</Field>
           <Field label="Valor" hint={disponivel != null ? <>Disponível: <b className="cn-v">{brl(disponivel, hidden)}</b></> : undefined}>
             {(c) => <Input {...c} size="lg" money prefix="R$" inputMode="numeric" value={valorTxt} onChange={(e) => { const m = maskBRL(e.target.value); setValorTxt(m); set({ valor: parseBRL(m) }); }} placeholder="0,00" />}
           </Field>
           <Field label="Descrição ao favorecido" optional hint="Aparece no extrato de quem recebe, até 140 caracteres.">{(c) => <Input {...c} maxLength={140} value={r.descricao} onChange={(e) => set({ descricao: e.target.value })} />}</Field>
           <Field label="ID externo" optional hint="O seu código para conciliar (único por conta).">{(c) => <Input {...c} maxLength={64} value={r.externo} onChange={(e) => set({ externo: e.target.value })} />}</Field>
-          {precisa > 0 && <Notice tone="warn">Acima de {brl(precisa === 2 ? ALCADA.a2 : ALCADA.a1, false)} o envio precisa de {precisa === 2 ? "duas aprovações" : "uma aprovação"} de outra pessoa da equipe antes de sair.</Notice>}
+          {precisa > 0 && <Note icon={ShieldCheck} tone="or">Acima de {brl(precisa === 2 ? ALCADA.a2 : ALCADA.a1, false)} o envio precisa de {precisa === 2 ? "duas aprovações" : "uma aprovação"} de outra pessoa da equipe antes de sair.</Note>}
         </>
       )}
 
@@ -152,25 +162,29 @@ export function NovaTransferencia({ open, onOpenChange, confirm, onCreated, hidd
         <>
           <div className="nt-review">
             <p className="nt-review-k">Você vai enviar</p>
-            <p className="nt-review-v cn-v">{brl(r.valor, hidden)}</p>
-            <p className="nt-review-k">para</p>
-            <p className="nt-review-who">{favorecido.nome} <span>({favorecido.doc})</span></p>
-            <p className="nt-review-bank">{favorecido.banco}{favorecido.destino ? `, ${favorecido.destino}` : ""}</p>
+            <p className="nt-review-v">{hidden ? <span className="cn-amt"><i>R$</i>••••</span> : <Amount value={r.valor} />}</p>
           </div>
-          <dl className="mo-facts">
-            <div><dt>Sai de</dt><dd>{sub ? `${sub.nome} (${sub.id})` : "Conta principal"}</dd></div>
-            <div><dt>Tarifa</dt><dd className="cn-v">{brl(TARIFA, hidden)}</dd></div>
-            {disponivel != null && <div><dt>Saldo depois do envio</dt><dd className="cn-v">{brl(Math.round((disponivel - r.valor - TARIFA) * 100) / 100, hidden)}</dd></div>}
-            {r.descricao && <div><dt>Descrição</dt><dd>{r.descricao}</dd></div>}
-            <div><dt>Aprovação</dt><dd>{precisa === 0 ? "Sai direto, dentro da sua alçada" : precisa === 1 ? "Precisa de 1 aprovador" : "Precisa de 2 aprovadores"}</dd></div>
-          </dl>
-          <p className="cn-small cn-muted">O nome vem da consulta da chave na instituição. Confira antes de confirmar: Pix enviado não volta sozinho.</p>
+          <div className="nt-pair">
+            <div className="nt-side"><Initials name={saiDe} shape="sq" /><div className="min-w-0"><small>Sai de</small><b>{saiDe}</b><span>{sub ? sub.id : "Saldo da conta"}</span></div></div>
+            <span className="nt-arrow" aria-hidden><ArrowRight /></span>
+            <div className="nt-side"><Initials name={favorecido.nome || "?"} /><div className="min-w-0"><small>Vai para</small><b className="cn-v">{hidden ? "••••" : favorecido.nome}</b><span>{[favorecido.doc, favorecido.banco].filter(Boolean).join(", ")}</span></div></div>
+          </div>
+          <KvList box items={[
+            { label: r.modo === "chave" && tipoChave ? `Chave Pix (${CHAVE_LABEL[tipoChave]})` : "Destino", value: r.modo === "chave" ? r.chave.trim() : favorecido.destino },
+            ...(r.descricao ? [{ label: "Descrição para quem recebe", value: r.descricao }] : []),
+            { label: "Tarifa", value: <span className="cn-v">{brl(TARIFA, hidden)}</span> },
+            { label: "Quando", value: precisa > 0 ? "Agora, depois da aprovação" : "Agora" },
+            ...(disponivel != null ? [{ label: "Saldo depois", value: <b className="cn-v">{brl(Math.round((disponivel - r.valor - TARIFA) * 100) / 100, hidden)}</b> }] : []),
+          ]} />
+          {precisa > 0
+            ? <Note icon={ShieldCheck} tone="or"><b>Este envio precisa de {precisa === 1 ? "1 aprovação" : "2 aprovações"}.</b> Ele passa de {brl(precisa === 2 ? ALCADA.a2 : ALCADA.a1, false)}, então fica na fila Para aprovar. O saldo fica reservado até lá.</Note>
+            : <Note icon={ShieldCheck}>O nome vem da consulta da chave na instituição. Confira antes de confirmar: Pix enviado não volta sozinho.</Note>}
         </>
       )}
 
       {passo === "feito" && criado && (
         <div className="nt-done">
-          <span className="cn-chipic" data-size="lg" data-tone={criado.status === "aguardando_aprovacao" ? "warn" : "ok"} aria-hidden><CircleCheck /></span>
+          <TileIcon icon={CircleCheck} size="xl" tone={criado.status === "aguardando_aprovacao" ? "warn" : "ok"} />
           <p className="nt-done-t">{criado.status === "aguardando_aprovacao" ? "Esperando aprovação" : "Enviando agora"}</p>
           <p className="cn-muted">{brl(criado.valor, hidden)} para {criado.favorecido.nome}. {criado.status === "aguardando_aprovacao" ? "Quem aprova recebe o aviso; o valor já está reservado." : "Você acompanha na lista de envios."} Modo vitrine: nada sai de verdade.</p>
         </div>

@@ -1,0 +1,24 @@
+/* Nova transferência, desenho v2 (docs/design/sub/v2/04-transferencias-para-quem e -revisao). Prefixo nt-. */
+[data-cn] .nt-kind { height: 24px; padding: 0 8px; border-radius: 7px; display: inline-flex; align-items: center; font-size: 12px; font-weight: 600; background: rgb(var(--cn-surface-3)); color: rgb(var(--cn-ink-2)); }
+[data-cn] .nt-found { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 14px; background: rgb(61 214 140 / .06); box-shadow: 0 0 0 1px rgb(61 214 140 / .25) inset; }
+[data-cn] .nt-found-n { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-cn] .nt-found-s { font-size: 12px; color: rgb(var(--cn-ink-3)); margin-top: 2px; }
+[data-cn] .nt-found-ok { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: rgb(var(--cn-ok)); white-space: nowrap; }
+[data-cn] .nt-found-ok > svg { width: 16px; height: 16px; }
+[data-cn] .nt-review { padding: 8px 0 4px; background: none; box-shadow: none; border-radius: 0; gap: 0; }
+[data-cn] .nt-review-k { font-size: 13px; }
+[data-cn] .nt-review-v { margin: 8px 0 0; font-size: 44px; font-weight: 600; letter-spacing: -.04em; line-height: 1.05; }
+[data-cn] .nt-pair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; }
+[data-cn] .nt-side { display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: 14px; background: rgb(var(--cn-surface-2)); box-shadow: 0 0 0 1px var(--cn-hair) inset; min-width: 0; }
+[data-cn] .nt-side > div small { display: block; font-size: 12px; color: rgb(var(--cn-ink-3)); }
+[data-cn] .nt-side > div b { display: block; font-weight: 600; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-cn] .nt-side > div span { display: block; font-size: 12px; color: rgb(var(--cn-ink-3)); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-cn] .nt-arrow { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--cn-accent-soft); color: rgb(var(--cn-accent-2)); }
+[data-cn] .nt-arrow > svg { width: 16px; height: 16px; }
+[data-cn] .nt-done { padding: 24px 8px 8px; gap: 10px; }
+[data-cn] .nt-done-t { font-size: 20px; font-weight: 600; margin-top: 6px; }
+@media (max-width: 760px) {
+  [data-cn] .nt-pair { grid-template-columns: minmax(0, 1fr); }
+  [data-cn] .nt-arrow { justify-self: center; transform: rotate(90deg); }
+  [data-cn] .nt-review-v { font-size: 34px; }
+}

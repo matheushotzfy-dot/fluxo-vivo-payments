@@ -1,0 +1,26 @@
+/* Transferências Pix, desenho v2 (docs/design/sub/v2/04-transferencias*.html). Prefixo tf-. */
+[data-cn] .tf-by { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: rgb(var(--cn-ink-2)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+[data-cn] .tf-by > svg { width: 14px; height: 14px; flex: none; color: rgb(var(--cn-ink-3)); }
+[data-cn] .tf-why { margin-top: 4px; }
+[data-cn] .tf-fee { text-align: right; font-weight: 400; margin-top: 2px; }
+/* fila Para aprovar */
+[data-cn] .tf-ap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; }
+[data-cn] .tf-ap-main { padding: 24px; min-width: 0; }
+[data-cn] .tf-ap-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+[data-cn] .tf-ap-n { font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
+[data-cn] .tf-ap-v { margin-top: 20px; font-size: 32px; font-weight: 600; letter-spacing: -.03em; line-height: 1.1; }
+[data-cn] .tf-ap-d { margin-top: 8px; font-size: 13px; color: rgb(var(--cn-ink-3)); }
+[data-cn] .tf-ap-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--cn-hair); }
+[data-cn] .tf-ap-grid dt { font-size: 12px; color: rgb(var(--cn-ink-3)); }
+[data-cn] .tf-ap-grid dd { margin: 4px 0 0; font-size: 13px; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-cn] .tf-ap-side { display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 24px; border-left: 1px solid var(--cn-hair); }
+[data-cn] .tf-ap-side p { margin-top: 4px; font-size: 12px; color: rgb(var(--cn-ink-3)); text-align: center; }
+@media (max-width: 900px) {
+  [data-cn] .tf-ap { grid-template-columns: minmax(0, 1fr); }
+  [data-cn] .tf-ap-main { padding: 16px; }
+  [data-cn] .tf-ap-grid { grid-template-columns: 1fr 1fr; }
+  [data-cn] .tf-ap-side { border-left: 0; border-top: 1px solid var(--cn-hair); padding: 16px; }
+}
+@media (min-width: 901px) { [data-cn] .tf-page .cn-table { table-layout: fixed; } }
+[data-cn] .tf-page .cn-table td { overflow: hidden; }
+@media (max-width: 900px) { [data-cn] .tf-reset { display: none; } }
