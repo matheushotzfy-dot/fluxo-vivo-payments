@@ -102,9 +102,9 @@ describe("noticeModel", () => {
     expect(safeLinkPath("/financeiro/saques")).toBe("/financeiro/saques");
     expect(safeLinkPath("/perfil?tab=identidade")).toBe("/perfil?tab=identidade");
     for (const bad of ["https://evil.com", "//evil.com", "javascript:alert(1)", "/a b", "", null, 3]) expect(safeLinkPath(bad)).toBeNull();
-    expect(linkLabel("/vendas?venda=abc")).toBe("Ver a venda");
-    expect(linkLabel("/vendas")).toBe("Abrir Vendas");
-    expect(linkLabel("/financeiro/saques")).toBe("Abrir Saldo e saques");
+    expect(linkLabel("/vendas?venda=abc")).toBe("Ver a transação");
+    expect(linkLabel("/vendas")).toBe("Abrir Transações Pix");
+    expect(linkLabel("/financeiro/saques")).toBe("Abrir Transferir");
     expect(linkLabel("/qualquer")).toBe("Abrir página");
   });
 
@@ -155,7 +155,7 @@ describe("avisos fixados", () => {
     const card = await screen.findByRole("region", { name: /Manutenção no sábado/ });
     expect(within(card).getByText("Atenção")).toBeInTheDocument();
     expect(within(card).getByText("O painel fica fora do ar das 2h às 4h.")).toBeInTheDocument();
-    expect(within(card).getByRole("button", { name: "Abrir Saldo e saques" })).toBeInTheDocument();
+    expect(within(card).getByRole("button", { name: "Abrir Transferir" })).toBeInTheDocument();
     expect(within(card).getByText("Mais 1 aviso depois deste")).toBeInTheDocument();
 
     rows = [rows[1]];
@@ -205,7 +205,7 @@ describe("sino", () => {
     rows = [teamRow(), row()];
     wrap(<NotificationPanel open onClose={() => undefined} />);
     const dlg = await screen.findByRole("dialog", { name: "Notificações" });
-    fireEvent.click(within(dlg).getByRole("button", { name: "Vendas" }));
+    fireEvent.click(within(dlg).getByRole("button", { name: "Pix recebido" }));
     await waitFor(() => expect(ops.some((o) => o.chain.some(([n, a]) => n === "in" && a[0] === "type"))).toBe(true));
     await waitFor(() => expect(within(dlg).queryByText("Ficam aqui até você confirmar")).not.toBeInTheDocument());
   });

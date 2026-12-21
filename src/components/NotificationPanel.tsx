@@ -24,9 +24,9 @@ interface Props {
 }
 
 const EMPTY: Record<NoticeFilter, { title: string; text: string }> = {
-  all: { title: "Nada por aqui ainda", text: "Vendas aprovadas, saques, a análise do cadastro e os avisos da equipe aparecem aqui." },
-  sales: { title: "Nenhuma venda aprovada ainda", text: "Cada venda aprovada aparece aqui com o valor que você recebe." },
-  other: { title: "Nenhum aviso", text: "Saques, a análise do cadastro, disputas e os avisos da equipe aparecem aqui." },
+  all: { title: "Nada por aqui ainda", text: "Pix recebidos, saques, a análise da empresa e os avisos da equipe aparecem aqui." },
+  sales: { title: "Nenhum Pix recebido ainda", text: "Cada Pix pago aparece aqui com o valor que entra na conta." },
+  other: { title: "Nenhum aviso", text: "Saques, a análise da empresa, contestações e os avisos da equipe aparecem aqui." },
 };
 
 /**
@@ -202,9 +202,9 @@ function LiveAlertsPrefs({ uid }: { uid: string | undefined }) {
   const { prefs, set } = useAlertPrefs(uid);
   const [perm, setPerm] = useState<NotifyState>(() => notifyState());
   const toggles: { key: "sale" | "pix" | "sound"; label: string; hint: string }[] = [
-    { key: "sale", label: "Venda aprovada", hint: "Valor que você recebe" },
+    { key: "sale", label: "Pix recebido", hint: "Valor que entra na conta" },
     { key: "pix", label: "Pix gerado", hint: "Cobrança aguardando pagamento" },
-    { key: "sound", label: "Som de venda", hint: "Duas notas curtas" },
+    { key: "sound", label: "Som de Pix recebido", hint: "Duas notas curtas" },
   ];
   return (
     <div id="nt-live-prefs" className="nt-prefs">

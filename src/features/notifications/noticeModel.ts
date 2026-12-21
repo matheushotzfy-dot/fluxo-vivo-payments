@@ -31,7 +31,7 @@ export const NOTICE_PAGE = 20;
 
 export const FILTERS: { value: NoticeFilter; label: string }[] = [
   { value: "all", label: "Tudo" },
-  { value: "sales", label: "Vendas" },
+  { value: "sales", label: "Pix recebido" },
   { value: "other", label: "Conta e avisos" },
 ];
 
@@ -144,19 +144,19 @@ export function safeLinkPath(path: unknown): string | null {
 }
 
 const LINK_LABELS: [RegExp, string][] = [
-  [/^\/vendas\?venda=/, "Ver a venda"],
+  [/^\/vendas\?venda=/, "Ver a transação"],
   [/^\/vendas\/produtos/, "Abrir Produtos"],
   [/^\/vendas\/link-pagamento/, "Abrir Links de pagamento"],
   [/^\/vendas\/cupons/, "Abrir Cupons"],
   [/^\/vendas\/afiliados/, "Abrir Afiliados"],
   [/^\/vendas\/assinaturas/, "Abrir Assinaturas"],
   [/^\/vendas\/conteudo/, "Abrir Área de membros"],
-  [/^\/vendas(?:[?#].*)?$/, "Abrir Vendas"],
-  [/^\/financeiro\/saques/, "Abrir Saldo e saques"],
-  [/^\/financeiro\/taxas/, "Ver as taxas"],
+  [/^\/vendas(?:[?#].*)?$/, "Abrir Transações Pix"],
+  [/^\/financeiro\/saques/, "Abrir Transferir"],
+  [/^\/financeiro\/taxas/, "Ver taxas e limites"],
   [/^\/financeiro\/config/, "Abrir Dados bancários"],
   [/^\/perfil\?tab=identidade/, "Abrir a verificação"],
-  [/^\/perfil/, "Abrir Minha conta"],
+  [/^\/perfil/, "Abrir Conta da empresa"],
   [/^\/suporte/, "Abrir o Suporte"],
   [/^\/integracoes/, "Abrir Integrações"],
   [/^\/premiacoes/, "Abrir Premiações"],

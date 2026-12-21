@@ -336,7 +336,7 @@ describe("novo aviso", () => {
     expect(calls("admin_send_notification")).toHaveLength(0);
     fireEvent.click(within(dlg).getByRole("button", { name: "Saldo e saques" }));
     const preview = within(dlg).getByLabelText("Prévia do aviso");
-    expect(within(preview).getByText("Abrir Saldo e saques")).toBeInTheDocument();
+    expect(within(preview).getByText("Abrir Transferir")).toBeInTheDocument();
     expect(within(preview).getByText("Li e entendi")).toBeInTheDocument();
     fireEvent.click(within(dlg).getByRole("button", { name: "Enviar aviso" }));
     await waitFor(() => expect(calls("admin_send_notification")).toHaveLength(1));

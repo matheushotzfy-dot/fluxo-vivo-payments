@@ -49,7 +49,7 @@ export function SupportHome({ firstName, side, hasOpen, unread, onOpenTicket, on
             <div role="status" className="sp-attention cn-rise">
               <span className="sp-attention-ic" aria-hidden><Icon name="bell" /></span>
               <p>{unread.length === 1 ? <>A equipe respondeu <b>“{newest.subject}”</b></> : `A equipe respondeu ${unread.length} chamados seus.`}</p>
-              <Button size="sm" variant="white" onClick={() => onOpenTicket(newest.id)}>Ver resposta</Button>
+              <Button size="sm" variant="primary" onClick={() => onOpenTicket(newest.id)}>Ver resposta</Button>
             </div>
           )}
 
@@ -124,7 +124,7 @@ export function SupportHome({ firstName, side, hasOpen, unread, onOpenTicket, on
                   {picked ? `Abra um chamado de ${picked.label.toLowerCase()}. A resposta chega aqui e você é avisado.` : 'Abra um chamado. A resposta chega aqui e você é avisado.'}
                 </p>
               </div>
-              <Button variant="white"
+              <Button
                 onClick={() => onNew(picked || searching ? { category: picked?.id ?? 'other', subject: searching ? query.trim().slice(0, 100) : undefined } : undefined)}>
                 Abrir chamado
               </Button>

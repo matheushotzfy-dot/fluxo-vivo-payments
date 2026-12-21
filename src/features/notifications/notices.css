@@ -18,7 +18,7 @@
 [data-cn].nt-pin[data-tone="ok"] .nt-pin-meta b { color: rgb(var(--cn-ok)); }
 [data-cn].nt-pin[data-tone="warn"] .nt-pin-meta b { color: rgb(var(--cn-warn)); }
 [data-cn].nt-pin[data-tone="bad"] .nt-pin-meta b { color: rgb(var(--cn-bad)); }
-[data-cn] .nt-pin-title { margin-top: 2px; font-family: var(--cn-font-display); font-weight: 800; font-size: 16.5px; letter-spacing: -.02em; line-height: 1.2; overflow-wrap: anywhere; }
+[data-cn] .nt-pin-title { margin-top: 2px; font-family: var(--cn-font-display); font-weight: 650; font-size: 16.5px; letter-spacing: -.02em; line-height: 1.2; overflow-wrap: anywhere; }
 [data-cn] .nt-pin-text { margin-top: 3px; font-size: 13.5px; line-height: 1.5; color: rgb(var(--cn-ink-2)); white-space: pre-wrap; overflow-wrap: anywhere; }
 [data-cn].nt-pin [data-empty] { color: rgb(var(--cn-ink-4)); }
 [data-cn] .nt-pin-error { margin-top: 6px; font-size: 13px; font-weight: 600; color: rgb(var(--cn-bad)); }
@@ -74,7 +74,7 @@
 [data-cn] .nt-cap { font-size: 12px; font-weight: 650; color: rgb(var(--cn-ink-3)); padding: 0 4px; }
 [data-cn] .nt-state { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 48px 28px 52px; }
 [data-cn] .nt-state-text { max-width: 300px; line-height: 1.5; }
-[data-cn] .nt-empty-art { width: 64px; height: 64px; border-radius: 22px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #57C7FF, #1B5BFF); box-shadow: 0 0 0 8px rgb(87 199 255 / .14), 0 14px 24px -10px rgb(27 91 255 / .8); transform: rotate(-6deg); margin-bottom: 6px; }
+[data-cn] .nt-empty-art { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; color: rgb(var(--cn-accent)); background: var(--cn-accent-soft); box-shadow: 0 0 0 1px rgb(255 122 26 / .25) inset; margin-bottom: 6px; }
 [data-cn] .nt-days { padding-bottom: 10px; }
 [data-cn] .nt-day { position: sticky; top: 0; z-index: 1; padding: 14px 20px 6px; font-size: 12px; font-weight: 700; color: rgb(var(--cn-ink-3)); background: rgb(var(--cn-surface) / .94); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 [data-cn] .nt-list { padding: 0 8px; }
@@ -91,7 +91,7 @@
 [data-cn] .nt-item-team[data-tone="ok"] { color: rgb(var(--cn-ok)); }
 [data-cn] .nt-item-team[data-tone="warn"] { color: rgb(var(--cn-warn)); }
 [data-cn] .nt-item-team[data-tone="bad"] { color: rgb(var(--cn-bad)); }
-[data-cn] .nt-item-money { flex: none; padding-top: 1px; font-weight: 800; }
+[data-cn] .nt-item-money { flex: none; padding-top: 1px; font-weight: 650; }
 [data-cn] .nt-item-text { margin-top: 2px; font-size: 13px; line-height: 1.45; color: rgb(var(--cn-ink-2)); }
 [data-cn] .nt-item[data-read] .nt-item-text { color: rgb(var(--cn-ink-3)); }
 [data-cn] .nt-item-text[data-clamp] { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -112,10 +112,10 @@
 
 /* ── aviso de venda na tela (cartão do sonner) ─────────────────────── */
 [data-cn].nt-toast { align-items: flex-start; }
-[data-cn].nt-toast[data-kind="pix"] .cn-toast-ic { background: linear-gradient(135deg, #5BE3D2, #0DB7A4); box-shadow: 0 0 0 5px rgb(13 183 164 / .2), 0 8px 18px -6px rgb(13 183 164 / .7); }
-[data-cn].nt-toast .cn-toast-body small .nt-toast-ev { color: rgb(var(--cn-blue-ink)); font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+[data-cn].nt-toast[data-kind="pix"] .cn-toast-ic { background: rgb(var(--cn-ok-soft)); color: rgb(var(--cn-ok)); box-shadow: none; }
+[data-cn].nt-toast .cn-toast-body small .nt-toast-ev { color: rgb(var(--cn-blue-ink)); font-size: 11px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; }
 [data-cn].nt-toast .nt-toast-sum { display: flex; align-items: baseline; gap: 4px; }
-[data-cn].nt-toast .nt-toast-sum .cn-money { color: rgb(var(--cn-ink)); font-weight: 800; }
+[data-cn].nt-toast .nt-toast-sum .cn-money { color: rgb(var(--cn-ink)); font-weight: 650; }
 [data-cn].nt-toast .nt-toast-sub { font-size: 12px; color: rgb(var(--cn-ink-4)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 [data-cn].nt-toast .nt-toast-open { margin-top: 8px; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 99px; font-size: 12.5px; font-weight: 700; color: rgb(var(--cn-blue-ink)); background: rgb(var(--cn-surface-3)); transition: background var(--cn-fast), color var(--cn-fast); }
-[data-cn].nt-toast .nt-toast-open:hover { background: rgb(var(--cn-blue)); color: #fff; }
+[data-cn].nt-toast .nt-toast-open:hover { background: var(--cn-grad); color: var(--cn-on-grad); }
