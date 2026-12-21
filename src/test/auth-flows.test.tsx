@@ -145,336 +145,302 @@ describe("tela de login", () => {
     expect(screen.getByRole("status").textContent).toContain("Senha alterada");
   });
 
-  it("atalhos: criar conta e esqueci a senha", () => {
+  it("atalhos: abrir conta e esqueci a senha", () => {
     const { onCreateAccount, onRecover } = setup();
     type("login-email", " Maria@Gmail.com ");
     click("Esqueceu a senha?");
     expect(onRecover).toHaveBeenCalledWith("maria@gmail.com");
-    click("Criar conta");
+    click("Abrir conta");
     expect(onCreateAccount).toHaveBeenCalledTimes(1);
   });
 });
 
 /* ───────────────────────── cadastro ───────────────────────── */
 
-describe("tela de cadastro", () => {
+describe("abrir conta (cadastro da empresa)", () => {
   const setup = () => {
-    const handlers = { onSuccess: vi.fn(), onLogin: vi.fn(), onRecover: vi.fn() };
+    const handlers = { onSuccess: vi.fn(), onLogin: vi.fn(), onRecover: vi.fn(), onCreated: vi.fn() };
     render(<SignupFlow {...handlers} />);
     return handlers;
   };
   const next = () => click(/Continuar|Voltar à revisão/);
   const heading = () => screen.getByRole("heading", { level: 1 }).textContent;
+  const partnerInputs = () => Array.from(document.querySelectorAll<HTMLInputElement>("input[id^='su-partner-']"));
 
-  const fillIdentity = () => { type("su-fullName", "Maria da Silva"); type("su-nickname", "Mari"); next(); };
-  const fillContact = () => { type("su-email", "maria@gmail.com"); type("su-phone", "11912345678"); next(); };
-  const fillDocument = () => { type("su-document", "52998224725"); next(); };
-  // Os três campos do negócio são escolhas rápidas (rádios nativos), não listas suspensas.
-  const fillBusiness = () => {
-    fireEvent.click(screen.getByLabelText("Curso / Infoproduto"));
-    fireEvent.click(screen.getByLabelText("R$ 10 a 50 mil"));
-    fireEvent.click(screen.getByLabelText("Instagram"));
+  const fillCompany = () => {
+    type("su-cnpj", "11222333000181");
+    type("su-legalName", "Gateway Exemplo LTDA");
+    type("su-tradeName", "Pague Exemplo");
+    type("su-website", "pagueexemplo.com.br");
+    next();
+  };
+  const fillActivity = () => {
+    fireEvent.click(screen.getByLabelText("Gateway ou subadquirente"));
+    fireEvent.click(screen.getByLabelText("R$ 2 a 10 milhões"));
+    fireEvent.click(screen.getByLabelText("R$ 50 a 200"));
+    next();
+  };
+  const fillRep = () => {
+    type("su-repName", "Maria da Silva");
+    type("su-repCpf", "52998224725");
+    type("su-repRole", "Sócia-administradora");
+    type("su-email", "maria@pagueexemplo.com.br");
+    type("su-phone", "11912345678");
+    next();
+  };
+  const fillPartners = () => {
+    click("Incluir o responsável legal");
+    const [, , share] = partnerInputs();
+    fireEvent.change(share, { target: { value: "100" } });
+    next();
+  };
+  const fillAddress = () => {
+    type("su-cep", "01310100");
+    fireEvent.change(field("su-state"), { target: { value: "SP" } });
+    type("su-street", "Avenida Paulista");
+    type("su-number", "1000");
+    type("su-district", "Bela Vista");
+    type("su-city", "São Paulo");
     next();
   };
   const fillPassword = () => { type("su-password", "Abcdef12!"); type("su-confirmPassword", "Abcdef12!"); next(); };
-  const reachReview = () => { fillIdentity(); fillContact(); fillDocument(); fillBusiness(); fillPassword(); };
+  const reachReview = () => { fillCompany(); fillActivity(); fillRep(); fillPartners(); fillAddress(); fillPassword(); };
+  const accept = () => { fireEvent.click(field("su-acceptTerms")); fireEvent.click(field("su-declareTruth")); };
 
-  it("começa no passo 1 de 6, com a pessoa física escolhida", () => {
+  beforeEach(() => {
+    // O CEP é buscado no ViaCEP; aqui a busca nunca responde e a pessoa preenche à mão.
+    vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
+  });
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it("começa no passo 1 de 7, só com CNPJ (sem escolha de pessoa física)", () => {
     setup();
-    expect(heading()).toBe("Vamos começar");
+    expect(heading()).toBe("Dados da empresa");
     const rail = screen.getByRole("navigation", { name: "Etapas do cadastro" });
-    const stops = within(rail).getAllByRole("listitem");
-    expect(stops).toHaveLength(6);
-    expect(stops[0].getAttribute("aria-current")).toBe("step");
-    expect(rail.textContent).toContain("Passo 1 de 6");
-    expect(rail.textContent).toContain("Identificação");
-    expect((screen.getByLabelText(/Pessoa física/) as HTMLInputElement).checked).toBe(true);
+    expect(within(rail).getAllByRole("listitem")).toHaveLength(7);
+    expect(rail.textContent).toContain("Passo 1 de 7");
+    expect(screen.getByLabelText("CNPJ")).toBeTruthy();
+    expect(screen.queryByLabelText(/Pessoa física/)).toBeNull();
+    expect(screen.queryByLabelText("CPF")).toBeNull();
   });
 
-  it("passo já feito vira um botão no trilho, que volta a ele sem perder o que foi digitado", () => {
+  it("CNPJ inválido e site sem https certo não passam", () => {
     setup();
-    fillIdentity();
-    fillContact();
-    expect(heading()).toBe("Confirme seu documento");
+    type("su-cnpj", "11222333000180");
+    expect(field("su-cnpj").value).toBe("11.222.333/0001-80");
+    type("su-legalName", "Gateway Exemplo LTDA");
+    type("su-tradeName", "Pague");
+    type("su-website", "http://pague.com");
+    next();
+    expect(heading()).toBe("Dados da empresa");
+    expect(screen.getByText(/CNPJ inválido/)).toBeTruthy();
+    expect(screen.getByText(/https/)).toBeTruthy();
+  });
+
+  it("o site ganha https:// ao sair do campo", () => {
+    setup();
+    type("su-website", "pagueexemplo.com.br");
+    fireEvent.blur(field("su-website"));
+    expect(field("su-website").value).toBe("https://pagueexemplo.com.br");
+  });
+
+  it("passo feito vira botão no trilho e volta sem perder o que foi digitado", () => {
+    setup();
+    fillCompany();
+    fillActivity();
+    expect(heading()).toBe("Responsável legal");
     const rail = screen.getByRole("navigation", { name: "Etapas do cadastro" });
-    expect(within(rail).getAllByRole("button")).toHaveLength(2);
-    fireEvent.click(within(rail).getByRole("button", { name: "Voltar para Identificação" }));
-    expect(heading()).toBe("Vamos começar");
-    expect((document.getElementById("su-fullName") as HTMLInputElement).value).not.toBe("");
-    expect(within(rail).queryAllByRole("button")).toHaveLength(0);
+    fireEvent.click(within(rail).getByRole("button", { name: "Voltar para Empresa" }));
+    expect(heading()).toBe("Dados da empresa");
+    expect(field("su-legalName").value).toBe("Gateway Exemplo LTDA");
   });
 
-  it("Continuar sem preencher mostra os erros do passo e não avança", () => {
+  it("sócios: inclui o responsável, soma passa de 100% acusa erro, CPF repetido não passa", () => {
     setup();
+    fillCompany(); fillActivity(); fillRep();
+    expect(heading()).toBe("Sócios e beneficiários finais");
+    click("Incluir o responsável legal");
+    let inputs = partnerInputs();
+    expect(inputs[0].value).toBe("Maria da Silva");
+    expect(inputs[1].value).toBe("529.982.247-25");
+    expect(screen.queryByRole("button", { name: "Incluir o responsável legal" })).toBeNull();
+    fireEvent.change(inputs[2], { target: { value: "80" } });
+    click("Adicionar sócio");
+    inputs = partnerInputs();
+    fireEvent.change(inputs[3], { target: { value: "João Souza" } });
+    fireEvent.change(inputs[4], { target: { value: "52998224725" } });
+    fireEvent.change(inputs[5], { target: { value: "30" } });
     next();
-    expect(heading()).toBe("Vamos começar");
-    expect(screen.getByText("Informe seu nome completo.")).toBeTruthy();
-    expect(field("su-fullName").getAttribute("aria-invalid")).toBe("true");
+    expect(heading()).toBe("Sócios e beneficiários finais");
+    expect(screen.getByText(/passa de 100%/)).toBeTruthy();
+    expect(screen.getByText(/já está na lista/)).toBeTruthy();
+    expect(screen.getByText("110%")).toBeTruthy();
+    click("Remover sócio 2");
+    next();
+    expect(heading()).toBe("Endereço da empresa");
   });
 
-  it("nome com uma palavra só não passa", () => {
+  it("senha: mostra as regras e exige confirmação igual", () => {
     setup();
-    type("su-fullName", "Maria");
-    type("su-nickname", "Mari");
-    next();
-    expect(heading()).toBe("Vamos começar");
-    expect(screen.getByText("Informe nome e sobrenome, como estão no documento.")).toBeTruthy();
-  });
-
-  it("o WhatsApp ganha máscara enquanto digita e o +55 é ignorado", () => {
-    setup();
-    fillIdentity();
-    type("su-phone", "+55 (11) 91234-5678");
-    expect(field("su-phone").value).toBe("(11) 91234-5678");
-    type("su-phone", "11912345678");
-    expect(field("su-phone").value).toBe("(11) 91234-5678");
-  });
-
-  it("e-mail com domínio digitado errado sugere o certo e o clique corrige", () => {
-    setup();
-    fillIdentity();
-    type("su-email", "maria@gmial.com");
-    fireEvent.blur(field("su-email"));
-    fireEvent.click(screen.getByRole("button", { name: "maria@gmail.com" }));
-    expect(field("su-email").value).toBe("maria@gmail.com");
-  });
-
-  it("telefone sem DDD válido é barrado", () => {
-    setup();
-    fillIdentity();
-    type("su-email", "maria@gmail.com");
-    type("su-phone", "0112345678");
-    next();
-    expect(heading()).toBe("Como falamos com você");
-    expect(field("su-phone").getAttribute("aria-invalid")).toBe("true");
-  });
-
-  it("CPF com dígito errado não passa e CPF certo ganha a máscara", () => {
-    setup();
-    fillIdentity();
-    fillContact();
-    type("su-document", "52998224724");
-    expect(field("su-document").value).toBe("529.982.247-24");
-    next();
-    expect(heading()).toBe("Confirme seu documento");
-    expect(screen.getByText(/CPF inválido/)).toBeTruthy();
-    type("su-document", "52998224725");
-    next();
-    expect(heading()).toBe("Sobre o seu negócio");
-  });
-
-  it("pessoa jurídica pede razão social e CNPJ; trocar de tipo limpa o documento", () => {
-    setup();
-    fireEvent.click(screen.getByLabelText(/Pessoa jurídica/));
-    type("su-fullName", "Maria da Silva");
-    type("su-nickname", "Mari");
-    next();
-    fillContact();
-    expect(field("su-companyName")).toBeTruthy();
-    type("su-companyName", "Maria Digital LTDA");
-    type("su-document", "11222333000181");
-    expect(field("su-document").value).toBe("11.222.333/0001-81");
-    click("Voltar");
-    click("Voltar");
-    fireEvent.click(screen.getByLabelText(/Pessoa física/));
-    next();
-    next();
-    expect(field("su-document").value).toBe("");
-    expect(document.getElementById("su-companyName")).toBeNull();
-  });
-
-  it("negócio: os três campos são obrigatórios", () => {
-    setup();
-    fillIdentity();
-    fillContact();
-    fillDocument();
-    next();
-    expect(heading()).toBe("Sobre o seu negócio");
-    expect(screen.getAllByRole("alert").length).toBeGreaterThanOrEqual(1);
-    fillBusiness();
-    expect(heading()).toBe("Proteja sua conta");
-  });
-
-  it("senha: mostra as regras, avisa senha comum e exige confirmação igual", () => {
-    setup();
-    fillIdentity(); fillContact(); fillDocument(); fillBusiness();
+    fillCompany(); fillActivity(); fillRep(); fillPartners(); fillAddress();
     type("su-password", "abc");
     expect(screen.getByRole("list", { name: "Regras da senha" })).toBeTruthy();
-    expect(screen.getByRole("status").textContent).toMatch(/Senha fraca/);
     type("su-password", "Abcdef12!");
-    expect(screen.getByRole("status").textContent).toMatch(/Senha forte/);
     type("su-confirmPassword", "Abcdef12");
     next();
-    expect(heading()).toBe("Proteja sua conta");
+    expect(heading()).toBe("Senha de acesso");
     expect(screen.getByText("As senhas não são iguais.")).toBeTruthy();
   });
 
-  it("a revisão mostra tudo agrupado e só cria a conta com o aceite dos termos", () => {
+  it("a revisão mostra tudo agrupado e só envia com o aceite e a declaração", () => {
     setup();
     reachReview();
-    expect(heading()).toBe("Tudo certo?");
-    const person = screen.getByRole("region", { name: "Você" });
-    expect(within(person).getByText("Maria da Silva")).toBeTruthy();
-    expect(within(screen.getByRole("region", { name: "Documento" })).getByText("529.982.247-25")).toBeTruthy();
-    expect(within(screen.getByRole("region", { name: "Negócio" })).getByText("R$ 10 a 50 mil por mês")).toBeTruthy();
+    expect(heading()).toBe("Revise e envie");
+    expect(within(screen.getByRole("region", { name: "Empresa" })).getByText("11.222.333/0001-81")).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "Empresa" })).getByText("https://pagueexemplo.com.br")).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "Sócios" })).getByText("529.982.247-25, 100%")).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "Endereço" })).getByText("São Paulo / SP")).toBeTruthy();
     expect(screen.queryByText(/Abcdef12/)).toBeNull();
-    click("Criar conta");
+    click("Enviar cadastro");
     expect(screen.getByText(/Aceite os Termos de Uso/)).toBeTruthy();
+    expect(screen.getByText(/Confirme a declaração/)).toBeTruthy();
     expect(api.requestSignup).not.toHaveBeenCalled();
   });
 
   it("'Editar' na revisão volta ao passo certo e depois leva direto de volta à revisão", () => {
     setup();
     reachReview();
-    click("Editar contato");
-    expect(heading()).toBe("Como falamos com você");
-    type("su-email", "outra@gmail.com");
+    click("Editar responsável legal");
+    expect(heading()).toBe("Responsável legal");
+    type("su-email", "outra@pagueexemplo.com.br");
     click("Voltar à revisão");
-    expect(heading()).toBe("Tudo certo?");
-    expect(within(screen.getByRole("region", { name: "Contato" })).getByText("outra@gmail.com")).toBeTruthy();
+    expect(heading()).toBe("Revise e envie");
+    expect(within(screen.getByRole("region", { name: "Responsável legal" })).getByText("outra@pagueexemplo.com.br")).toBeTruthy();
   });
 
-  it("sem confirmação de e-mail: cria a conta, entra sozinho e avisa", async () => {
+  it("envia ao servidor só os campos que ele aceita, com o CNPJ como documento", async () => {
     api.requestSignup.mockResolvedValue({ ok: true, kind: null, message: "", requireVerification: false });
     api.signInSeller.mockResolvedValue(ok());
     const { onSuccess } = setup();
     reachReview();
-    fireEvent.click(field("su-acceptTerms"));
-    click("Criar conta");
+    accept();
+    click("Enviar cadastro");
     await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
-    const request = api.requestSignup.mock.calls[0][0];
-    expect(request).toMatchObject({
-      email: "maria@gmail.com",
+    expect(api.requestSignup.mock.calls[0][0]).toEqual({
+      email: "maria@pagueexemplo.com.br",
       password: "Abcdef12!",
       metadata: {
-        full_name: "Maria da Silva", nickname: "Mari", document_number: "52998224725", document_type: "cpf", phone: "11912345678",
-        segment: "infoproduto", monthly_revenue_band: "10k_50k", referral_source: "instagram", company_name: null,
+        full_name: "Maria da Silva", nickname: "Maria", document_number: "11222333000181", document_type: "cnpj", phone: "11912345678",
+        company_name: "Gateway Exemplo LTDA", segment: null, monthly_revenue_band: "acima_200k", referral_source: null,
       },
     });
-    expect(api.signInSeller).toHaveBeenCalledWith("maria@gmail.com", "Abcdef12!");
+    expect(api.signInSeller).toHaveBeenCalledWith("maria@pagueexemplo.com.br", "Abcdef12!");
     expect(api.toast).toHaveBeenCalled();
   });
 
-  it("pessoa jurídica manda a razão social e o tipo cnpj", async () => {
-    api.requestSignup.mockResolvedValue({ ok: true, kind: null, message: "", requireVerification: false });
-    api.signInSeller.mockResolvedValue(ok());
-    setup();
-    fireEvent.click(screen.getByLabelText(/Pessoa jurídica/));
-    fillIdentity();
-    fillContact();
-    type("su-companyName", "  Maria   Digital LTDA ");
-    type("su-document", "11222333000181");
-    next();
-    fillBusiness();
-    fillPassword();
-    fireEvent.click(field("su-acceptTerms"));
-    click("Criar conta");
-    await waitFor(() => expect(api.requestSignup).toHaveBeenCalled());
-    expect(api.requestSignup.mock.calls[0][0].metadata).toMatchObject({ document_type: "cnpj", document_number: "11222333000181", company_name: "Maria Digital LTDA" });
-  });
-
-  it("com confirmação de e-mail ligada mostra o painel de espera e não tenta entrar", async () => {
+  it("com confirmação de e-mail ligada mostra a espera, avisa a página e não tenta entrar", async () => {
     api.requestSignup.mockResolvedValue({ ok: true, kind: null, message: "", requireVerification: true });
-    const { onLogin } = setup();
+    const { onLogin, onCreated } = setup();
     reachReview();
-    fireEvent.click(field("su-acceptTerms"));
-    click("Criar conta");
-    expect(await screen.findByRole("heading", { name: "Confirme seu e-mail" })).toBeTruthy();
-    expect(screen.getByText("maria@gmail.com")).toBeTruthy();
+    accept();
+    click("Enviar cadastro");
+    expect(await screen.findByRole("heading", { name: "Confirme o e-mail" })).toBeTruthy();
+    expect(onCreated).toHaveBeenCalled();
+    expect(screen.getByText("maria@pagueexemplo.com.br")).toBeTruthy();
+    expect(screen.getByText(/análise de compliance/)).toBeTruthy();
     expect(api.signInSeller).not.toHaveBeenCalled();
     expect((screen.getByRole("button", { name: /Reenviar e-mail em/ }) as HTMLButtonElement).disabled).toBe(true);
     click("Já confirmei, entrar");
-    expect(onLogin).toHaveBeenCalledWith("maria@gmail.com");
+    expect(onLogin).toHaveBeenCalledWith("maria@pagueexemplo.com.br");
   });
 
-  it(`reenvio do e-mail só libera depois de ${VERIFY_RESEND_SECONDS} s e confirma quando sai`, async () => {
+  it(`reenvio do e-mail só libera depois de ${VERIFY_RESEND_SECONDS} s`, async () => {
     vi.useFakeTimers();
     api.requestSignup.mockResolvedValue({ ok: true, kind: null, message: "", requireVerification: true });
     api.resendSignupEmail.mockResolvedValue({ ok: true, message: "" });
     setup();
     reachReview();
-    fireEvent.click(field("su-acceptTerms"));
-    click("Criar conta");
+    accept();
+    click("Enviar cadastro");
     await flush();
     await act(async () => { await vi.advanceTimersByTimeAsync((VERIFY_RESEND_SECONDS + 1) * 1000); });
     click("Reenviar e-mail");
     await flush();
-    expect(api.resendSignupEmail).toHaveBeenCalledWith("maria@gmail.com");
+    expect(api.resendSignupEmail).toHaveBeenCalledWith("maria@pagueexemplo.com.br");
     expect(screen.getByText(/Enviamos o e-mail de novo/)).toBeTruthy();
   });
 
-  it("'Corrigir e-mail' volta ao passo do contato com os dados preservados", async () => {
+  it("'Corrigir e-mail' volta ao passo do responsável com os dados preservados", async () => {
     api.requestSignup.mockResolvedValue({ ok: true, kind: null, message: "", requireVerification: true });
     setup();
     reachReview();
-    fireEvent.click(field("su-acceptTerms"));
-    click("Criar conta");
-    await screen.findByRole("heading", { name: "Confirme seu e-mail" });
+    accept();
+    click("Enviar cadastro");
+    await screen.findByRole("heading", { name: "Confirme o e-mail" });
     click("Corrigir e-mail");
-    expect(heading()).toBe("Como falamos com você");
-    expect(field("su-email").value).toBe("maria@gmail.com");
+    expect(heading()).toBe("Responsável legal");
+    expect(field("su-email").value).toBe("maria@pagueexemplo.com.br");
   });
 
-  it("dado repetido: mensagem genérica com atalhos para entrar ou recuperar a senha, e os dados continuam na tela", async () => {
+  it("dado repetido: mensagem genérica com atalhos para entrar ou recuperar, e os dados continuam na tela", async () => {
     api.requestSignup.mockResolvedValue({ ok: false, kind: "rejected", message: SIGNUP_REJECTED_MESSAGE, requireVerification: false });
     const { onLogin, onRecover } = setup();
     reachReview();
-    fireEvent.click(field("su-acceptTerms"));
-    click("Criar conta");
+    accept();
+    click("Enviar cadastro");
     expect(await screen.findByText(SIGNUP_REJECTED_MESSAGE)).toBeTruthy();
-    expect(heading()).toBe("Tudo certo?");
+    expect(heading()).toBe("Revise e envie");
     click("Entrar na conta");
-    expect(onLogin).toHaveBeenCalledWith("maria@gmail.com");
+    expect(onLogin).toHaveBeenCalledWith("maria@pagueexemplo.com.br");
     click("Recuperar senha");
-    expect(onRecover).toHaveBeenCalledWith("maria@gmail.com");
-    expect((field("su-acceptTerms")).checked).toBe(true);
+    expect(onRecover).toHaveBeenCalledWith("maria@pagueexemplo.com.br");
+    expect(field("su-acceptTerms").checked).toBe(true);
   });
 
-  it("limite de tentativas e queda de rede mostram o aviso e deixam tentar de novo", async () => {
+  it("limite de tentativas mostra o aviso e deixa tentar de novo", async () => {
     api.requestSignup.mockResolvedValueOnce({ ok: false, kind: "rate_limited", message: "Muitas tentativas. Aguarde alguns minutos.", requireVerification: false });
     setup();
     reachReview();
-    fireEvent.click(field("su-acceptTerms"));
-    click("Criar conta");
+    accept();
+    click("Enviar cadastro");
     expect(await screen.findByText("Muitas tentativas. Aguarde alguns minutos.")).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Criar conta" }) as HTMLButtonElement).disabled).toBe(false);
     api.requestSignup.mockResolvedValueOnce({ ok: true, kind: null, message: "", requireVerification: true });
-    click("Criar conta");
-    expect(await screen.findByRole("heading", { name: "Confirme seu e-mail" })).toBeTruthy();
+    click("Enviar cadastro");
+    expect(await screen.findByRole("heading", { name: "Confirme o e-mail" })).toBeTruthy();
   });
 
-  it("conta criada mas login automático recusado: volta ao login com o e-mail e um aviso claro", async () => {
+  it("conta aberta mas login automático recusado: volta ao login com o e-mail e um aviso claro", async () => {
     api.requestSignup.mockResolvedValue({ ok: true, kind: null, message: "", requireVerification: false });
     api.signInSeller.mockResolvedValue(fail("invalid", "E-mail ou senha incorretos."));
     const { onLogin, onSuccess } = setup();
     reachReview();
-    fireEvent.click(field("su-acceptTerms"));
-    click("Criar conta");
+    accept();
+    click("Enviar cadastro");
     await waitFor(() => expect(onLogin).toHaveBeenCalled());
     expect(onSuccess).not.toHaveBeenCalled();
-    expect(onLogin.mock.calls[0][0]).toBe("maria@gmail.com");
-    expect(onLogin.mock.calls[0][1].message).toMatch(/Sua conta foi criada/);
+    expect(onLogin.mock.calls[0][0]).toBe("maria@pagueexemplo.com.br");
+    expect(onLogin.mock.calls[0][1].message).toMatch(/A conta foi aberta/);
   });
 
-  it("não cria duas contas com cliques repetidos", async () => {
+  it("não abre duas contas com cliques repetidos", async () => {
     let finish: (v: unknown) => void = () => {};
     api.requestSignup.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
     setup();
     reachReview();
-    fireEvent.click(field("su-acceptTerms"));
-    const form = screen.getByRole("form", { name: /Cadastro, passo 6 de 6/ });
+    accept();
+    const form = screen.getByRole("form", { name: /Cadastro, passo 7 de 7/ });
     fireEvent.submit(form);
     fireEvent.submit(form);
     expect(api.requestSignup).toHaveBeenCalledTimes(1);
     await act(async () => { finish({ ok: true, kind: null, message: "", requireVerification: true }); });
   });
 
-  it("a revisão não promete o que o produto não faz", async () => {
+  it("a revisão diz que a conta passa por análise e não promete aprovação automática", () => {
     setup();
     reachReview();
     const text = document.body.textContent ?? "";
-    expect(text).not.toMatch(/256|SSL|aviso[s]? de (venda|saque) por e-mail/i);
-    expect(text).toMatch(/A equipe confere o cadastro\. Aprovado, você cria produtos e saca\./);
+    expect(text).toMatch(/análise de compliance/);
+    expect(text).not.toMatch(/aprovação automática|aprovado na hora|instantâne|em minutos|256|SSL/i);
   });
 });
 
@@ -603,81 +569,5 @@ describe("recuperação de senha", () => {
     type("recovery-email", " Lucker@Example.com ");
     click("Voltar para o login");
     expect(onBack).toHaveBeenCalledWith("lucker@example.com");
-  });
-});
-
-/* ───────────────────────── painel ao lado ───────────────────────── */
-
-describe("painel ao lado do formulário", () => {
-  it("tem um motivo para cada passo do cadastro, sem promessa de prazo", async () => {
-    const { SIGNUP_STEPS, STEP_REASONS } = await import("@/features/auth/authModel");
-    expect(STEP_REASONS).toHaveLength(SIGNUP_STEPS.length);
-    const all = JSON.stringify(STEP_REASONS).toLowerCase();
-    for (const banned of ["minutos", "horas", "24h", "garantid", "instantâne"]) expect(all).not.toContain(banned);
-  });
-
-  it("explica o passo atual na estação do cadastro", async () => {
-    const { AuthAside } = await import("@/components/auth/AuthAside");
-    const { STEP_REASONS } = await import("@/features/auth/authModel");
-    const { rerender } = render(<AuthAside step={1} />);
-    expect(screen.getByRole("complementary", { name: "Sobre este passo" })).toBeTruthy();
-    expect(screen.getByText(STEP_REASONS[0].title)).toBeTruthy();
-    rerender(<AuthAside step={3} />);
-    expect(screen.getByText(STEP_REASONS[2].title)).toBeTruthy();
-  });
-
-  it("monta a prévia da conta com o que a pessoa digitou, com o documento mascarado e sem a senha", async () => {
-    const { buildAccountPreview, EMPTY_SIGNUP } = await import("@/features/auth/authModel");
-    const form = {
-      ...EMPTY_SIGNUP, fullName: "  maria  da   Silva ", nickname: "Mari", email: " Maria@Gmail.com ", phone: "11912345678",
-      document: "529.982.247-25", segment: "infoproduto", monthlyRevenue: "10k_50k", referralSource: "instagram",
-      password: "Abcdef12!", confirmPassword: "Abcdef12!",
-    };
-    const p = buildAccountPreview(form, 6);
-    expect(p).toMatchObject({
-      initials: "MS", greetingName: "Mari", fullName: "maria da Silva", email: "maria@gmail.com", phone: "(11) 91234-5678",
-      documentLabel: "CPF", documentMasked: "•••.•••.247-25", segmentLabel: "Curso / Infoproduto", passwordLevel: 3, ready: true, created: false,
-    });
-    expect(JSON.stringify(p)).not.toContain("Abcdef12");
-    expect(JSON.stringify(p)).not.toContain("529");
-    // Documento incompleto não aparece; CNPJ exige a razão social para ficar pronta.
-    expect(buildAccountPreview({ ...form, document: "529.982" }, 3).documentMasked).toBe("");
-    const pj = buildAccountPreview({ ...form, accountType: "cnpj", document: "11.222.333/0001-81" }, 6);
-    expect(pj.documentMasked).toBe("••.•••.333/0001-81");
-    expect(pj.ready).toBe(false);
-    expect(buildAccountPreview({ ...form, accountType: "cnpj", document: "11.222.333/0001-81", companyName: "Loja da Mari Ltda" }, 6).ready).toBe(true);
-  });
-
-  it("mostra a prévia no painel do cadastro, fora do leitor de tela, sem expor o documento completo", async () => {
-    const { AuthAside } = await import("@/components/auth/AuthAside");
-    const { buildAccountPreview, EMPTY_SIGNUP } = await import("@/features/auth/authModel");
-    const preview = buildAccountPreview({ ...EMPTY_SIGNUP, fullName: "Maria da Silva", nickname: "Mari", document: "52998224725" }, 3);
-    render(<AuthAside mode="signup" step={3} preview={preview} />);
-    const card = screen.getByTestId("account-preview");
-    expect(card.getAttribute("aria-hidden")).toBe("true");
-    expect(card.textContent).toContain("Maria da Silva");
-    expect(card.textContent).toContain("•••.•••.247-25");
-    expect(card.textContent).not.toContain("52998224725");
-  });
-
-  it("na revisão explica o que acontece depois de criar a conta", async () => {
-    const { AuthAside } = await import("@/components/auth/AuthAside");
-    render(<AuthAside step={6} />);
-    const next = screen.getByRole("list", { name: "Depois de criar a conta" });
-    expect(within(next).getAllByRole("listitem")).toHaveLength(3);
-    expect(next.textContent).toContain("Envia os documentos");
-    expect(next.textContent).toContain("Aprovado, você cria produtos e saca.");
-  });
-
-  it("mantém uma prévia mascarada e o contexto junto ao formulário", async () => {
-    const { SignupFlow } = await import("@/features/auth/SignupFlow");
-    const { STEP_REASONS } = await import("@/features/auth/authModel");
-    render(<SignupFlow onSuccess={vi.fn()} onLogin={vi.fn()} onRecover={vi.fn()} />);
-    expect(screen.getByText(STEP_REASONS[0].title)).toBeTruthy();
-    fireEvent.change(field("su-fullName"), { target: { value: "Maria da Silva" } });
-    fireEvent.change(field("su-nickname"), { target: { value: "Mari" } });
-    const preview = screen.getByTestId("account-preview");
-    expect(preview.textContent).toContain("Maria da Silva");
-    expect(preview.getAttribute("aria-hidden")).toBe("true");
   });
 });

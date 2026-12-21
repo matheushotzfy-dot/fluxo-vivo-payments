@@ -4,8 +4,8 @@
  * Erro de campo sempre aparece embaixo do campo (`role="alert"`), ligado por `aria-describedby`,
  * e a cor de erro vem de `aria-invalid`: nada depende só de cor.
  */
-import { forwardRef, useEffect, useState, type InputHTMLAttributes, type ReactNode, type Ref } from "react";
-import { AlertCircle, Check, Eye, EyeOff } from "lucide-react";
+import { forwardRef, useEffect, useState, type InputHTMLAttributes, type ReactNode, type Ref, type SelectHTMLAttributes } from "react";
+import { AlertCircle, Check, ChevronDown, Eye, EyeOff } from "lucide-react";
 import { Icon } from "@/components/kit";
 import { cn } from "@/lib/utils";
 import { passwordRules, passwordStrength, secondsLeft } from "./authModel";
@@ -95,14 +95,14 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
       id={id}
       aria-invalid={error ? true : undefined}
       aria-describedby={describedBy(id, error, hint)}
-      className={cn("cn-input cn-input--lg en-input", !trailing && className)}
+      className={cn("cn-input en-input", !trailing && className)}
       {...input}
     />
   );
   return (
     <FieldShell id={id} label={label} error={error} hint={hint} className={wrapperClassName} aside={labelAside}>
       {trailing ? (
-        <div className={cn("cn-group cn-group--lg en-group", className)} data-invalid={error ? "true" : undefined}>
+        <div className={cn("cn-group en-group", className)} data-invalid={error ? "true" : undefined}>
           {control}
           <span className="cn-affix cn-affix--end en-affix">{trailing}</span>
         </div>
@@ -306,3 +306,40 @@ export function useCountdown() {
 
   return { seconds: secondsLeft(until, now), start };
 }
+
+/* ───────────────────────── lista de escolha (select nativo) ───────────────────────── */
+
+interface SelectFieldProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, "id"> {
+  id: string;
+  label: ReactNode;
+  error?: string;
+  hint?: ReactNode;
+  placeholder?: string;
+  options: ReadonlyArray<{ value: string; label: string }>;
+  wrapperClassName?: string;
+}
+
+/** Select nativo com a mesma casca dos campos (teclado, leitor de tela e celular funcionam como no sistema). */
+export const SelectField = forwardRef<HTMLSelectElement, SelectFieldProps>(function SelectField(
+  { id, label, error, hint, placeholder, options, wrapperClassName, className, ...select },
+  ref,
+) {
+  return (
+    <FieldShell id={id} label={label} error={error} hint={hint} className={wrapperClassName}>
+      <span className="en-select">
+        <select
+          ref={ref}
+          id={id}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy(id, error, hint)}
+          className={cn("cn-input en-input", className)}
+          {...select}
+        >
+          {placeholder !== undefined && <option value="" disabled>{placeholder}</option>}
+          {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+        <ChevronDown aria-hidden="true" />
+      </span>
+    </FieldShell>
+  );
+});

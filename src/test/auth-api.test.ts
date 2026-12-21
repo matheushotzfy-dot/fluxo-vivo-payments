@@ -19,7 +19,7 @@ vi.mock("@/integrations/supabase/client", () => ({
 import {
   LOGIN_TIMEOUT_MS, SIGNUP_REJECTED_MESSAGE, completePasswordReset, requestRecoveryCode, requestSignup, resendSignupEmail, signInSeller,
 } from "@/features/auth/authApi";
-import { buildSignupRequest, EMPTY_SIGNUP } from "@/features/auth/authModel";
+import { buildKybSignupRequest, emptyKyb } from "@/features/auth/kybModel";
 
 /** Erro como o supabase-js devolve quando a função responde 4xx/5xx: texto genérico + a resposta crua em `context`. */
 const httpError = (status: number, body: unknown) => ({
@@ -108,9 +108,9 @@ describe("signInSeller", () => {
 });
 
 describe("requestSignup", () => {
-  const request = buildSignupRequest({
-    ...EMPTY_SIGNUP, accountType: "cpf", fullName: "Maria da Silva", nickname: "Mari", email: "maria@gmail.com", phone: "(11) 91234-5678",
-    document: "529.982.247-25", segment: "infoproduto", monthlyRevenue: "10k_50k", referralSource: "instagram", password: "Abcdef12!", confirmPassword: "Abcdef12!", acceptTerms: true,
+  const request = buildKybSignupRequest({
+    ...emptyKyb(), cnpj: "11.222.333/0001-81", legalName: "Gateway Exemplo LTDA", repName: "Maria da Silva", email: "maria@gmail.com",
+    phone: "(11) 91234-5678", monthlyVolume: "2m_10m", password: "Abcdef12!", confirmPassword: "Abcdef12!", acceptTerms: true, declareTruth: true,
   });
 
   it("manda o pedido pronto para a função e informa se falta confirmar o e-mail", async () => {

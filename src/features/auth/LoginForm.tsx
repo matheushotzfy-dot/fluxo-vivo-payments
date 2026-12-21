@@ -72,7 +72,7 @@ export function LoginForm({ initialEmail = "", notice, onSuccess, onCreateAccoun
 
   return (
     <div className="en-login">
-      <AuthHeading title="Entre na sua conta" sub="Saldo, vendas e saques esperando por você no painel." />
+      <AuthHeading title="Entrar" sub="Acesse o painel da sua empresa na CoinPag Sub." />
 
       <form onSubmit={handleSubmit} noValidate className="en-form" aria-label="Entrar na conta">
         {notice && <FormNotice tone={notice.tone}>{notice.message}</FormNotice>}
@@ -85,7 +85,7 @@ export function LoginForm({ initialEmail = "", notice, onSuccess, onCreateAccoun
           value={email}
           onChange={(e) => { setEmail(e.target.value); if (errors.email) setErrors((p) => ({ ...p, email: undefined })); }}
           error={errors.email}
-          placeholder="seu@email.com"
+          placeholder="nome@suaempresa.com.br"
           autoComplete="username"
           inputMode="email"
           autoCapitalize="none"
@@ -123,8 +123,8 @@ export function LoginForm({ initialEmail = "", notice, onSuccess, onCreateAccoun
       </form>
 
       <p className="en-switch">
-        Ainda não tem conta?{" "}
-        <button type="button" onClick={onCreateAccount} className={linkButtonClass}>Criar conta</button>
+        Sua empresa ainda não tem conta?{" "}
+        <button type="button" onClick={onCreateAccount} className={linkButtonClass}>Abrir conta</button>
       </p>
     </div>
   );

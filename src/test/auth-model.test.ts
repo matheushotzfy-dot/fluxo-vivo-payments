@@ -1,29 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
-  EMPTY_SIGNUP, buildSignupRequest, fieldsOfStep, firstInvalidStep, formatDocument, formatPhone, passwordRules,
-  passwordStrength, phoneDigits, secondsLeft, stepErrors, suggestEmail, summarySections, validateCompanyName,
-  validateDocument, validateEmail, validateField, validateFullName, validateNickname, validatePassword,
-  validatePasswordConfirmation, validatePhone, type SignupForm,
+  formatDocument, formatPhone, passwordRules, passwordStrength, phoneDigits, secondsLeft, suggestEmail, validateCompanyName,
+  validateDocument, validateEmail, validateFullName, validateNickname, validatePassword, validatePasswordConfirmation, validatePhone,
 } from "@/features/auth/authModel";
 
 const VALID_CPF = "529.982.247-25";
 const VALID_CNPJ = "11.222.333/0001-81";
-
-const filled = (over: Partial<SignupForm> = {}): SignupForm => ({
-  ...EMPTY_SIGNUP,
-  fullName: "Maria  da Silva ",
-  nickname: " Mari ",
-  email: " Maria@Gmail.com ",
-  phone: "(11) 91234-5678",
-  document: VALID_CPF,
-  segment: "infoproduto",
-  monthlyRevenue: "ate_10k",
-  referralSource: "instagram",
-  password: "Abcdef12",
-  confirmPassword: "Abcdef12",
-  acceptTerms: true,
-  ...over,
-});
 
 describe("máscaras", () => {
   it("formata CPF e CNPJ enquanto digita e corta no tamanho", () => {
@@ -166,74 +148,7 @@ describe("senha", () => {
   });
 });
 
-describe("passos", () => {
-  it("cada passo valida só os campos dele", () => {
-    expect(fieldsOfStep(1, "cpf")).toEqual(["fullName", "nickname"]);
-    expect(fieldsOfStep(3, "cpf")).toEqual(["document"]);
-    expect(fieldsOfStep(3, "cnpj")).toEqual(["document", "companyName"]);
-    expect(fieldsOfStep(6, "cpf")).toEqual(["acceptTerms"]);
-  });
-
-  it("formulário vazio acusa o primeiro passo; preenchido passa em todos", () => {
-    expect(firstInvalidStep(EMPTY_SIGNUP)).toBe(1);
-    expect(firstInvalidStep(filled())).toBeNull();
-    expect(Object.keys(stepErrors(1, EMPTY_SIGNUP))).toEqual(["fullName", "nickname"]);
-  });
-
-  it("razão social só é cobrada em conta PJ", () => {
-    expect(validateField("companyName", filled())).toBe("");
-    expect(firstInvalidStep(filled({ accountType: "cnpj", document: VALID_CNPJ }))).toBe(3);
-    expect(firstInvalidStep(filled({ accountType: "cnpj", document: VALID_CNPJ, companyName: "Acme Ltda" }))).toBeNull();
-  });
-
-  it("aponta o passo certo quando o dado errado é de um passo anterior", () => {
-    expect(firstInvalidStep(filled({ phone: "(11) 12" }))).toBe(2);
-    expect(firstInvalidStep(filled({ segment: "" }))).toBe(4);
-    expect(firstInvalidStep(filled({ confirmPassword: "outra" }))).toBe(5);
-    expect(firstInvalidStep(filled({ acceptTerms: false }))).toBe(6);
-  });
-});
-
-describe("envio", () => {
-  it("monta o corpo limpo para a conta de pessoa física", () => {
-    const body = buildSignupRequest(filled());
-    expect(body.email).toBe("maria@gmail.com");
-    expect(body.password).toBe("Abcdef12");
-    expect(body.metadata).toEqual({
-      full_name: "Maria da Silva",
-      nickname: "Mari",
-      document_number: "52998224725",
-      document_type: "cpf",
-      phone: "11912345678",
-      referral_source: "instagram",
-      company_name: null,
-      segment: "infoproduto",
-      monthly_revenue_band: "ate_10k",
-    });
-  });
-
-  it("conta PJ leva a razão social e o tipo cnpj", () => {
-    const body = buildSignupRequest(filled({ accountType: "cnpj", document: VALID_CNPJ, companyName: "  Acme   Ltda " }));
-    expect(body.metadata.document_type).toBe("cnpj");
-    expect(body.metadata.document_number).toBe("11222333000181");
-    expect(body.metadata.company_name).toBe("Acme Ltda");
-  });
-
-  it("resumo mostra os rótulos, não os códigos, agrupado pelo passo de cada dado", () => {
-    const sections = summarySections(filled());
-    expect(sections.map((s) => [s.title, s.step])).toEqual([["Você", 1], ["Contato", 2], ["Documento", 3], ["Negócio", 4]]);
-    const rows = Object.fromEntries(sections.flatMap((s) => s.rows).map((r) => [r.label, r.value]));
-    expect(rows["O que vende"]).toBe("Curso / Infoproduto");
-    expect(rows["Faturamento"]).toBe("Até R$ 10 mil por mês");
-    expect(rows["Conheceu por"]).toBe("Instagram");
-    expect(rows["CPF"]).toBe(VALID_CPF);
-    expect(rows["WhatsApp"]).toBe("(11) 91234-5678");
-    expect(rows["Razão social"]).toBeUndefined();
-    const company = summarySections(filled({ accountType: "cnpj", document: VALID_CNPJ, companyName: "Acme" }));
-    expect(company[2].rows.map((r) => r.label)).toEqual(["Razão social", "CNPJ"]);
-    expect(company[0].rows[1].label).toBe("Responsável");
-  });
-
+describe("tempo", () => {
   it("segundos restantes nunca ficam negativos", () => {
     expect(secondsLeft(10_500, 10_000)).toBe(1);
     expect(secondsLeft(15_000, 10_000)).toBe(5);
