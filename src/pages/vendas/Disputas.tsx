@@ -132,7 +132,7 @@ export default function Disputas() {
                             </div>
                           )}
                           {answer && (
-                            <Button size="sm" variant={d.response ? "soft" : "primary"} onClick={() => setTarget(d)}>{d.response ? "Trocar a defesa" : "Responder"}</Button>
+                            <Button size="sm" variant={d.response ? "ghost" : "soft"} onClick={() => setTarget(d)}>{d.response ? "Trocar a defesa" : "Responder"}</Button>
                           )}
                         </div>
                       </li>
