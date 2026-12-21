@@ -375,7 +375,7 @@ export default function PixLote() {
         </Card>
       )}
 
-      <Drawer className="ox-pop" open={!!current} onOpenChange={(o) => { if (!o) setOpen(null); }} title={current ? `Lote ${current.id}` : ""} description={current ? `${current.arquivo}, enviado em ${fmtCompleto(current.criadoEm)}` : undefined}
+      <Drawer className="ox-pop" open={!!current} onOpenChange={(o) => { if (!o) setOpen(null); }} title={current ? current.arquivo : ""} description={current ? `${current.id}, enviado em ${fmtCompleto(current.criadoEm)}` : undefined}
         footer={current?.status === "aguardando_aprovacao" ? (
           <><Button variant="ghost" onClick={() => cancelar(current)}>Cancelar lote</Button>
             <Button variant="primary" icon={<ShieldCheck aria-hidden />} onClick={() => aprovar(current)} disabled={current.criadoPor === "Você"} title={current.criadoPor === "Você" ? "Quem enviou não aprova o próprio lote" : undefined}>Aprovar com senha</Button></>

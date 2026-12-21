@@ -190,7 +190,7 @@ const jobs: ReportJob[] = [
 /** Dia do calendário de São Paulo ("2026-12-20"): `toISOString` dava o dia seguinte depois das 21 h. */
 const spDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 // Volume por dia: as entradas e saídas Pix de cada dia (subWorld), as mesmas do Extrato e da Visão geral.
-const daily = Array.from({ length: 30 }, (_, i) => { const d = dayAgg(29 - i); return { day: worldDay(d.start), in: d.in, out: d.out }; });
+const daily = Array.from({ length: 30 }, (_, i) => { const d = dayAgg(29 - i); return { day: worldDay(d.start), in: d.in, out: d.out, inCnt: d.inCnt, fee: d.fee }; });
 const bySub = [...subcontas].sort((a, b) => b.volume30d - a.volume30d).slice(0, 8).map((s) => ({ id: s.id, name: s.name, volume: s.volume30d }));
 
 /* ---------------- Logs da API ---------------- */

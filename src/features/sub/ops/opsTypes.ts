@@ -169,7 +169,7 @@ export interface SubOpsShowcase {
   companyLimits: SubcontaLimits;
   split: { rules: SplitRule[]; executions: SplitExecution[]; fee: { pct: number; fixed: number } };
   med: { cases: MedCase[]; rate30d: number; rateLimit: number };
-  reports: { jobs: ReportJob[]; daily: Array<{ day: string; in: number; out: number }>; bySub: Array<{ id: string; name: string; volume: number }> };
+  reports: { jobs: ReportJob[]; daily: Array<{ day: string; in: number; out: number; /** Cobranças pagas no dia. */ inCnt?: number; /** Tarifas do dia. */ fee?: number }>; bySub: Array<{ id: string; name: string; volume: number }> };
   logs: ApiLog[];
   fees: FeeLine[];
   limits: LimitLine[];
