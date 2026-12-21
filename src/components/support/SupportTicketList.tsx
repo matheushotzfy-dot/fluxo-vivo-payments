@@ -15,6 +15,10 @@ export interface SupportTicketListProps {
   /** Na conversa aberta a lista vira coluna lateral e ganha o atalho de volta à central. */
   docked?: boolean;
   onSelect: (id: string) => void; onNew: () => void; onRetry: () => void; onEnableNotify: () => void; onHome?: () => void;
+  /** Bloco acima da lista (o cartão da gerente). */
+  top?: React.ReactNode;
+  /** Esconde o botão de abrir chamado da lista (a página já tem um no topo). */
+  hideNew?: boolean;
 }
 
 /**
@@ -67,14 +71,15 @@ export function SupportTicketList(p: SupportTicketListProps) {
 
   return (
     <aside aria-label="Seus chamados" className={cn('sp-list', p.docked && 'sp-list-docked')}>
+      {p.top}
       <header className="sp-list-head">
-        {p.docked && p.onHome && (
+        {p.docked && p.onHome && p.selectedId && (
           <IconButton label="Voltar para a central de ajuda" variant="soft" size="sm" onClick={p.onHome}><ArrowLeft aria-hidden /></IconButton>
         )}
         <h2>
           Seus chamados{open > 0 && !p.docked && <small>{open} em aberto</small>}
         </h2>
-        <Button size="sm" variant={p.docked ? 'soft' : 'primary'} icon={<Plus aria-hidden />} onClick={p.onNew} aria-label="Abrir chamado">{p.docked ? 'Novo' : 'Abrir chamado'}</Button>
+        {!p.hideNew && <Button size="sm" variant={p.docked ? 'soft' : 'primary'} icon={<Plus aria-hidden />} onClick={p.onNew} aria-label="Abrir chamado">{p.docked ? 'Novo' : 'Abrir chamado'}</Button>}
       </header>
 
       {p.tickets.length > 5 && (

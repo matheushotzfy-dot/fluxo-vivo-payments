@@ -280,3 +280,28 @@
   [data-cn] .sp-compose-keys { display: none; }
   [data-cn] .sp-pick { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ── Desenho v2 da sub (docs/design/sub/v2/28-suporte.html): lista com a gerente no topo ao lado da conversa
+      (ou da ajuda, sem chamado aberto), mensagens em bolhas discretas. ── */
+[data-cn] .sp-mgr { display: flex; align-items: center; gap: 12px; padding: 18px 20px; border-bottom: 1px solid var(--cn-hair); background: linear-gradient(180deg, rgb(255 122 26 / .06), transparent); }
+[data-cn] .sp-mgr b { display: block; font-weight: 600; }
+[data-cn] .sp-mgr small { display: block; font-size: 12.5px; color: rgb(var(--cn-ink-3)); margin-top: 2px; }
+[data-cn] .sp-mgr em { font-style: normal; color: rgb(var(--cn-ok)); }
+[data-cn] .sp-shell--home { align-items: start; }
+[data-cn] .sp-shell-help { min-width: 0; }
+[data-cn] .sp-board--bare { display: block; }
+[data-cn] .sp-home[data-bare] { display: flex; flex-direction: column; gap: 16px; }
+[data-cn] .sp-bare-title { font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
+[data-cn] .sp-bubble { border-radius: 16px 16px 16px 6px; font-size: 14px; background: rgb(var(--cn-surface-2)); box-shadow: 0 0 0 1px var(--cn-hair) inset; }
+[data-cn] .sp-bubble[data-mine="true"] { border-radius: 16px 16px 6px 16px; color: rgb(var(--cn-ink)); background: rgb(255 122 26 / .08); box-shadow: 0 0 0 1px rgb(255 122 26 / .3) inset; }
+[data-cn] .sp-bubble[data-mine="true"] a { color: rgb(var(--cn-accent-2)); }
+[data-cn] .sp-bubble[data-mine="true"] .sp-chip { color: rgb(var(--cn-accent-2)); background: rgb(255 122 26 / .12); }
+[data-cn] .sp-ticket[aria-current="true"] { box-shadow: inset 2px 0 0 rgb(var(--cn-accent)); }
+@media (max-width: 1280px) {
+  [data-cn] .sp-shell--home { display: flex; flex-direction: column; flex: none; min-height: auto; }
+  [data-cn] .sp-shell--home > * { width: 100%; min-width: 0; }
+  [data-cn] .sp-shell--home > .sp-shell-list { display: flex; flex: none; }
+  [data-cn] .sp-shell--home .sp-list { min-width: 0; width: 100%; }
+  [data-cn] .sp-shell--home .sp-list { max-height: none; height: auto; overflow: visible; }
+  [data-cn] .sp-shell--home .sp-list-body { overflow: visible; max-height: none; }
+}

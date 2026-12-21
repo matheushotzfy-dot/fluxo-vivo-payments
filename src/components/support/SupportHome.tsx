@@ -14,6 +14,8 @@ export interface SupportHomeProps {
   unread: SupportTicket[];
   onOpenTicket: (id: string) => void;
   onNew: (prefill?: { category?: CategoryId; subject?: string }) => void;
+  /** Só a ajuda (busca, assuntos e respostas), sem o título da página nem a lista: vai ao lado da lista de chamados. */
+  bare?: boolean;
 }
 
 const TOPICS = SELLER_CATEGORIES.filter((c) => c.id !== 'other');
@@ -22,7 +24,7 @@ const TOPICS = SELLER_CATEGORIES.filter((c) => c.id !== 'other');
  * Entrada do suporte: busca nas respostas, os assuntos e as respostas do assunto escolhido (ou as mais procuradas).
  * O caminho para a equipe fica no fim de cada resultado, já com o assunto, para o chamado chegar no lugar certo.
  */
-export function SupportHome({ firstName, side, hasOpen, unread, onOpenTicket, onNew }: SupportHomeProps) {
+export function SupportHome({ firstName, side, hasOpen, unread, onOpenTicket, onNew, bare }: SupportHomeProps) {
   const [query, setQuery] = useState('');
   const [topic, setTopic] = useState<CategoryId | null>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -40,11 +42,12 @@ export function SupportHome({ firstName, side, hasOpen, unread, onOpenTicket, on
 
   return (
     <>
-      <PageHeader className="cn-rise" title={`Como podemos ajudar${firstName ? `, ${firstName}` : ''}?`}
-        subtitle={<>Busque a sua dúvida ou escolha um assunto. Se não resolver, <b>a equipe responde por aqui</b>.</>} />
+      {!bare && <PageHeader className="cn-rise" title={`Como podemos ajudar${firstName ? `, ${firstName}` : ''}?`}
+        subtitle={<>Busque a sua dúvida ou escolha um assunto. Se não resolver, <b>a equipe responde por aqui</b>.</>} />}
 
-      <div className="sp-board">
-        <div className="sp-home" data-open={hasOpen || undefined} data-att={newest ? true : undefined}>
+      <div className={bare ? 'sp-board sp-board--bare' : 'sp-board'}>
+        <div className="sp-home" data-open={hasOpen || undefined} data-att={newest ? true : undefined} data-bare={bare || undefined}>
+          {bare && <h2 className="sp-bare-title">Como podemos ajudar{firstName ? `, ${firstName}` : ''}?</h2>}
           {newest && (
             <div role="status" className="sp-attention cn-rise">
               <span className="sp-attention-ic" aria-hidden><Icon name="bell" /></span>
@@ -83,7 +86,7 @@ export function SupportHome({ firstName, side, hasOpen, unread, onOpenTicket, on
             </div>
           </section>
 
-          <div className="sp-home-side cn-rise" style={{ '--d': 2 } as React.CSSProperties}>{side}</div>
+          {!bare && <div className="sp-home-side cn-rise" style={{ '--d': 2 } as React.CSSProperties}>{side}</div>}
 
           <Card as="section" aria-labelledby="sp-answers-title" className="sp-answers cn-rise" style={{ '--d': 2 } as React.CSSProperties}>
             <div className="sp-answers-head">

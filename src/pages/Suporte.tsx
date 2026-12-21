@@ -15,7 +15,9 @@ import {
   SELLER_CATEGORIES, EMPTY_DRAFT, categoryById, isUnread, mergeAttachments, ticketStage,
   type CategoryId, type ComposerDraft,
 } from '@/components/support/supportModel';
-import { CnRoot, PageHeader, useCnAttrs } from '@/components/kit';
+import { Button, CnRoot, Initials, PageHeader, useCnAttrs } from '@/components/kit';
+import { Plus } from 'lucide-react';
+import { useSubShowcase } from '@/features/sub/useSubShowcase';
 import '@/components/support/suporte.css';
 
 // No celular a conversa vira uma tela cheia por cima da casca (cara de app de mensagens). A casca tem
@@ -107,8 +109,17 @@ export default function Suporte() {
     if (state === 'denied') toast.error('O navegador bloqueou os avisos. Libere nas configurações do site para ligar.');
   };
 
+  // A gerente da conta só existe no vitrine (no site real a equipe responde pelos chamados, sem gerente nomeada).
+  const show = useSubShowcase();
+  const manager = show ? (
+    <div className="sp-mgr">
+      <Initials name={show.manager.name} tone="or" />
+      <span className="min-w-0 flex-1"><b>{show.manager.name}</b><small><em>Disponível</em>, sua gerente, seg a sex das 9h às 18h</small></span>
+    </div>
+  ) : null;
   const list = (docked: boolean) => (
     <SupportTicketList tickets={support.tickets} seen={support.seen} selectedId={support.selectedId} loading={support.loading} error={support.listError}
+      top={manager} hideNew
       notify={notify} docked={docked} onSelect={openTicket} onNew={() => openComposer()} onRetry={support.reloadList}
       onEnableNotify={() => { void enableNotify(); }} onHome={() => { if (!support.sending) support.select(null); }} />
   );
@@ -120,22 +131,26 @@ export default function Suporte() {
     <CnRoot area="seller" className="sp-root">
       <Seo title="Suporte | CoinPag" description="Seus chamados e conversas com a equipe CoinPag." path="/suporte" noindex />
       <main className="cn-page sp-page" data-mode={support.selected ? 'chat' : 'home'}>
-        {support.selected ? (
-          <>
-            <PageHeader className="sp-chat-head" title="Suporte" subtitle="Seus chamados e a conversa com a equipe." />
-            {wrapChat(<div className="sp-shell cn-rise">
-              <div className="sp-shell-list">{list(true)}</div>
-              <SupportConversation key={support.selected.id} ticket={support.selected} messages={support.messages} loading={support.loadingThread} error={support.threadError} visible
-                reply={reply} files={files} sending={support.sending} typing={others}
-                onBack={() => { if (!support.sending) support.select(null); }} onRetry={support.reloadThread}
-                onReply={(v) => setReplies((r) => ({ ...r, [support.selected!.id]: v }))} onTyping={notifyTyping}
-                onFiles={(next) => setReplyFiles((f) => ({ ...f, [support.selected!.id]: next }))}
-                onAddFiles={(incoming) => addFiles(incoming, files, (next) => setReplyFiles((f) => ({ ...f, [support.selected!.id]: next })))}
-                onSend={() => { void send(); }} statusBusy={support.changingStatus} onStatus={(status) => { void changeStatus(status); }} />
-            </div>)}
-          </>
+        <PageHeader className="sp-chat-head cn-rise" title="Suporte" subtitle="Fale com a sua gerente e acompanhe cada chamado, com o histórico guardado."
+          actions={<Button icon={<Plus aria-hidden />} onClick={() => openComposer()}>Abrir chamado</Button>} />
+        {support.selected ? wrapChat(
+          <div className="sp-shell cn-rise">
+            <div className="sp-shell-list">{list(true)}</div>
+            <SupportConversation key={support.selected.id} ticket={support.selected} messages={support.messages} loading={support.loadingThread} error={support.threadError} visible
+              reply={reply} files={files} sending={support.sending} typing={others}
+              onBack={() => { if (!support.sending) support.select(null); }} onRetry={support.reloadThread}
+              onReply={(v) => setReplies((r) => ({ ...r, [support.selected!.id]: v }))} onTyping={notifyTyping}
+              onFiles={(next) => setReplyFiles((f) => ({ ...f, [support.selected!.id]: next }))}
+              onAddFiles={(incoming) => addFiles(incoming, files, (next) => setReplyFiles((f) => ({ ...f, [support.selected!.id]: next })))}
+              onSend={() => { void send(); }} statusBusy={support.changingStatus} onStatus={(status) => { void changeStatus(status); }} />
+          </div>,
         ) : (
-          <SupportHome firstName={firstName} side={list(false)} hasOpen={hasOpen} unread={unread} onOpenTicket={openTicket} onNew={openComposer} />
+          <div className="sp-shell sp-shell--home cn-rise">
+            <div className="sp-shell-list">{list(true)}</div>
+            <div className="sp-shell-help">
+              <SupportHome bare firstName={firstName} side={null} hasOpen={hasOpen} unread={unread} onOpenTicket={openTicket} onNew={openComposer} />
+            </div>
+          </div>
         )}
       </main>
 
