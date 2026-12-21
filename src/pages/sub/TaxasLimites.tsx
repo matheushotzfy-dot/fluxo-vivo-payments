@@ -9,8 +9,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowDownLeft, ArrowUpRight, Layers, Moon, Percent, ShieldAlert, TrendingUp, Undo2, Wallet } from "lucide-react";
-import { Button, Card, CnRoot, Dialog, ErrorState, Field, Input, Money, Notice, PageHeader, Select, Skeleton, StatusTag, Textarea } from "@/components/kit";
+import { ArrowDownLeft, ArrowRight, ArrowUpRight, Calculator, CalendarDays, Hash, Info, Landmark, Layers, Moon, QrCode, Send, ShieldAlert, TrendingUp, Undo2, Wallet, type LucideIcon } from "lucide-react";
+import { Amount, Bar, Button, Card, CardHead, CnRoot, Dialog, ErrorState, Field, Grid, Input, Note, PageHeader, SectionTitle, Select, Skeleton, StatusChip, Textarea, TileIcon, type SubTone } from "@/components/kit";
 import { Seo } from "@/components/Seo";
 import { useOpsShowcase } from "@/features/sub/ops/useOpsShowcase";
 import { useSubFees } from "@/features/sub/ops/useSubFees";
@@ -18,25 +18,24 @@ import type { FeeLine, LimitLine, LimitRequest } from "@/features/sub/ops/opsTyp
 import { chargeFee } from "@/features/sub/ops/splitModel";
 import { reasonProblem } from "@/features/sub/ops/subcontaModel";
 import { fmtDate, fmtInt, parseMoney } from "@/features/sub/ops/opsFormat";
-import { HBar, St, rise } from "@/features/sub/ops/OpsParts";
 import "@/features/sub/ops/ops.css";
+import "./taxas.css";
 
-const FEE_ICON: Record<string, JSX.Element> = {
-  pix_in: <ArrowDownLeft aria-hidden />, pix_out: <ArrowUpRight aria-hidden />, refund: <Undo2 aria-hidden />, med: <ShieldAlert aria-hidden />,
-  withdraw: <Wallet aria-hidden />, internal: <Layers aria-hidden />,
+const FEE_ICON: Record<string, [LucideIcon, SubTone]> = {
+  pix_in: [ArrowDownLeft, "ok"], pix_out: [ArrowUpRight, "neutral"], refund: [Undo2, "warn"], med: [ShieldAlert, "bad"],
+  withdraw: [Wallet, "neutral"], internal: [Layers, "neutral"],
 };
+const LIMIT_ICON: Record<string, LucideIcon> = { per_charge: QrCode, per_tx: Send, daily: CalendarDays, nightly: Moon, monthly: Landmark, count: Hash };
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const pctTxt = (n: number) => `${n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
+/** "R$ 103,4 mi" para valores grandes; abaixo de um milhão, o valor inteiro. */
+const big = (n: number) => (n >= 10_000_000 ? `R$ ${(n / 1_000_000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mi` : brl(n));
 
 function FeeValue({ f }: { f: FeeLine }) {
-  if (f.pct == null && (f.fixed == null || f.fixed === 0)) return <span className="optx-v">Grátis</span>;
-  return (
-    <span className="optx-v">
-      {f.pct != null ? pctTxt(f.pct) : brl(f.fixed ?? 0)}
-      {f.pct != null && f.fixed ? <small>+ {brl(f.fixed)} por operação</small> : null}
-      {f.min != null || f.max != null ? <small>{f.min != null ? `mín. ${brl(f.min)}` : ""}{f.min != null && f.max != null ? ", " : ""}{f.max != null ? `máx. ${brl(f.max)}` : ""}</small> : null}
-    </span>
-  );
+  if (f.pct == null && (f.fixed == null || f.fixed === 0)) return <span className="tx-v cn-tone-ok">Sem custo</span>;
+  const main = f.pct != null ? `${pctTxt(f.pct)}${f.fixed ? ` + ${brl(f.fixed)}` : ""}` : brl(f.fixed ?? 0);
+  const range = f.min != null || f.max != null ? `${f.min != null ? `mínimo ${brl(f.min)}` : ""}${f.min != null && f.max != null ? ", " : ""}${f.max != null ? `máximo ${brl(f.max)}` : ""}` : null;
+  return <span className="tx-v">{main}{range && <small>{range}</small>}</span>;
 }
 
 export default function TaxasLimites() {
@@ -58,89 +57,94 @@ export default function TaxasLimites() {
   const limits: LimitLine[] | null = data ? data.limits : real ? (rf.maxTicket === undefined ? null : rf.maxTicket ? [{ id: "per_charge", label: "Valor máximo por cobrança", note: "Vale para cada QR Code", used: null, limit: rf.maxTicket, resets: "—" }] : []) : null;
   const pending = useMemo(() => (requests ?? []).filter((r) => r.status === "analise"), [requests]);
 
+  const askBtn = data ? <Button variant="primary" icon={<TrendingUp aria-hidden />} onClick={() => setAsking(true)}>Pedir aumento de limite</Button>
+    : real ? <Button asChild variant="primary" icon={<TrendingUp aria-hidden />}><Link to="/suporte?novo=payouts">Pedir aumento de limite</Link></Button> : undefined;
+
   return (
     <CnRoot area="seller">
       <Seo title="Taxas e limites | CoinPag Sub" description="Tarifas e limites da sua empresa." path="/taxas" noindex />
       <main className="cn-page op-page">
-        <PageHeader className="cn-rise" stack title="Taxas e limites" subtitle="Quanto custa cada operação e até quanto a sua empresa pode movimentar, sem letra miúda."
-          status={real && !rf.loading && !rf.error ? <StatusTag tone={rf.personalized ? "ok" : "neutral"}>{rf.personalized ? "Condição da sua conta" : "Padrão da plataforma"}</StatusTag> : data ? <StatusTag tone="ok">Contrato de 01/07/2026</StatusTag> : undefined}
-          actions={data ? <Button variant="primary" icon={<TrendingUp />} onClick={() => setAsking(true)}>Pedir aumento de limite</Button>
-            : real ? <Link to="/suporte?novo=payouts" className="cn-btn cn-btn--primary"><TrendingUp aria-hidden />Pedir aumento de limite</Link> : undefined} />
+        <PageHeader className="cn-rise" title="Taxas e limites" subtitle="Quanto custa cada operação e até quanto a sua empresa pode movimentar, sem letra miúda." actions={askBtn} />
 
         {real && rf.error && (
           <Card><ErrorState title="Não foi possível carregar as suas taxas" text="Os valores podem não ser os que a sua conta paga. Tente de novo." onRetry={rf.retry} /></Card>
         )}
 
-        <div className="op-grid op-grid--2">
-          <Card className="cn-rise" style={rise(1)} aria-label="Tarifas">
-            <div className="op-card-h"><div><h2>Tarifas por operação</h2><p>Definidas no contrato. O extrato mostra exatamente estas tarifas.</p></div></div>
-            {!fees ? <div className="op-card-b"><Skeleton height={180} /></div> : (
-              <ul className="optx-fees">
-                {fees.map((f) => (
-                  <li key={f.id}><span className="cn-chipic" data-tone={f.id === "pix_in" ? undefined : "neutral"}>{FEE_ICON[f.id] ?? <Percent aria-hidden />}</span><span><b>{f.label}</b><small>{f.note}</small></span><FeeValue f={f} /></li>
-                ))}
+        <Grid cols="main" className="cn-rise">
+          <Card aria-label="Tarifas">
+            <CardHead title="Tarifas por operação"
+              description={data ? "Definidas no contrato de 01/07/2026. O extrato cobra exatamente estes valores." : rf.personalized ? "Condição combinada para a sua conta. O extrato cobra exatamente estes valores." : "Padrão da plataforma para a sua conta. O extrato cobra exatamente estes valores."} />
+            {!fees ? <div className="cn-card-body"><Skeleton height={220} /></div> : (
+              <ul className="tx-fees">
+                {fees.map((f) => {
+                  const [Ic, tone] = FEE_ICON[f.id] ?? [Calculator, "neutral" as SubTone];
+                  return <li key={f.id}><TileIcon icon={Ic} tone={tone} /><span className="tx-fee-t"><b>{f.label}</b><small>{f.note}</small></span><FeeValue f={f} /></li>;
+                })}
               </ul>
             )}
             {real && fees && (
-              <p className="op-foot">Pix enviado a terceiros, devolução, MED e transferência entre subcontas ainda não existem nesta conta: as tarifas delas aparecem aqui quando entrarem no ar.</p>
+              <p className="tx-foot">Pix enviado a terceiros, devolução, MED e transferência entre subcontas ainda não existem nesta conta: as tarifas delas aparecem aqui quando entrarem no ar.</p>
             )}
           </Card>
 
-          <Card className="cn-rise" style={rise(2)} aria-label="Simulador">
-            <div className="op-card-h"><div><h2>Quanto sobra</h2><p>Simule uma cobrança Pix paga.</p></div></div>
-            <div className="op-card-b optx-sim">
-              <Field label="Se eu receber">{(c) => <Input {...c} size="lg" money prefix="R$" inputMode="decimal" value={raw} onChange={(e) => setRaw(e.target.value.replace(/[^\d.,]/g, ""))} />}</Field>
-              {!pixIn ? <Skeleton height={90} /> : (
-                <>
-                  <div className="optx-sim-out" data-muted><span>Tarifa do Pix recebido</span><Money value={-fee} tone="muted" /></div>
-                  <div className="optx-sim-out"><span>Sobra para você</span><Money size="lg" value={Math.max(0, amount - fee)} /></div>
-                  {real && rf.pixHold?.active && <p className="op-small">Retenção da conta: {rf.pixHold.text.toLowerCase()}.</p>}
-                  <ul className="optx-ex" aria-label="Outros valores">
-                    {[50, 500, 5_000, 50_000].map((v) => {
-                      const t = chargeFee(v, { pct: pixIn.pct ?? 0, fixed: pixIn.fixed ?? 0, min: pixIn.min, max: pixIn.max });
-                      return <li key={v}><span>Recebendo {brl(v)}</span><span>tarifa {brl(t)}, sobra <b className="cn-v">{brl(v - t)}</b></span></li>;
-                    })}
-                  </ul>
-                </>
-              )}
-            </div>
+          <Card pad aria-label="Simulador" className="tx-sim">
+            <div className="flex items-center gap-3"><TileIcon icon={Calculator} tone="neutral" /><div><h2 className="tx-h">Quanto sobra</h2><p className="cn-small cn-mut">Simule uma cobrança Pix paga</p></div></div>
+            <Field label="Se eu receber" className="tx-sim-in">{(c) => <Input {...c} size="lg" money prefix="R$" inputMode="decimal" value={raw} onChange={(e) => setRaw(e.target.value.replace(/[^\d.,]/g, ""))} />}</Field>
+            {!pixIn ? <Skeleton height={120} /> : (
+              <>
+                <div className="tx-sim-fee"><span>Tarifa do Pix recebido</span><b className="cn-v">− {brl(fee)}</b></div>
+                <div className="tx-sim-out"><span>Sobra para você</span><span className="tx-sim-big"><Amount value={Math.max(0, amount - fee)} /></span></div>
+                {real && rf.pixHold?.active && <p className="cn-small cn-mut">Retenção da conta: {rf.pixHold.text.toLowerCase()}.</p>}
+                <ul className="tx-ex" aria-label="Outros valores">
+                  {[50, 500, 5_000].map((v) => {
+                    const t = chargeFee(v, { pct: pixIn.pct ?? 0, fixed: pixIn.fixed ?? 0, min: pixIn.min, max: pixIn.max });
+                    return <li key={v}><span>Recebendo {brl(v)}</span><span>sobra <b className="cn-v">{brl(v - t)}</b></span></li>;
+                  })}
+                </ul>
+              </>
+            )}
           </Card>
-        </div>
+        </Grid>
 
-        <Card className="cn-rise" style={rise(3)} aria-label="Limites">
-          <div className="op-card-h">
-            <div><h2>Limites</h2><p>Da empresa. Cada subconta pode ter limite menor. Você pode diminuir na hora; aumentar só com aprovação.</p></div>
-          </div>
-          {!limits ? <div className="op-card-b"><Skeleton height={160} /></div> : limits.length === 0 ? (
-            <p className="op-foot" style={{ borderTop: 0 }}>Sem limite por cobrança definido para a sua conta.</p>
-          ) : (
-            <ul className="optx-limits">
-              {limits.map((l) => {
-                const usedPct = l.used != null ? (l.used / l.limit) * 100 : null;
-                const tone = usedPct == null ? undefined : usedPct >= 90 ? "bad" : usedPct >= 70 ? "warn" : undefined;
-                const v = (n: number) => (l.unit === "count" ? fmtInt(n) : brl(n));
-                return (
-                  <li key={l.id}>
-                    <span><b>{l.label}</b><small>{l.note}{l.resets !== "—" ? `. Reinicia às ${l.resets}` : ""}</small></span>
-                    <span className="optx-lim-v"><strong className="cn-v">{v(l.limit)}</strong>{l.used != null ? <span className="cn-v">{v(l.used)} usados</span> : "por operação"}</span>
-                    {l.used != null && <HBar value={l.used} max={l.limit} tone={tone} />}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          {real && <p className="op-foot">Limites de envio (por dia, noturno, por mês) entram com os envios Pix a terceiros. Hoje vale o limite por cobrança{rf.pixHold?.active ? " e a retenção do Pix" : ""}.</p>}
-        </Card>
+        <SectionTitle title={<span className="tx-sec">Limites da empresa<small>Cada subconta pode ter limite menor. Diminuir vale na hora; aumentar depende de aprovação.</small></span>} />
+        {!limits ? <Skeleton height={160} /> : limits.length === 0 ? (
+          <Card pad><p className="cn-mut">Sem limite por cobrança definido para a sua conta.</p></Card>
+        ) : (
+          <Grid cols="3" className="cn-rise">
+            {limits.map((l) => {
+              const usedPct = l.used != null ? (l.used / l.limit) * 100 : null;
+              const tone = usedPct == null ? undefined : usedPct >= 90 ? "bad" as const : usedPct >= 75 ? "warn" as const : undefined;
+              const v = (n: number) => (l.unit === "count" ? fmtInt(n) : big(n));
+              const Ic = LIMIT_ICON[l.id] ?? Landmark;
+              return (
+                <Card pad key={l.id} className="tx-lim" aria-label={l.label}>
+                  <div className="flex items-start gap-3">
+                    <TileIcon icon={Ic} tone={l.id === "daily" ? undefined : "neutral"} />
+                    <div className="min-w-0 flex-1"><b className="tx-lim-t">{l.label}</b><p className="cn-small cn-mut">{l.note}</p></div>
+                    {tone && <StatusChip tone={tone}>{tone === "bad" ? "Quase no limite" : "Perto do fim"}</StatusChip>}
+                  </div>
+                  <div className="tx-lim-v">
+                    <span className="cn-v">{l.used != null ? v(l.used) : v(l.limit)}</span>
+                    <small>{l.used != null ? `de ${v(l.limit)}` : "por operação"}</small>
+                  </div>
+                  {usedPct != null && <Bar value={usedPct} tone={tone} label={`${Math.round(usedPct)}% usado`} />}
+                  <p className="tx-lim-f">{usedPct != null ? `${fmtInt(usedPct)}% usado` : "Cada operação acima disso é recusada"}{l.resets !== "—" ? `, reinicia ${/^\d/.test(l.resets) ? `às ${l.resets}` : `em ${l.resets}`}` : ""}</p>
+                </Card>
+              );
+            })}
+          </Grid>
+        )}
+        {real && <p className="cn-small cn-mut">Limites de envio (por dia, noturno, por mês) entram com os envios Pix a terceiros. Hoje vale o limite por cobrança{rf.pixHold?.active ? " e a retenção do Pix" : ""}.</p>}
 
         {data && (
-          <Card className="cn-rise" style={rise(4)} aria-label="Pedidos de aumento">
-            <div className="op-card-h"><div><h2>Pedidos de aumento</h2><p>A sua gerente analisa em até 2 dias úteis.</p></div>
-              {pending.length > 0 && <St tone="warn">{pending.length} em análise</St>}</div>
-            <ul className="optx-limits">
+          <Card className="cn-rise" aria-label="Pedidos de aumento">
+            <CardHead title="Pedidos de aumento" description="A sua gerente analisa em até 2 dias úteis." action={pending.length > 0 ? <StatusChip tone="warn">{pending.length} em análise</StatusChip> : undefined} />
+            <ul className="tx-fees">
               {(requests ?? []).map((r) => (
                 <li key={r.id}>
-                  <span><b>{r.label}</b><small>{brl(r.from)} para {brl(r.to)}. {r.reason}. Pedido em {fmtDate(r.at)}.</small></span>
-                  <St tone={r.status === "aprovado" ? "ok" : r.status === "recusado" ? "bad" : "warn"}>{r.status === "aprovado" ? "Aprovado" : r.status === "recusado" ? "Recusado" : "Em análise"}</St>
+                  <TileIcon icon={TrendingUp} tone={r.status === "aprovado" ? "ok" : r.status === "recusado" ? "bad" : "warn"} />
+                  <span className="tx-fee-t"><b>{r.label}: {big(r.from)} para {big(r.to)}</b><small>{r.reason}. Pedido em {fmtDate(r.at)}.</small></span>
+                  <StatusChip tone={r.status === "aprovado" ? "ok" : r.status === "recusado" ? "bad" : "warn"}>{r.status === "aprovado" ? "Aprovado" : r.status === "recusado" ? "Recusado" : "Em análise"}</StatusChip>
                 </li>
               ))}
             </ul>
@@ -154,17 +158,20 @@ export default function TaxasLimites() {
 }
 
 function RaiseDialog({ open, onOpenChange, limits, onSent }: { open: boolean; onOpenChange: (o: boolean) => void; limits: LimitLine[]; onSent: (r: LimitRequest) => void }) {
-  const [which, setWhich] = useState(limits[2]?.id ?? limits[0]!.id);
+  const first = limits.find((l) => l.used != null && l.used / l.limit >= 0.75) ?? limits.find((l) => l.used != null) ?? limits[0]!;
+  const [which, setWhich] = useState(first.id);
   const [raw, setRaw] = useState("");
   const [reason, setReason] = useState("");
   const [touched, setTouched] = useState(false);
-  useEffect(() => { if (open) { setRaw(""); setReason(""); setTouched(false); } }, [open]);
+  useEffect(() => { if (open) { setWhich(first.id); setRaw(""); setReason(""); setTouched(false); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const lim = limits.find((l) => l.id === which)!;
   const value = parseMoney(raw);
-  const valueErr = value == null ? "Informe o novo valor." : value <= lim.limit ? `Precisa ser maior que o atual (${lim.unit === "count" ? fmtInt(lim.limit) : brl(lim.limit)}). Para diminuir, fale com a gerente.` : null;
+  const fmt = (n: number) => (lim.unit === "count" ? fmtInt(n) : big(n));
+  const valueErr = value == null ? "Informe o novo valor." : value <= lim.limit ? `Precisa ser maior que o atual (${fmt(lim.limit)}). Para diminuir, fale com a gerente.` : null;
   const reasonErr = reasonProblem(reason, 15);
+  const up = value != null && value > lim.limit ? Math.round(((value - lim.limit) / lim.limit) * 100) : null;
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} size="md" title="Pedir aumento de limite" description="Vira um chamado para a sua gerente, com o histórico da conta."
+    <Dialog open={open} onOpenChange={onOpenChange} size="lg" title="Pedir aumento de limite" description="O pedido vai para a sua gerente e para a análise de risco, como um chamado em Suporte."
       onSubmit={(e) => {
         e.preventDefault(); setTouched(true);
         if (valueErr || reasonErr || value == null) return;
@@ -172,16 +179,21 @@ function RaiseDialog({ open, onOpenChange, limits, onSent }: { open: boolean; on
         onOpenChange(false);
         toast.success("Pedido enviado. A gerente responde em até 2 dias úteis.");
       }}
-      footer={<><Button variant="ghost" onClick={() => onOpenChange(false)}>Cancelar</Button><Button type="submit" variant="primary">Enviar pedido</Button></>}>
-      <Field label="Qual limite">{(c) => <Select {...c} value={which} onValueChange={setWhich} options={limits.map((l) => ({ value: l.id, label: l.label, hint: l.unit === "count" ? fmtInt(l.limit) : brl(l.limit) }))} />}</Field>
-      <Field label="Novo valor" error={touched ? valueErr : null} hint={`Hoje: ${lim.unit === "count" ? fmtInt(lim.limit) : brl(lim.limit)}`}>
-        {(c) => <Input {...c} money={lim.unit !== "count"} prefix={lim.unit === "count" ? undefined : "R$"} inputMode="decimal" value={raw} onChange={(e) => setRaw(e.target.value.replace(/[^\d.,]/g, ""))} />}
+      footerLead="Abre um chamado em Suporte"
+      footer={<><Button variant="ghost" onClick={() => onOpenChange(false)}>Cancelar</Button><Button type="submit" variant="primary" icon={<Send aria-hidden />}>Enviar pedido</Button></>}>
+      <Field label="Qual limite">{(c) => <Select {...c} value={which} onValueChange={setWhich} options={limits.map((l) => ({ value: l.id, label: l.used != null ? `${l.label}, ${fmtInt((l.used / l.limit) * 100)}% usado` : l.label }))} />}</Field>
+      <div className="tx-raise">
+        <div className="tx-raise-box"><small>Limite de hoje</small><b className="cn-v">{fmt(lim.limit)}</b></div>
+        <ArrowRight aria-hidden className="tx-raise-arrow" />
+        <Field label="Novo limite pedido" error={touched ? valueErr : null} className="tx-raise-new">
+          {(c) => <Input {...c} money={lim.unit !== "count"} prefix={lim.unit === "count" ? undefined : "R$"} inputMode="decimal" value={raw} onChange={(e) => setRaw(e.target.value.replace(/[^\d.,]/g, ""))} />}
+        </Field>
+      </div>
+      {up != null && <p className="cn-small cn-mut" style={{ marginTop: -8 }}>Aumento de {fmtInt(up)}%. Pedidos grandes podem pedir um documento que mostre o volume esperado.</p>}
+      <Field label="Por que você precisa" error={touched ? reasonErr : null} hint={`${reason.length} de 300 caracteres. Volume esperado, sazonalidade, novos sellers.`}>
+        {(c) => <Textarea {...c} rows={3} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />}
       </Field>
-      <Field label="Por que precisa" error={touched ? reasonErr : null} hint="Volume esperado, sazonalidade, novos sellers. Documentos de apoio podem ir depois, no chamado.">
-        {(c) => <Textarea {...c} rows={4} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />}
-      </Field>
-      <Notice tone="info" icon={<Moon />}>Limite noturno vale das 20h às 6h. Pedidos acima de R$ 10 milhões por dia podem pedir documentos.</Notice>
+      <Note icon={Info}>Enquanto o pedido é analisado, o limite atual continua valendo. A resposta chega no chamado, em Suporte; documentos de apoio vão por lá.</Note>
     </Dialog>
   );
 }
-
