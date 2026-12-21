@@ -260,7 +260,7 @@ describe("avisos de verificação", () => {
 
 describe("selo do topo", () => {
   it("diz a situação real da conta, não só verificada ou pendente", () => {
-    expect(topbarKyc("approved")).toEqual({ label: "Conta verificada", tone: "ok" });
+    expect(topbarKyc("approved")).toEqual({ label: "Empresa verificada", tone: "ok" });
     expect(topbarKyc("pending_review").label).toBe("Em análise");
     expect(topbarKyc("rejected").tone).toBe("alert");
     expect(topbarKyc("blocked").label).toBe("Conta bloqueada");

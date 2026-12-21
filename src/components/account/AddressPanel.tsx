@@ -135,8 +135,8 @@ export function AddressPanel({ spotlight, onSpotlightDone }: { spotlight: boolea
   return (
     <Card as="section" ref={root} className="pf-form-card" data-flash={flash || undefined} aria-labelledby="account-address">
       <CardHead
-        title={<span id="account-address">Endereço</span>}
-        description="Necessário para pedir saques. Também já vem preenchido nos seus pedidos de prêmios."
+        title={<span id="account-address">Endereço da empresa</span>}
+        description="Necessário para pedir saques."
         action={tag}
       />
 
@@ -155,7 +155,7 @@ export function AddressPanel({ spotlight, onSpotlightDone }: { spotlight: boolea
         <form onSubmit={submit} noValidate>
           <div className="cn-card-body pf-fields">
             {!complete && (
-              <Notice tone="warn" title="Falta o seu endereço">Sem ele não dá para pedir saques. Leva menos de um minuto.</Notice>
+              <Notice tone="warn" title="Falta o endereço da empresa">Sem ele não dá para pedir saques. Leva menos de um minuto.</Notice>
             )}
 
             <div className="pf-addr-grid">

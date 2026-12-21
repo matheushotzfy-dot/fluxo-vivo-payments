@@ -31,11 +31,11 @@ export interface KycInfo {
 }
 
 const KYC_INFO: Record<KycKey, Omit<KycInfo, "key">> = {
-  approved: { label: "Conta verificada", tone: "ok", title: "Sua conta está verificada", text: "A sua identidade foi confirmada e os saques estão liberados." },
-  pending: { label: "Verificação pendente", tone: "idle", title: "Falta confirmar a sua identidade", text: "Envie os documentos abaixo para liberar os saques da sua conta." },
-  pending_review: { label: "Em análise", tone: "wait", title: "Seus documentos estão em análise", text: "Nossa equipe está conferindo o que você enviou. Quando terminar, o status muda aqui." },
+  approved: { label: "Empresa verificada", tone: "ok", title: "A empresa está verificada", text: "Os documentos foram aprovados e os saques estão liberados." },
+  pending: { label: "Verificação pendente", tone: "idle", title: "Falta verificar a empresa", text: "Envie os documentos abaixo para a análise (KYB). Os saques saem depois da aprovação." },
+  pending_review: { label: "Em análise", tone: "wait", title: "Os documentos estão em análise", text: "A equipe de compliance está conferindo o que você enviou. Quando terminar, a situação muda aqui." },
   rejected: { label: "Reprovada", tone: "alert", title: "A verificação foi reprovada", text: "Corrija o que foi apontado, troque os documentos e envie de novo para análise." },
-  blocked: { label: "Conta bloqueada", tone: "alert", title: "Sua conta está bloqueada", text: "Fale com o suporte para entender o motivo e como regularizar." },
+  blocked: { label: "Conta bloqueada", tone: "alert", title: "A conta está bloqueada", text: "Fale com o seu gerente pelo suporte para entender o motivo e como regularizar." },
 };
 
 export function kycInfo(raw: string | null | undefined): KycInfo {
@@ -46,7 +46,7 @@ export function kycInfo(raw: string | null | undefined): KycInfo {
 /** Texto e cor do selo ao lado do avatar, no topo do painel. */
 export function topbarKyc(key: KycKey): { label: string; tone: "ok" | "warn" | "alert" } {
   switch (key) {
-    case "approved": return { label: "Conta verificada", tone: "ok" };
+    case "approved": return { label: "Empresa verificada", tone: "ok" };
     case "pending_review": return { label: "Em análise", tone: "warn" };
     case "rejected": return { label: "Verificação reprovada", tone: "alert" };
     case "blocked": return { label: "Conta bloqueada", tone: "alert" };
@@ -60,10 +60,10 @@ export interface KycBanner { text: string; tone: "warn" | "alert"; to: string }
 export function kycBanner(key: KycKey): KycBanner | null {
   switch (key) {
     case "approved": return null;
-    case "pending_review": return { text: "Seus documentos estão em análise. Os saques saem assim que a equipe aprovar.", tone: "warn", to: "/perfil?tab=identidade" };
+    case "pending_review": return { text: "Os documentos da empresa estão em análise. Os saques saem assim que a equipe aprovar.", tone: "warn", to: "/perfil?tab=identidade" };
     case "rejected": return { text: "A verificação foi reprovada. Corrija os documentos e envie de novo.", tone: "alert", to: "/perfil?tab=identidade&scrollTo=kyc" };
     case "blocked": return { text: "Sua conta está bloqueada. Fale com o suporte.", tone: "alert", to: "/suporte" };
-    default: return { text: "Envie seus documentos para liberar os saques da conta.", tone: "warn", to: "/perfil?tab=identidade&scrollTo=kyc" };
+    default: return { text: "Envie os documentos da empresa para liberar os saques da conta.", tone: "warn", to: "/perfil?tab=identidade&scrollTo=kyc" };
   }
 }
 
@@ -96,16 +96,16 @@ export interface PayoutItem { key: string; label: string; done: boolean; text: s
 export function payoutChecklist(a: { approved: boolean; kyc?: KycKey; hasAddress: boolean; pixCount: number; bankCount: number }): { items: PayoutItem[]; ready: boolean } {
   const kyc: KycKey = a.approved ? "approved" : a.kyc && a.kyc !== "approved" ? a.kyc : "pending";
   const kycText: Record<KycKey, string> = {
-    approved: "Identidade confirmada.",
-    pending: "Envie os documentos na aba Identidade.",
+    approved: "Documentos da empresa aprovados.",
+    pending: "Envie os documentos na aba Verificação.",
     pending_review: "Em análise. Os saques saem assim que a equipe aprovar.",
     rejected: "Reprovada. Troque o que foi apontado e envie de novo.",
     blocked: "Conta bloqueada. Fale com o suporte.",
   };
   const items: PayoutItem[] = [
-    { key: "kyc", label: "Conta verificada", done: a.approved, text: kycText[kyc], to: kyc === "blocked" ? "/suporte" : "/perfil?tab=identidade", cta: kyc === "blocked" ? "Falar com o suporte" : null },
-    { key: "address", label: "Endereço", done: a.hasAddress, text: a.hasAddress ? "Endereço cadastrado." : "O saque pede o endereço do titular.", to: "/perfil?focus=address", cta: a.hasAddress ? "Ver endereço" : "Preencher" },
-    { key: "pix", label: "Chave Pix", done: a.pixCount > 0, text: a.pixCount > 0 ? `${a.pixCount} ${a.pixCount === 1 ? "chave cadastrada" : "chaves cadastradas"}.` : "Os saques saem para uma chave Pix sua.", to: "/financeiro/config", cta: a.pixCount > 0 ? "Gerenciar" : "Cadastrar" },
+    { key: "kyc", label: "Empresa verificada", done: a.approved, text: kycText[kyc], to: kyc === "blocked" ? "/suporte" : "/perfil?tab=identidade", cta: kyc === "blocked" ? "Falar com o suporte" : null },
+    { key: "address", label: "Endereço", done: a.hasAddress, text: a.hasAddress ? "Endereço cadastrado." : "O saque pede o endereço da empresa.", to: "/perfil?focus=address", cta: a.hasAddress ? "Ver endereço" : "Preencher" },
+    { key: "pix", label: "Chave Pix", done: a.pixCount > 0, text: a.pixCount > 0 ? `${a.pixCount} ${a.pixCount === 1 ? "chave cadastrada" : "chaves cadastradas"}.` : "Os saques saem para uma chave Pix da empresa.", to: "/financeiro/config", cta: a.pixCount > 0 ? "Gerenciar" : "Cadastrar" },
     { key: "bank", label: "Conta bancária", done: a.bankCount > 0, optional: true, text: a.bankCount > 0 ? `${a.bankCount} ${a.bankCount === 1 ? "conta vinculada" : "contas vinculadas"}.` : "Opcional. Ajuda a conferir o titular.", to: "/financeiro/config", cta: a.bankCount > 0 ? "Gerenciar" : "Cadastrar" },
   ];
   return { items, ready: items.filter((i) => !i.optional).every((i) => i.done) };

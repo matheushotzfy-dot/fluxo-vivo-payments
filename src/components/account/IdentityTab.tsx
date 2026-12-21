@@ -5,9 +5,10 @@ import { BASE_STEPS, CNPJ_STEP } from "@/components/kyc/kycSteps";
 import { canEditDocs, kycInfo } from "./accountMeta";
 import { DocsSection } from "./DocsSection";
 import { KycHero } from "./KycHero";
+import { KybDocsList } from "./KybDocsList";
 import { useKycDocs } from "./useAccountData";
 
-/** Aba Identidade: situação da verificação e os documentos (o que falta para sacar fica no topo da página). */
+/** Aba Verificação (KYB): situação da análise, o que a análise da empresa pede e o envio dos documentos que o painel já aceita. */
 export function IdentityTab({ scrollToDocs, onScrolled }: { scrollToDocs: boolean; onScrolled: () => void }) {
   const { user } = useAuth();
   const { profile } = useProfile();
@@ -36,6 +37,7 @@ export function IdentityTab({ scrollToDocs, onScrolled }: { scrollToDocs: boolea
   return (
     <div className="cn-stack">
       <KycHero info={info} reason={profile.kyc_rejection_reason} sent={sent} required={steps.length} checking={docs.isLoading} />
+      <KybDocsList sent={docs.data?.docs ?? {}} isCnpj={!!isCnpj} approved={info.key === "approved"} loading={showDocs && docs.isLoading} />
       {showDocs && <DocsSection ref={docsRef} kyc={info.key} isCnpj={!!isCnpj} docs={docs} editable={canEditDocs(info.key)} />}
     </div>
   );

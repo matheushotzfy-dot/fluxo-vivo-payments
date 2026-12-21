@@ -74,7 +74,7 @@ export function PersonalPanel() {
   return (
     <Card as="section" aria-labelledby="account-personal" className="pf-form-card">
       <CardHead
-        title={<span id="account-personal">Dados pessoais</span>}
+        title={<span id="account-personal">Responsável pela conta</span>}
         description={allLocked ? "Nome, e-mail e telefone vêm do seu cadastro e ficam travados por segurança. Só o apelido muda." : "Preencha o que falta. Depois de salvo, nome e telefone só mudam com o suporte."}
         action={<IconChip tone="blue" size="sm"><Icon name="user" size={16} /></IconChip>}
       />

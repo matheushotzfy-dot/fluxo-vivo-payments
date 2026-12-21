@@ -1,10 +1,9 @@
 import { useProfile } from "@/hooks/useProfile";
 import { AddressPanel } from "./AddressPanel";
-import { FeesPanel } from "./FeesPanel";
 import { PersonalPanel } from "./PersonalPanel";
-import { ThemePanel } from "./ThemePanel";
+import { CompanyPanel } from "./CompanyPanel";
 
-/** Aba Perfil: dados pessoais e endereço à esquerda; taxas e aparência à direita. */
+/** Aba Empresa: responsável e endereço à esquerda; os dados cadastrais da empresa à direita. (O tema é sempre o escuro na sub.) */
 export function ProfileTab({ spotlightAddress, onSpotlightDone }: { spotlightAddress: boolean; onSpotlightDone: () => void }) {
   const { profile } = useProfile();
   if (!profile) return null;
@@ -15,8 +14,7 @@ export function ProfileTab({ spotlightAddress, onSpotlightDone }: { spotlightAdd
         <AddressPanel spotlight={spotlightAddress} onSpotlightDone={onSpotlightDone} />
       </div>
       <div className="cn-col-4 cn-stack">
-        <FeesPanel />
-        <ThemePanel />
+        <CompanyPanel />
       </div>
     </div>
   );

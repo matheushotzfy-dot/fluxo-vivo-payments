@@ -1,5 +1,6 @@
 /**
- * Minha conta: perfil, identidade (verificação) e segurança numa só página.
+ * Conta da empresa: dados da empresa e do responsável, verificação (KYB) e segurança numa só página.
+ * Os valores de `?tab=` continuam os antigos (perfil, identidade, seguranca) para os links de outras telas valerem.
  * A aba vive na URL (`?tab=`), então cada uma pode ser linkada e o voltar do navegador funciona.
  * Os links antigos continuam valendo: `?tab=identidade&scrollTo=kyc` e `?focus=address`.
  */
@@ -9,15 +10,15 @@ import { Seo } from "@/components/Seo";
 import { CnRoot, ErrorState, EmptyState, PageHeader, Skeleton, Tabs } from "@/components/kit";
 import { useProfile } from "@/hooks/useProfile";
 import { parseAccountTab, type AccountTab } from "@/components/account/accountMeta";
-import { AccountHero } from "@/components/account/AccountHero";
+import { CompanyHero } from "@/components/account/CompanyHero";
 import { ProfileTab } from "@/components/account/ProfileTab";
 import { IdentityTab } from "@/components/account/IdentityTab";
 import { SecurityTab } from "@/components/account/SecurityTab";
 import "@/components/account/perfil.css";
 
 const TABS: { value: AccountTab; label: string }[] = [
-  { value: "perfil", label: "Perfil" },
-  { value: "identidade", label: "Identidade" },
+  { value: "perfil", label: "Empresa" },
+  { value: "identidade", label: "Verificação (KYB)" },
   { value: "seguranca", label: "Segurança" },
 ];
 
@@ -38,25 +39,25 @@ export default function PerfilHub() {
 
   return (
     <CnRoot area="seller">
-      <Seo title="Minha conta | CoinPag" description="Seus dados, a verificação da conta e a segurança do acesso." path="/perfil" noindex />
+      <Seo title="Conta da empresa | CoinPag Sub" description="Dados da empresa, verificação (KYB) e segurança do acesso." path="/perfil" noindex />
       <main className="cn-page pf-page">
-        <PageHeader title="Minha conta" subtitle={<>Seus dados, a <b>verificação</b> e a segurança do acesso.</>} />
+        <PageHeader title="Conta da empresa" subtitle="Dados da empresa, a verificação (KYB) e a segurança do acesso." />
 
         {loading ? (
           <div className="pf-loading" aria-busy="true" aria-label="Carregando a sua conta">
-            <div className="pf-hero pf-hero--skel"><Skeleton width={128} height={128} className="pf-skel-round" /><div className="cn-stack--tight"><Skeleton width={220} height={30} /><Skeleton width={280} /><Skeleton width={180} /></div></div>
-            <Skeleton width={330} height={52} className="pf-skel-pill" />
+            <Skeleton height={220} className="pf-skel-hero" />
+            <Skeleton width={330} height={40} className="pf-skel-pill" />
             <div className="cn-grid"><Skeleton className="cn-col-8" height={420} /><Skeleton className="cn-col-4" height={420} /></div>
           </div>
         ) : !profile ? (
           error ? (
             <ErrorState title="Não conseguimos carregar a sua conta" onRetry={() => void refresh()} />
           ) : (
-            <EmptyState title="Perfil não encontrado" text="Sua conta não tem um perfil criado. Fale com o suporte para regularizar." />
+            <EmptyState title="Cadastro não encontrado" text="A conta não tem um cadastro criado. Fale com o suporte para regularizar." />
           )
         ) : (
           <>
-            <AccountHero />
+            <CompanyHero />
             <Tabs label="Áreas da conta" idPrefix="conta" value={tab} onChange={go} items={TABS} className="pf-tabs cn-rise" />
             <div role="tabpanel" aria-labelledby={`conta-${tab}`} className="pf-panel" key={tab}>
               {tab === "perfil" && <ProfileTab spotlightAddress={params.get("focus") === "address"} onSpotlightDone={doneAddress} />}
