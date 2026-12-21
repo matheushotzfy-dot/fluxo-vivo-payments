@@ -1,11 +1,11 @@
 {
-  "name": "CoinPag",
-  "short_name": "CoinPag",
-  "description": "Gateway de pagamentos para produtos digitais",
+  "name": "CoinPag Sub",
+  "short_name": "CoinPag Sub",
+  "description": "Conta de pagamentos Pix para gateways",
   "start_url": "/dashboard",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#1559ea",
+  "background_color": "#09090a",
+  "theme_color": "#09090a",
   "orientation": "portrait-primary",
   "icons": [
     {

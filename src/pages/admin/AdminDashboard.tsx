@@ -366,7 +366,7 @@ export default function AdminDashboard() {
     return (
       <CnRoot area="admin" canvas className="adx-gate">
         <div className="adx-gate-card cn-card" role={roleFailed ? "alert" : "status"}>
-          <span className="cn-brand-tile"><BrandLogo size={28} plate={false} inverse /></span>
+          <span className="cn-brand-tile"><BrandLogo size={28} plate={false} inverse variant="classic" /></span>
           {roleFailed ? (
             <>
               <ErrorState title="Não deu para confirmar seu acesso" text="Costuma ser a conexão. Nenhuma permissão foi alterada. Tente de novo; se continuar, saia e entre outra vez." onRetry={() => setRoleAttempt((n) => n + 1)} />
@@ -393,7 +393,7 @@ export default function AdminDashboard() {
       label="Seções do painel"
       className="adx-island"
       brand={<>
-        <BrandLogo size={34} withWordmark inverse plate={false} />
+        <BrandLogo size={34} withWordmark inverse plate={false} variant="classic" />
         <span className="adx-island-tag">{isEmployee ? "equipe" : "admin"}</span>
       </>}
       foot={<>
@@ -460,7 +460,7 @@ export default function AdminDashboard() {
           {/* Topo sem barra: busca, período e botões redondos soltos sobre o fundo. */}
           <header className="adx-top">
             <div className="adx-top-lead">
-              <span className="cn-brand-tile"><BrandLogo size={28} plate={false} inverse /></span>
+              <span className="cn-brand-tile"><BrandLogo size={28} plate={false} inverse variant="classic" /></span>
               <div className="min-w-0">
                 <p className="adx-top-eyebrow">{activeSectionLabel}</p>
                 <p className="adx-top-title">{activeTabLabel}</p>

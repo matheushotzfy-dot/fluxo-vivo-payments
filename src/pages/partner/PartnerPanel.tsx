@@ -87,7 +87,7 @@ export default function PartnerPanel() {
     <CnRoot area="admin" canvas className="pt">
       {head}
       <header className="pt-top">
-        <div className="pt-brand"><BrandLogo size={36} withWordmark /><span className="pt-role">Sócio</span></div>
+        <div className="pt-brand"><BrandLogo size={36} withWordmark variant="classic" /><span className="pt-role">Sócio</span></div>
         <nav aria-label="Seções" className="pt-tabs">
           {tabs.map((t) => (
             <button key={t.id} type="button" onClick={() => setTab(t.id)} aria-current={tab === t.id ? "page" : undefined} className="pt-tab">
@@ -183,7 +183,7 @@ function PartnerLogin({ head, themeButton }: { head: React.ReactNode; themeButto
     <CnRoot area="admin" canvas className="pt">
       {head}
       <header className="pt-top">
-        <div className="pt-brand"><BrandLogo size={36} withWordmark /><span className="pt-role">Sócio</span></div>
+        <div className="pt-brand"><BrandLogo size={36} withWordmark variant="classic" /><span className="pt-role">Sócio</span></div>
         <div className="pt-actions">{themeButton}</div>
       </header>
       <main className="pt-login">

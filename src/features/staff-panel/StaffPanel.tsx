@@ -135,7 +135,7 @@ export default function StaffPanel() {
     <NavIsland
       label="Menu do painel da equipe"
       className="adx-island"
-      brand={<><BrandLogo size={34} withWordmark inverse plate={false} /><span className="adx-island-tag">equipe</span></>}
+      brand={<><BrandLogo size={34} withWordmark inverse plate={false} variant="classic" /><span className="adx-island-tag">equipe</span></>}
       foot={<>
         {canReview && kyc > 0 && (
           <button type="button" className="adx-island-queue" onClick={() => go("sellers")}>
@@ -186,7 +186,7 @@ export default function StaffPanel() {
         <main className="cn-page adx-page stx-root">
           <header className="adx-top">
             <div className="adx-top-lead">
-              <span className="cn-brand-tile"><BrandLogo size={28} plate={false} inverse /></span>
+              <span className="cn-brand-tile"><BrandLogo size={28} plate={false} inverse variant="classic" /></span>
               <div className="min-w-0">
                 <p className="adx-top-eyebrow">{scopeLabel}</p>
                 <p className="adx-top-title">{current?.label ?? (platform ? "Visão geral" : "Carteira")}</p>

@@ -132,8 +132,8 @@ describe("kit do desenho aprovado", () => {
     expect(within(nav).getByRole("link", { name: "Início" }).getAttribute("aria-current")).toBe("page");
     expect(within(nav).getByRole("link", { name: /Vendas/ }).textContent).toContain("14");
     expect(within(nav).getByText("Operação")).toBeTruthy();
-    expect(within(nav).getByRole("img", { name: "CoinPag" })).toBeTruthy();
-    expect(nav.textContent).toContain("coinpag");
+    expect(within(nav).getByRole("img", { name: "CoinPag Sub" })).toBeTruthy();
+    expect(nav.textContent).toContain("CoinPag Sub");
     expect(screen.getByRole("button", { name: "Cobrar" }).className).toContain("cn-tabbar-fab");
     fireEvent.click(screen.getByRole("button", { name: "7 dias" }));
     expect(period).toHaveBeenCalledWith("7");
