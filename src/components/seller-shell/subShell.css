@@ -1,0 +1,48 @@
+/* Casca da CoinPag Sub: menu lateral (troca de empresa, gerente) e peças do topo. Prefixo ss-.
+   A ilha, os itens e a barra de baixo já saem no tema pelo bloco 14 de coinpag-base.css. */
+[data-cn] .ss-side .cn-island-brand { height: 34px; padding: 0 8px; }
+[data-cn] .ss-side .cn-nav { margin-top: 16px; }
+[data-cn] .ss-group-top { display: flex; flex-direction: column; gap: 1px; margin-bottom: 2px; }
+
+/* troca de empresa */
+[data-cn] .ss-company { display: flex; align-items: center; gap: 10px; width: 100%; flex: none; padding: 10px; margin-bottom: 12px; border-radius: 14px; text-align: left; background: rgb(var(--cn-surface)); box-shadow: 0 0 0 1px var(--cn-hair) inset; transition: background var(--cn-fast); }
+[data-cn] .ss-company:hover, [data-cn] .ss-company[data-state="open"] { background: rgb(var(--cn-surface-2)); }
+[data-cn] .ss-company > svg { width: 16px; height: 16px; color: rgb(var(--cn-ink-3)); flex: none; }
+[data-cn] .ss-company-av { width: 32px; height: 32px; border-radius: 9px; flex: none; display: grid; place-items: center; background: rgb(var(--cn-surface-3)); color: rgb(var(--cn-ink-2)); font-size: 12px; font-weight: 650; letter-spacing: .02em; }
+[data-cn] .ss-company-av--sm { width: 28px; height: 28px; border-radius: 8px; font-size: 11px; }
+[data-cn] .ss-company-text { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+[data-cn] .ss-company-text b { font-size: 13px; font-weight: 600; color: rgb(var(--cn-ink)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-cn] .ss-company-text small { font-size: 11.5px; color: rgb(var(--cn-ink-3)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-cn] .ss-company-menu { width: 260px; }
+[data-cn] .ss-company-check { width: 15px; height: 15px; color: rgb(var(--cn-accent)); }
+
+/* gerente da conta, no pé */
+[data-cn] .ss-manager { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 14px; background: rgb(var(--cn-surface)); box-shadow: 0 0 0 1px var(--cn-hair) inset; transition: background var(--cn-fast); }
+[data-cn] .ss-manager:hover { background: rgb(var(--cn-surface-2)); }
+[data-cn] .ss-manager-ph { width: 34px; height: 34px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--cn-accent-soft); color: rgb(var(--cn-accent)); }
+[data-cn] .ss-manager-ph > svg { width: 17px; height: 17px; }
+[data-cn] .ss-manager-text { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+[data-cn] .ss-manager-text b { font-size: 13px; font-weight: 600; color: rgb(var(--cn-ink)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-cn] .ss-manager-text small { display: flex; align-items: center; gap: 5px; font-size: 11.5px; color: rgb(var(--cn-ink-3)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-cn] .ss-manager-text small i { width: 6px; height: 6px; border-radius: 50%; flex: none; background: rgb(var(--cn-ok)); box-shadow: 0 0 0 3px rgb(61 214 140 / .12); }
+[data-cn] .ss-manager-go { width: 16px; height: 16px; color: rgb(var(--cn-ink-3)); flex: none; }
+
+/* trilho de ícones (761 a 1100 px): empresa e gerente viram só o avatar */
+@media (max-width: 1100px) {
+  [data-cn] .ss-side .ss-company { width: 44px; padding: 6px; justify-content: center; }
+  [data-cn] .ss-side :is(.ss-company-text, .ss-company > svg, .ss-manager-text, .ss-manager-go) { display: none; }
+  [data-cn] .ss-side .ss-manager { padding: 5px; justify-content: center; background: none; box-shadow: none; }
+  [data-cn] .ss-side .cn-island-brand .cn-brand-word { display: none; }
+}
+
+/* topo: alternadores Produção/Teste e BRL/USD */
+[data-cn] .ss-segs { display: inline-flex; gap: 10px; }
+[data-cn] .ss-seg { display: inline-flex; height: 40px; padding: 3px; border-radius: 12px; background: rgb(var(--cn-surface)); box-shadow: 0 0 0 1px var(--cn-hair) inset; }
+[data-cn] .ss-seg-item { display: inline-flex; align-items: center; gap: 7px; padding: 0 12px; border-radius: 9px; font-size: 12.5px; font-weight: 550; color: rgb(var(--cn-ink-3)); }
+[data-cn] .ss-seg-item[aria-pressed="true"] { background: rgb(var(--cn-surface-3)); color: rgb(var(--cn-ink)); }
+[data-cn] .ss-seg-item[aria-disabled="true"] { cursor: not-allowed; }
+[data-cn] .ss-seg-item[aria-disabled="true"]:hover { color: rgb(var(--cn-ink-2)); }
+[data-cn] .ss-seg-dot { width: 6px; height: 6px; border-radius: 50%; background: rgb(var(--cn-ok)); box-shadow: 0 0 0 3px rgb(61 214 140 / .14); }
+[data-cn] .ss-bell { position: relative; }
+[data-cn] .ss-bell-dot { position: absolute; top: 9px; right: 10px; width: 7px; height: 7px; border-radius: 50%; background: rgb(var(--cn-accent)); box-shadow: 0 0 0 2px rgb(var(--cn-surface)); }
+@media (max-width: 1320px) { [data-cn] .ss-segs .ss-seg[aria-label="Moeda"] { display: none; } }

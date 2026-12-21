@@ -1083,6 +1083,8 @@ html.vp-noir [data-cn]:not([data-cn-theme="light"]) .cn-notice[data-tone="bad"],
 :is([data-cn="seller"], [data-cn="site"]) .cn-tabbar-fab { transform: none; color: rgb(var(--cn-ink)); }
 :is([data-cn="seller"], [data-cn="site"]) .cn-tabbar-fab em { width: 46px; height: 46px; border-radius: 16px; transform: none; background: var(--cn-grad); color: var(--cn-on-grad); box-shadow: 0 10px 22px -8px rgb(255 122 26 / .8); }
 :is([data-cn="seller"], [data-cn="site"]) .cn-tabbar-fab em svg { transform: none; width: 22px; height: 22px; }
+/* o nome do botão do meio fica só para leitor de tela (não cabe embaixo do botão na barra de 64px) */
+:is([data-cn="seller"], [data-cn="site"]) .cn-tabbar-fab > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 :is([data-cn="seller"], [data-cn="site"]) .cn-tabbar-fab:active em { transform: scale(.94); }
 :is([data-cn="seller"], [data-cn="site"]) .cn-brand-tile { width: 40px; height: 40px; border-radius: 12px; background: rgb(var(--cn-surface)); box-shadow: 0 0 0 1px var(--cn-hair) inset; }
 /* busca e pílulas do topo: campos retos com raio 12 */

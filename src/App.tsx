@@ -5,7 +5,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { SELLER_OFF_ROUTES } from "@/components/seller-shell/navConfig";
+import { SELLER_OFF_ROUTES, SUB_PLACEHOLDERS } from "@/components/seller-shell/navConfig";
 import { Suspense, lazy } from "react";
 import { Loader2 } from "lucide-react";
 import Index from "./pages/Index";
@@ -35,6 +35,7 @@ const Vendas = lazy(() => import("./pages/vendas/Vendas"));
 const IntegracoesHub = lazy(() => import("./pages/IntegracoesHub"));
 const Disputas = lazy(() => import("./pages/vendas/Disputas"));
 const Taxas = lazy(() => import("./pages/financeiro/Taxas"));
+const EmImplantacao = lazy(() => import("./pages/sub/EmImplantacao"));
 const Suporte = lazy(() => import("./pages/Suporte"));
 const AdminLogin = lazy(() => import("./pages/admin/AdminLogin"));
 const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
@@ -156,6 +157,8 @@ const App = () => (
                   <Route path="/vendas/disputas" element={<Disputas />} />
 
                   <Route path="/financeiro/taxas" element={<Taxas />} />
+                  {/* CoinPag Sub: telas do menu novo que ainda não existem mostram "Em implantação" (SUB_PLACEHOLDERS). */}
+                  {Object.keys(SUB_PLACEHOLDERS).map((path) => <Route key={path} path={path} element={<EmImplantacao />} />)}
                 </Route>
                 <Route path="*" element={<NotFound />} />
               </Routes>

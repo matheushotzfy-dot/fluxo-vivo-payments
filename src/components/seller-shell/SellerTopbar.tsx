@@ -1,10 +1,9 @@
 import { forwardRef } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, ArrowRight, Moon, Sun } from "lucide-react";
+import { AlertTriangle, ArrowRight } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
-import { Avatar, Icon, IconButton, MenuItem, SearchPill } from "@/components/kit";
+import { Avatar, Icon, IconButton, SearchPill } from "@/components/kit";
 import type { KycBanner, KycKey } from "@/components/account/accountMeta";
-import { useTheme } from "@/hooks/useTheme";
 import { AccountMenu } from "./AccountMenu";
 import { firstNameOf } from "./accountMenu";
 
@@ -19,23 +18,34 @@ export interface SellerTopbarProps {
   kyc?: KycKey;
   hidden: boolean;
   onToggleHidden: () => void;
+  /** Esconde o olho do topo (a Visão geral tem o olho no próprio cartão de saldo). */
+  hideEye?: boolean;
   /** Faixa de verificação: vira uma pílula à esquerda das outras. */
   banner?: KycBanner | null;
 }
 
+/** Alternador de duas opções em que só a primeira existe hoje: a outra fica visível, desligada, com o motivo. */
+function Seg({ label, on, off, dot }: { label: string; on: string; off: string; dot?: boolean }) {
+  return (
+    <div className="ss-seg" role="group" aria-label={label}>
+      <button type="button" className="ss-seg-item" aria-pressed="true">{dot && <i className="ss-seg-dot" aria-hidden />}{on}</button>
+      <button type="button" className="ss-seg-item" aria-pressed="false" aria-disabled="true" title={`${off}: em implantação`} onClick={(e) => e.preventDefault()}>
+        {off}<span className="cn-sr"> (em implantação)</span>
+      </button>
+    </div>
+  );
+}
+
 /**
- * Pílulas soltas do topo (não existe barra de topo): busca (Ctrl K), ocultar valores, sino, tema e a conta.
- * No celular ficam só o ladrilho da marca, o olho e o sino; busca, tema e conta moram na folha "Mais".
+ * Topo do painel (não é uma barra: as peças ficam à direita do título da página): busca (Ctrl K),
+ * Produção/Teste, BRL/USD, ocultar valores, sino e a conta. No celular ficam só o sino e a conta.
  */
 export const SellerTopbar = forwardRef<HTMLDivElement, SellerTopbarProps>(function SellerTopbar(p, ref) {
-  const { theme, toggleTheme } = useTheme();
   const who = p.name?.trim() || firstNameOf(p.name);
-  const dark = theme === "dark";
-  const themeLabel = dark ? "Usar tema claro" : "Usar tema escuro";
 
   return (
     <div className="sh-bar" ref={ref}>
-      <Link to="/dashboard" className="cn-brand-tile sh-bar-tile" aria-label="CoinPag, início"><BrandLogo size={28} plate={false} inverse /></Link>
+      <Link to="/dashboard" className="cn-brand-tile sh-bar-tile" aria-label="CoinPag Sub, visão geral"><BrandLogo size={26} /></Link>
 
       {p.banner && (
         <Link to={p.banner.to} className="sh-kyc" data-tone={p.banner.tone}>
@@ -46,23 +56,26 @@ export const SellerTopbar = forwardRef<HTMLDivElement, SellerTopbarProps>(functi
       )}
 
       <div className="sh-pills">
-        <SearchPill placeholder="Buscar no painel" className="sh-only-wide" onClick={p.onOpenSearch} aria-keyshortcuts="Control+K Meta+K" />
-        <IconButton label="Buscar (Ctrl K)" variant="float" size="lg" className="sh-only-rail" onClick={p.onOpenSearch}><Icon name="search" /></IconButton>
-        <IconButton label={p.hidden ? "Mostrar valores" : "Ocultar valores"} variant="float" size="lg" aria-pressed={p.hidden} onClick={p.onToggleHidden} className="sh-eye">
-          <Icon name="eye" />
-          {p.hidden && <i className="sh-eye-slash" aria-hidden />}
-        </IconButton>
-        <IconButton label="Notificações" variant="float" size="lg" count={p.unread > 0 ? p.unread : undefined} aria-haspopup="dialog" aria-expanded={p.notificationsOpen ?? false} onClick={p.onOpenNotifications}>
-          <Icon name="bell" />
-        </IconButton>
-        <IconButton label={themeLabel} variant="float" size="lg" className="sh-only-wide" onClick={toggleTheme}>{dark ? <Sun aria-hidden /> : <Moon aria-hidden />}</IconButton>
-        <span className="sh-only-desk">
-          <AccountMenu
-            name={p.name} email={p.email} avatarUrl={p.avatarUrl} kyc={p.kyc ?? "pending"}
-            trigger={<button type="button" className="sh-avatar" aria-label={`Conta de ${who}. Abrir o menu da conta`}><Avatar name={who} src={p.avatarUrl} size="lg" /></button>}
-            extra={<MenuItem className="am-item sh-only-rail-flex" icon={dark ? <Sun aria-hidden /> : <Moon aria-hidden />} onSelect={(e) => { e.preventDefault(); toggleTheme(); }}>{themeLabel}</MenuItem>}
-          />
+        <SearchPill placeholder="Buscar transação, subconta ou ID" className="sh-only-wide" onClick={p.onOpenSearch} aria-keyshortcuts="Control+K Meta+K" />
+        <IconButton label="Buscar (Ctrl K)" size="md" className="sh-only-rail" onClick={p.onOpenSearch}><Icon name="search" /></IconButton>
+        <span className="sh-only-desk ss-segs">
+          <Seg label="Ambiente" on="Produção" off="Teste" dot />
+          <Seg label="Moeda" on="BRL" off="USD" />
         </span>
+        {!p.hideEye && (
+          <IconButton label={p.hidden ? "Mostrar valores" : "Ocultar valores"} size="md" aria-pressed={p.hidden} onClick={p.onToggleHidden} className="sh-eye">
+            <Icon name="eye" />
+            {p.hidden && <i className="sh-eye-slash" aria-hidden />}
+          </IconButton>
+        )}
+        <IconButton label="Notificações" size="md" className="ss-bell" aria-haspopup="dialog" aria-expanded={p.notificationsOpen ?? false} onClick={p.onOpenNotifications}>
+          <Icon name="bell" />
+          {p.unread > 0 && <i className="ss-bell-dot" aria-label={`${p.unread} ${p.unread === 1 ? "notificação nova" : "notificações novas"}`} />}
+        </IconButton>
+        <AccountMenu
+          name={p.name} email={p.email} avatarUrl={p.avatarUrl} kyc={p.kyc ?? "pending"}
+          trigger={<button type="button" className="sh-avatar" aria-label={`Conta de ${who}. Abrir o menu da conta`}><Avatar name={who} src={p.avatarUrl} /></button>}
+        />
       </div>
     </div>
   );

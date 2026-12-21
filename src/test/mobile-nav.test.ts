@@ -21,3 +21,11 @@ describe("barra de baixo do celular", () => {
     expect(tabActive("/vendas/link-pagamento", "/vendas/link-pagamento")).toBe(true);
   });
 });
+
+describe("barra de baixo da CoinPag Sub", () => {
+  it("Extrato e MED só acendem nas próprias telas", () => {
+    expect(tabActive("/extrato", "/extrato")).toBe(true);
+    expect(tabActive("/med", "/med")).toBe(true);
+    expect(tabActive("/vendas/disputas", "/med")).toBe(false);
+  });
+});

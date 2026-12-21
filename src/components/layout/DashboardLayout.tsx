@@ -122,6 +122,7 @@ function DashboardLayoutInner() {
               onOpenSearch={() => setSearchOpen(true)}
               hidden={privacyHidden}
               onToggleHidden={togglePrivacy}
+              hideEye={pathname === "/dashboard"}
             />
             <PinnedNotices className="sh-pinned" />
             <div key={routeKey} className="sh-page">

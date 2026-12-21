@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import { BadgeCheck, QrCode, ShieldCheck } from "lucide-react";
-import { SELLER_EXTRA, SELLER_NAV } from "@/components/seller-shell/navConfig";
+import { SELLER_EXTRA, SELLER_NAV, SUB_NAV, SUB_PLACEHOLDERS } from "@/components/seller-shell/navConfig";
 
 /**
  * Regras da busca global (Ctrl-K), sem React: as páginas vêm do mesmo menu do painel,
@@ -48,7 +48,7 @@ const KEYWORDS: Record<string, string[]> = {
   "/perfil?tab=identidade": ["kyc", "documento", "verificacao", "selfie", "cnpj", "cpf", "rg"],
   "/perfil?tab=seguranca": ["senha", "2fa", "autenticacao", "sessao", "login"],
   "/suporte": ["ajuda", "ticket", "contato", "atendimento"],
-  "/dashboard": ["inicio", "resumo", "painel", "home"],
+  "/dashboard": ["inicio", "resumo", "painel", "home", "visao geral"],
   "/dashboard?cobrar=pix": ["cobranca", "cobrar", "qr code", "copia e cola", "receber"],
 };
 
@@ -75,6 +75,9 @@ function build(): SearchPage[] {
     for (const l of s.links) if (!l.soon) add({ title: l.title, desc: l.desc, href: l.url, icon: l.icon, section: s.label });
   }
   add({ title: "Cobrar via Pix", href: "/dashboard?cobrar=pix", icon: QrCode, section: "Início" });
+  // Menu da CoinPag Sub: só entram as telas que já existem. As que mostram "Em implantação" (SUB_PLACEHOLDERS)
+  // ficam fora da busca até virarem telas de verdade, para "saque" não levar a uma página vazia antes de Saques.
+  for (const g of SUB_NAV) for (const i of g.items) if (!SUB_PLACEHOLDERS[i.url]) add({ title: i.title, desc: i.desc, href: i.url, icon: i.icon, section: g.label ?? "Início" });
   for (const e of SELLER_EXTRA) add({ title: e.label, href: e.url, icon: e.icon, section: "Conta" });
   add({ title: "Identidade e KYC", href: "/perfil?tab=identidade", icon: BadgeCheck, section: "Conta" });
   add({ title: "Segurança", href: "/perfil?tab=seguranca", icon: ShieldCheck, section: "Conta" });

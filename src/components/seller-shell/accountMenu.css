@@ -2,33 +2,29 @@
 [data-cn] .am-menu { width: 330px; padding: 8px; }
 [data-cn] .am-menu .cn-menu-sep, [data-cn] .am-menu [role="separator"] { margin: 6px 6px; }
 
-/* cabeçalho: cena marinho, igual nos dois temas */
+/* cabeçalho: superfície escura com brilho laranja no canto (tema da Sub) */
 [data-cn] .am-who {
   display: flex; flex-direction: column; align-items: stretch; gap: 12px; min-height: 0;
-  padding: 14px; border-radius: 18px; color: #fff; position: relative; overflow: hidden;
-  background:
-    radial-gradient(160px 120px at 100% 0%, rgb(47 180 255 / .45), transparent 70%),
-    linear-gradient(165deg, #0B2559, #071A3F 60%, #051230);
-  box-shadow: 0 1px 0 rgb(255 255 255 / .16) inset, 0 12px 24px -14px rgb(5 18 48 / .8);
+  padding: 14px; border-radius: 14px; color: rgb(var(--cn-ink)); position: relative; overflow: hidden;
+  background: radial-gradient(200px 120px at 100% 0%, rgb(255 122 26 / .16), transparent 70%), rgb(var(--cn-surface-2));
+  box-shadow: 0 0 0 1px rgb(255 255 255 / .08) inset;
 }
-[data-cn] .am-who[data-highlighted], [data-cn] .am-card:hover { background:
-    radial-gradient(160px 120px at 100% 0%, rgb(47 180 255 / .6), transparent 70%),
-    linear-gradient(165deg, #0E2C6A, #0A2150 60%, #061638); color: #fff; }
+[data-cn] .am-who[data-highlighted], [data-cn] .am-card:hover { background: radial-gradient(200px 120px at 100% 0%, rgb(255 122 26 / .22), transparent 70%), rgb(var(--cn-surface-3)); color: rgb(var(--cn-ink)); }
 [data-cn] .am-who-row { display: flex; align-items: center; gap: 12px; min-width: 0; }
-[data-cn] .am-who .cn-avatar { box-shadow: 0 0 0 2px rgb(255 255 255 / .35); }
+[data-cn] .am-who .cn-avatar { box-shadow: 0 0 0 1px rgb(255 255 255 / .14) inset; }
 [data-cn] .am-who-text { min-width: 0; flex: 1; display: flex; flex-direction: column; }
-[data-cn] .am-who-text b { font-family: var(--cn-font-display); font-weight: 800; font-size: 16px; letter-spacing: -.02em; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-[data-cn] .am-who-text small { font-size: 12.5px; color: #A9BCE6; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
-[data-cn] .am-who-go { width: 16px; height: 16px; color: #8FA6D8; flex: none; }
-[data-cn] .am-state { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px 0 9px; border-radius: 99px; font-size: 12px; font-weight: 700; background: rgb(255 255 255 / .1); box-shadow: 0 0 0 1px rgb(255 255 255 / .14) inset; color: #DDE7FF; }
+[data-cn] .am-who-text b { font-family: var(--cn-font-display); font-weight: 650; font-size: 15px; letter-spacing: -.015em; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-cn] .am-who-text small { font-size: 12.5px; color: rgb(var(--cn-ink-3)); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+[data-cn] .am-who-go { width: 16px; height: 16px; color: rgb(var(--cn-ink-3)); flex: none; }
+[data-cn] .am-state { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px 0 9px; border-radius: 12px; font-size: 12px; font-weight: 600; background: rgb(255 255 255 / .06); box-shadow: 0 0 0 1px rgb(255 255 255 / .1) inset; color: rgb(var(--cn-ink-2)); }
 [data-cn] .am-state > svg { width: 14px; height: 14px; }
-[data-cn] .am-state[data-tone="ok"] > svg { color: #5BE3D2; }
-[data-cn] .am-state[data-tone="warn"] > svg { color: #FFC857; }
-[data-cn] .am-state[data-tone="alert"] > svg { color: #FF8E9E; }
+[data-cn] .am-state[data-tone="ok"] > svg { color: rgb(var(--cn-ok)); }
+[data-cn] .am-state[data-tone="warn"] > svg { color: rgb(var(--cn-warn)); }
+[data-cn] .am-state[data-tone="alert"] > svg { color: rgb(var(--cn-bad)); }
 
 [data-cn] .am-item { min-height: 50px; padding: 7px 10px; gap: 12px; }
 [data-cn] .am-item-text { display: flex; flex-direction: column; min-width: 0; }
-[data-cn] .am-item-text > span { color: rgb(var(--cn-ink)); font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-cn] .am-item-text > span { color: rgb(var(--cn-ink)); font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 [data-cn] .am-item-text small { font-size: 12px; font-weight: 500; color: rgb(var(--cn-ink-3)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* versão de link (folha "Mais") */

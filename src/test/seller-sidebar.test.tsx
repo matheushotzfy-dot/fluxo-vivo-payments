@@ -19,30 +19,37 @@ const setup = (path: string, section?: string) => render(
 );
 const island = () => screen.getByRole("complementary", { name: "Menu principal" });
 
-describe("ilha de navegação", () => {
-  it("marca a seção da página e leva cada seção à sua primeira tela", () => {
-    setup("/integracoes?tab=keys");
-    expect(within(island()).getByRole("link", { name: "Integrações" })).toHaveAttribute("aria-current", "page");
-    expect(within(island()).getByRole("link", { name: "Início" })).toHaveAttribute("href", "/dashboard");
-    fireEvent.click(within(island()).getByRole("link", { name: "Financeiro" }));
-    expect(screen.getByTestId("where").textContent).toBe("/financeiro/saques");
-    expect(within(island()).getByRole("link", { name: "Financeiro" })).toHaveAttribute("aria-current", "page");
-    expect(within(island()).getByRole("link", { name: "Integrações" })).not.toHaveAttribute("aria-current");
-  });
-
-  it("não tem submenu: as telas de uma seção não aparecem na ilha", () => {
-    setup("/integracoes?tab=webhooks");
-    expect(within(island()).queryByRole("link", { name: "Webhooks" })).toBeNull();
-    expect(within(island()).queryByText("Em breve")).toBeNull();
-  });
-
-  it("os grupos são Operação, Integrar e Você, e o suporte avisa das respostas novas", () => {
+describe("menu lateral da CoinPag Sub", () => {
+  it("tem os grupos Pix, Operação, Desenvolvedores e Conta com os itens da especificação", () => {
     setup("/dashboard");
-    for (const g of ["Operação", "Integrar", "Você"]) expect(within(island()).getByText(g)).toBeInTheDocument();
-    expect(within(island()).getByRole("link", { name: /Suporte.*2 respostas novas/ })).toHaveAttribute("href", "/suporte");
+    for (const g of ["Pix", "Operação", "Desenvolvedores", "Conta"]) expect(within(island()).getByText(g)).toBeInTheDocument();
+    for (const name of ["Visão geral", "Extrato", "Cobranças", "Transferências", "Saque em lote", "Subcontas", "Split", "Liquidação", "MED", "Relatórios", "Chaves de API", "Webhooks", "Logs", "Documentação", "Taxas e limites", "Equipe e permissões", "Configurações"]) {
+      expect(within(island()).getByRole("link", { name: new RegExp(`^${name}`) })).toBeInTheDocument();
+    }
+    expect(within(island()).getByRole("link", { name: "Visão geral" })).toHaveAttribute("aria-current", "page");
     for (const gone of ["Premiações", "Produtos", "Marketing"]) expect(within(island()).queryByRole("link", { name: gone })).toBeNull();
-    expect(within(island()).getByRole("link", { name: "Minha conta" })).toBeTruthy();
-    expect(within(island()).getByRole("button", { name: /Conta de Ana Ribeiro/ })).toBeTruthy();
+  });
+
+  it("Webhooks, Chaves e Documentação levam às abas de Integrações e acendem pela aba", () => {
+    setup("/integracoes?tab=keys");
+    expect(within(island()).getByRole("link", { name: "Chaves de API" })).toHaveAttribute("aria-current", "page");
+    expect(within(island()).getByRole("link", { name: "Webhooks" })).not.toHaveAttribute("aria-current");
+    fireEvent.click(within(island()).getByRole("link", { name: "Webhooks" }));
+    expect(screen.getByTestId("where").textContent).toBe("/integracoes?tab=webhooks");
+    expect(within(island()).getByRole("link", { name: "Webhooks" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("itens que ainda não existem levam às rotas novas (página Em implantação)", () => {
+    setup("/dashboard");
+    expect(within(island()).getByRole("link", { name: "MED" })).toHaveAttribute("href", "/med");
+    expect(within(island()).getByRole("link", { name: "Extrato" })).toHaveAttribute("href", "/extrato");
+    expect(within(island()).getByRole("link", { name: "Taxas e limites" })).toHaveAttribute("href", "/taxas");
+  });
+
+  it("tem a troca de empresa no topo e o atendimento no pé", () => {
+    setup("/dashboard");
+    expect(within(island()).getByRole("button", { name: /Trocar de empresa/ })).toBeInTheDocument();
+    expect(within(island()).getByRole("link", { name: /Abrir o suporte/ })).toHaveAttribute("href", "/suporte");
   });
 });
 

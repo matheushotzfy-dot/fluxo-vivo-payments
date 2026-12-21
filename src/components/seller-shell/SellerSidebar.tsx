@@ -1,9 +1,12 @@
 import { Link, useLocation } from "react-router-dom";
+import { Check, ChevronRight, ChevronsUpDown, Headset, Plus } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
-import { Avatar, Icon, NavGroup, NavIsland, NavItem, NavUser, type IconName } from "@/components/kit";
+import { Menu, MenuItem, MenuLabel, MenuSeparator, NavGroup, NavIsland, NavItem } from "@/components/kit";
 import { useSupportUnread } from "@/hooks/useSupportUnread";
-import { SELLER_EXTRA, SELLER_NAV, isSectionActive, type SellerNavSection } from "./navConfig";
-import { AccountMenu } from "./AccountMenu";
+import { useSubShowcase } from "@/features/sub/useSubShowcase";
+import { SUB_NAV, subItemActive, type SellerNavSection } from "./navConfig";
+import { useShellCounts, useSubAccount } from "./subAccount";
+import "./subShell.css";
 
 /** A tela aberta dentro de uma seção: a que bate com o endereço inteiro ou, sem aba na URL, a primeira. */
 export function currentLinkUrl(section: SellerNavSection, pathname: string, search: string): string | undefined {
@@ -27,78 +30,83 @@ export function currentLinkUrl(section: SellerNavSection, pathname: string, sear
   return links.find((l) => pathname.startsWith(l.url.split("?")[0] + "/"))?.url;
 }
 
-/** Ícone próprio do kit para cada seção do menu (os da maquete). */
-const SECTION_ICON: Record<string, IconName> = {
-  home: "home", sales: "bag", money: "wallet", apps: "plug",
-  "/perfil": "user", "/suporte": "support",
-};
-
-/** Seções da ilha: Operação, Integrar e Você. */
-const GROUPS: Array<{ label: string; ids: string[] }> = [
-  { label: "Operação", ids: ["home", "sales", "money"] },
-  { label: "Integrar", ids: ["apps"] },
-];
-
 export interface SellerSidebarProps {
   name?: string | null;
   email?: string | null;
   avatarUrl?: string | null;
-  /** Texto curto da situação da conta ("Conta verificada", "Em análise"…). */
   statusLabel?: string;
   kyc?: import("@/components/account/accountMeta").KycKey;
 }
 
+/** Troca de empresa no topo do menu: a empresa aberta e o número da conta. Outras empresas ainda não existem. */
+function CompanySwitch() {
+  const acc = useSubAccount();
+  return (
+    <Menu
+      align="start"
+      className="ss-company-menu"
+      trigger={
+        <button type="button" className="ss-company" aria-label={`Empresa: ${acc.name}, ${acc.line}. Trocar de empresa`}>
+          <span className="ss-company-av" aria-hidden>{acc.initials}</span>
+          <span className="ss-company-text"><b>{acc.name}</b><small>{acc.line}</small></span>
+          <ChevronsUpDown aria-hidden />
+        </button>
+      }
+    >
+      <MenuLabel>Empresas</MenuLabel>
+      <MenuItem icon={<span className="ss-company-av ss-company-av--sm" aria-hidden>{acc.initials}</span>} hint={<Check aria-hidden className="ss-company-check" />}>
+        <span className="ss-company-text"><b>{acc.name}</b><small>{acc.line}</small></span>
+      </MenuItem>
+      <MenuSeparator />
+      <MenuItem disabled icon={<Plus aria-hidden />} hint="Em implantação">Outra empresa</MenuItem>
+    </Menu>
+  );
+}
+
+/** Cartão do pé do menu: o gerente da conta (vitrine) ou, no real, o atendimento pelo suporte. */
+function ManagerCard() {
+  const showcase = useSubShowcase();
+  const unread = useSupportUnread();
+  const name = showcase?.manager.name ?? "Fale com a equipe";
+  const status = showcase?.manager.status ?? (unread > 0 ? `${unread} ${unread === 1 ? "resposta nova" : "respostas novas"}` : "Atendimento pelo suporte");
+  return (
+    <Link to="/suporte" className="ss-manager" aria-label={`${name}. ${status}. Abrir o suporte`}>
+      <span className="ss-manager-ph" aria-hidden><Headset /></span>
+      <span className="ss-manager-text"><b>{name}</b><small>{showcase && <i aria-hidden />}{status}</small></span>
+      <ChevronRight aria-hidden className="ss-manager-go" />
+    </Link>
+  );
+}
+
 /**
- * Ilha de navegação (computador): marinho, solta da borda, só as seções (sem submenu).
- * As telas de cada seção ficam nas pílulas do topo da página (`SectionTabs`).
- * Entre 761 e 1100 px ela vira um trilho só com ícones; no celular dá lugar à barra de baixo.
+ * Menu lateral da CoinPag Sub (computador): marca, troca de empresa, os grupos Pix / Operação /
+ * Desenvolvedores / Conta com contadores e o gerente da conta no pé. Entre 761 e 1100 px vira um
+ * trilho só com ícones; no celular dá lugar à barra de baixo.
  */
-export function SellerSidebar({ name, email, avatarUrl, statusLabel, kyc }: SellerSidebarProps = {}) {
-  const { pathname } = useLocation();
-  const supportUnread = useSupportUnread();
-  const who = name?.trim() || "Sua conta";
+export function SellerSidebar(_: SellerSidebarProps = {}) {
+  const { pathname, search } = useLocation();
+  const counts = useShellCounts();
 
   return (
     <NavIsland
       label="Menu principal"
-      brand={<Link to="/dashboard" aria-label="CoinPag, início" className="flex items-center"><BrandLogo size={34} withWordmark inverse plate={false} /></Link>}
-      foot={
-        <AccountMenu
-          name={name} email={email} avatarUrl={avatarUrl} kyc={kyc ?? "pending"} side="right" align="end"
-          trigger={<NavUser avatar={<Avatar name={who} src={avatarUrl} />} name={who} status={statusLabel} aria-label={`Conta de ${who}. Abrir o menu da conta`} />}
-        />
-      }
+      className="ss-side"
+      brand={<Link to="/dashboard" aria-label="CoinPag Sub, visão geral" className="flex items-center"><BrandLogo size={30} withWordmark /></Link>}
+      foot={<ManagerCard />}
     >
-      {GROUPS.map((g) => (
-        <NavGroup key={g.label} label={g.label}>
-          {g.ids.map((id) => {
-            const s = SELLER_NAV.find((x) => x.id === id);
-            if (!s) return null;
-            return (
-              <NavItem key={s.id} to={s.url} active={isSectionActive(pathname, s)} icon={<Icon name={SECTION_ICON[s.id] ?? "home"} />}>
-                {s.label}
-              </NavItem>
-            );
-          })}
-        </NavGroup>
-      ))}
-      <NavGroup label="Você">
-        {SELLER_EXTRA.map((i) => {
-          const unread = i.url === "/suporte" ? supportUnread : 0;
+      <CompanySwitch />
+      {SUB_NAV.map((group, gi) => {
+        const items = group.items.map((item) => {
+          const n = item.count ? counts[item.count] : undefined;
+          const Glyph = item.icon;
           return (
-            <NavItem
-              key={i.url}
-              to={i.url}
-              active={pathname === i.url || pathname.startsWith(i.url + "/")}
-              icon={<Icon name={SECTION_ICON[i.url] ?? "user"} />}
-              badge={unread > 0 ? (unread > 9 ? "9+" : unread) : undefined}
-            >
-              {i.label}
-              {unread > 0 && <span className="cn-sr">, {unread} {unread === 1 ? "resposta nova" : "respostas novas"}</span>}
+            <NavItem key={item.url} to={item.url} active={subItemActive(item, pathname, search)} icon={<Glyph aria-hidden />} badge={n && n > 0 ? n : undefined}>
+              {item.title}
             </NavItem>
           );
-        })}
-      </NavGroup>
+        });
+        return group.label ? <NavGroup key={group.label} label={group.label}>{items}</NavGroup> : <div key={gi} className="ss-group-top">{items}</div>;
+      })}
     </NavIsland>
   );
 }

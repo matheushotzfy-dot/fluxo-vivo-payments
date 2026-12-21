@@ -4,10 +4,8 @@ import { MemoryRouter } from "react-router-dom";
 import { readFileSync } from "node:fs";
 
 const signOut = vi.fn();
-const toggleTheme = vi.fn();
 vi.mock("@/hooks/useSupportUnread", () => ({ useSupportUnread: () => 2 }));
 vi.mock("@/hooks/useSignOut", () => ({ useSignOut: () => signOut }));
-vi.mock("@/hooks/useTheme", () => ({ useTheme: () => ({ theme: "light", toggleTheme }) }));
 vi.mock("@/lib/routePrefetch", () => ({ prefetchRoute: vi.fn() }));
 
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
@@ -19,23 +17,24 @@ const open = (path = "/dashboard", onOpenSearch?: () => void) => {
 };
 
 describe("celular: barra de baixo e folha Mais do seller", () => {
-  it("a barra marca a tela atual, tem Cobrar no centro e o botão Mais diz se a folha está aberta", () => {
-    render(<MemoryRouter initialEntries={["/vendas"]}><MobileBottomNav /></MemoryRouter>);
+  it("a barra tem Início, Extrato, Transferir no centro, MED e Mais, e marca a tela atual", () => {
+    render(<MemoryRouter initialEntries={["/med"]}><MobileBottomNav /></MemoryRouter>);
     const bar = screen.getByRole("navigation", { name: "Navegação principal" });
-    expect(within(bar).getByRole("link", { name: "Vendas" })).toHaveAttribute("aria-current", "page");
+    expect(within(bar).getByRole("link", { name: "MED" })).toHaveAttribute("aria-current", "page");
     expect(within(bar).getByRole("link", { name: "Início" })).not.toHaveAttribute("aria-current");
-    expect(within(bar).getByRole("link", { name: "Cobrar" })).toHaveAttribute("href", "/dashboard?cobrar=pix");
+    expect(within(bar).getByRole("link", { name: "Extrato" })).toHaveAttribute("href", "/extrato");
+    expect(within(bar).getByRole("link", { name: "Transferir" })).toHaveAttribute("href", "/pix/transferencias");
     const more = within(bar).getByRole("button", { name: /^Mais/ });
     expect(more).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(more);
     expect(more).toHaveAttribute("aria-expanded", "true");
   });
 
-  it("a folha traz a conta, a busca, as outras telas em grupos e as respostas novas do suporte", () => {
+  it("a folha traz a conta, a busca, o resto do menu em grupos e as respostas novas do suporte", () => {
     const onOpenSearch = vi.fn();
     const sheet = open("/dashboard", onOpenSearch);
     expect(within(sheet).getByRole("link", { name: /Abrir minha conta/ })).toHaveAttribute("href", "/perfil");
-    for (const name of ["Minha conta", "Taxas", "Integrações", "Suporte"]) {
+    for (const name of ["Cobranças", "Subcontas", "Webhooks", "Taxas e limites", "Transações Pix", "Minha conta", "Suporte"]) {
       expect(within(sheet).getByRole("link", { name: new RegExp(`^${name}`) })).toBeInTheDocument();
     }
     for (const gone of ["Premiações", "Produtos", "Marketing"]) {
@@ -53,14 +52,12 @@ describe("celular: barra de baixo e folha Mais do seller", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /^Mais/ }));
     const again = screen.getByRole("dialog");
-    fireEvent.click(within(again).getByRole("link", { name: /^Integrações/ }));
+    fireEvent.click(within(again).getByRole("link", { name: /^Webhooks/ }));
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("o tema escuro liga pela folha e Sair da conta fecha a folha e encerra a sessão", () => {
+  it("Sair da conta fecha a folha e encerra a sessão", () => {
     const sheet = open();
-    fireEvent.click(within(sheet).getByRole("switch", { name: "Tema escuro" }));
-    expect(toggleTheme).toHaveBeenCalledTimes(1);
     fireEvent.click(within(sheet).getByRole("button", { name: "Sair da conta" }));
     expect(signOut).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("dialog")).toBeNull();
