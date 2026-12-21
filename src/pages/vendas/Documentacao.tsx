@@ -6,9 +6,10 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { KeyRound, Webhook } from "lucide-react";
+import { ArrowRight, BookOpenText, Check, ExternalLink, KeyRound, Webhook } from "lucide-react";
 import { Seo } from "@/components/Seo";
-import { Button, Icon, StatusTag } from "@/components/kit";
+import { Button, Card, CardHead, Grid, StatusChip, TileIcon } from "@/components/kit";
+import { SideRow } from "@/components/integrations/devParts";
 import { IntegrationsHead } from "@/components/integrations/IntegrationsHead";
 import { C, CodeBlock, CodeTabs, DocSection, Endpoint, Note, ParamList, Prose, Steps, Sub } from "@/components/integrations/docs/DocBlocks";
 import {
@@ -18,13 +19,14 @@ import {
 import { EVENT_GROUPS, MAX_ATTEMPTS, RETRY_PLAN } from "@/components/integrations/webhookMeta";
 
 export const DOC_SECTIONS = [
-  { id: "comecar", label: "Comece por aqui" },
-  { id: "autenticacao", label: "Autenticação" },
-  { id: "webhooks", label: "Webhooks" },
-  { id: "cobrancas", label: "API Pix (prévia)" },
-  { id: "erros", label: "Erros e limites" },
-  { id: "valores", label: "Valores e taxas" },
+  { id: "comecar", label: "Comece aqui", group: "Primeiros passos" },
+  { id: "autenticacao", label: "Autenticação", group: "Primeiros passos" },
+  { id: "webhooks", label: "Webhooks", group: "Referência" },
+  { id: "cobrancas", label: "API Pix (prévia)", group: "Referência" },
+  { id: "erros", label: "Erros e limites", group: "Referência" },
+  { id: "valores", label: "Valores e taxas", group: "Referência" },
 ] as const;
+const NAV_GROUPS = ["Primeiros passos", "Referência"] as const;
 
 type SectionId = (typeof DOC_SECTIONS)[number]["id"];
 
@@ -64,20 +66,26 @@ export default function Documentacao({ standalone = false }: { standalone?: bool
 
   const nav = (
     <nav aria-label="Seções da documentação" className="dc-nav">
-      <p className="dc-nav-title">Nesta página</p>
-      <ul>
-        {DOC_SECTIONS.map((s, i) => (
-          <li key={s.id}>
-            <button type="button" onClick={() => go(s.id)} aria-current={active === s.id ? "true" : undefined}>
-              <span aria-hidden>{String(i + 1).padStart(2, "0")}</span>{s.label}
-            </button>
-          </li>
-        ))}
-      </ul>
+      {NAV_GROUPS.map((g) => (
+        <div key={g} className="dc-nav-group">
+          <p className="dc-nav-title">{g}</p>
+          <ul>
+            {DOC_SECTIONS.filter((s) => s.group === g).map((s) => (
+              <li key={s.id}>
+                <button type="button" onClick={() => go(s.id)} aria-current={active === s.id ? "true" : undefined}>{s.label}</button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
       {!standalone && (
-        <div className="dc-nav-links">
-          <Button asChild size="sm" variant="soft" icon={<Webhook aria-hidden />}><Link to="/integracoes?tab=webhooks">Webhooks</Link></Button>
-          <Button asChild size="sm" variant="soft" icon={<KeyRound aria-hidden />}><Link to="/integracoes?tab=keys">Chaves de API</Link></Button>
+        <div className="dc-nav-group">
+          <p className="dc-nav-title">Atalhos</p>
+          <ul>
+            <li><Link to="/integracoes?tab=webhooks">Webhooks</Link></li>
+            <li><Link to="/integracoes?tab=keys">Chaves de API</Link></li>
+            <li><Link to="/desenvolvedores/logs">Logs da API</Link></li>
+          </ul>
         </div>
       )}
     </nav>
@@ -87,45 +95,62 @@ export default function Documentacao({ standalone = false }: { standalone?: bool
     <>
       {!standalone && <Seo title="Documentação da API | CoinPag Sub" description="Como receber eventos por webhook e a prévia da API Pix para gateways." path="/integracoes?tab=api" noindex />}
       {!standalone && (
-        <IntegrationsHead title="Documentação da API"
-          subtitle="Hoje a sua gateway recebe cada Pix pago, cada devolução e cada saque por webhook assinado. A API Pix (cobranças e envios) está em implantação." />
+        <IntegrationsHead title="Documentação"
+          subtitle="Guia de integração, exemplos prontos e a referência da API. Hoje funcionam os webhooks; a API Pix está em implantação."
+          actions={<Button asChild icon={<ExternalLink aria-hidden />}><a href="/documentacao" target="_blank" rel="noopener noreferrer">Abrir em nova aba</a></Button>} />
       )}
 
       <div className="dc-layout cn-rise" style={{ "--d": 2 } as React.CSSProperties}>
         {nav}
 
         <div className="dc-main">
-          <DocSection n={1} id="comecar" title="Comece por aqui" intro="Hoje a sua gateway já recebe por webhook cada Pix pago, cada devolução e cada saque. Criar cobranças e enviar Pix pela API ainda está em implantação: a prévia mostra como vai funcionar.">
-            <div className="dc-start">
-              <div className="dc-start-card" data-on>
-                <div className="dc-start-top"><span className="cn-ic" data-tone="teal"><Webhook aria-hidden /></span><StatusTag tone="ok">Disponível</StatusTag></div>
-                <h3>Webhooks</h3>
-                <p>Receba no servidor da sua gateway cada Pix pago, devolução e saque, com assinatura e novas tentativas automáticas.</p>
-                <Button asChild variant={standalone ? "soft" : "primary"} size="sm" iconEnd={<Icon name="arrow-right" size={15} />}><Link to="/integracoes?tab=webhooks">Cadastrar endpoint</Link></Button>
-              </div>
-              <div className="dc-start-card">
-                <div className="dc-start-top"><span className="cn-ic" data-tone="amber"><KeyRound aria-hidden /></span><StatusTag tone="warn">Em breve</StatusTag></div>
-                <h3>API Pix: cobranças e envios</h3>
-                <p>Criar cobranças, enviar Pix e consultar saldo pelo seu servidor. Você já pode criar as credenciais, mas elas só passam a valer quando a API abrir.</p>
-                <Button asChild variant="soft" size="sm"><Link to="/integracoes?tab=keys">Criar chave</Link></Button>
+          <section id="comecar" aria-labelledby="comecar-title" className="cn-card dc-hero">
+            <div className="dc-hero-l">
+              <div className="flex items-start gap-3"><StatusChip tone="or" plain>Comece aqui</StatusChip><span className="cn-small cn-mut">Webhooks no ar desde já, API Pix em implantação</span></div>
+              <h2 id="comecar-title">Do endpoint ao primeiro webhook em três passos</h2>
+              <p className="dc-hero-p">Cada Pix pago, devolução e saque chega no servidor da sua gateway, assinado. Comece por aqui.</p>
+              <ol className="dc-hsteps">
+                <li><b><Check aria-hidden /></b><div><strong>Cadastre o endereço</strong><span>Em Webhooks, Novo endpoint: cole a URL <C>https</C> do seu servidor e escolha os eventos.</span></div></li>
+                <li data-now><b>2</b><div><strong>Guarde a chave e confira a assinatura</strong><span>A chave <C>whsec_</C> aparece uma vez. Use o exemplo ao lado para validar o <C>X-CoinPag-Signature</C>.</span></div></li>
+                <li><b>3</b><div><strong>Envie um teste</strong><span>No endpoint, aba Eventos: escolha um evento e veja a resposta do seu servidor.</span></div></li>
+              </ol>
+              <div className="dc-hero-acts">
+                <Button asChild variant={standalone ? "soft" : "primary"} iconEnd={<ArrowRight aria-hidden />}><Link to="/integracoes?tab=webhooks">Cadastrar endpoint</Link></Button>
+                <Button icon={<BookOpenText aria-hidden />} onClick={() => go("webhooks")}>Ver a referência</Button>
               </div>
             </div>
-            <Sub title="Receber o primeiro webhook em 4 passos">
-              <Steps items={[
-                { title: "Cadastre o endereço", body: <>Em Webhooks, clique em Novo endpoint, cole a URL <C>https</C> do seu servidor e escolha os eventos.</> },
-                { title: "Guarde a chave secreta", body: <>Ela começa com <C>whsec_</C> e aparece uma única vez. Sem ela você não consegue conferir a assinatura.</> },
-                { title: "Confira a assinatura e responda", body: <>Valide o cabeçalho <C>X-CoinPag-Signature</C> e responda com status 2xx em até 10 segundos.</> },
-                { title: "Envie um teste", body: "No endpoint, use Enviar teste e acompanhe a entrega no histórico." },
+            <div className="dc-hero-r">
+              <CodeTabs label="Linguagem do exemplo" tabs={[
+                { id: "node", label: "Node.js", code: NODE_RECEIVER },
+                { id: "python", label: "Python", code: PYTHON_RECEIVER },
+                { id: "php", label: "PHP", code: PHP_RECEIVER },
               ]} />
-            </Sub>
-          </DocSection>
+            </div>
+          </section>
 
-          <DocSection n={2} id="autenticacao" title="Autenticação" intro="As chaves de API vão identificar o servidor da sua gateway na API Pix. Os webhooks não usam essas chaves: eles usam a chave secreta de cada endpoint.">
+          <Grid cols="2">
+            <Card aria-label="O que já funciona">
+              <CardHead title="O que já funciona" description="Pode integrar hoje" />
+              <div className="cn-card-body">
+                <SideRow lead={<TileIcon icon={Webhook} tone="ok" size="sm" />} title="Webhooks assinados" sub={`Pix pago, devolução, chargeback e saque. Até ${MAX_ATTEMPTS} tentativas por entrega.`} end={<StatusChip tone="ok">No ar</StatusChip>} />
+                <SideRow lead={<TileIcon icon={KeyRound} tone="neutral" size="sm" />} title="Credenciais de API" sub="Já dá para criar e guardar. Passam a valer quando a API abrir." end={<StatusChip>Pronto</StatusChip>} />
+              </div>
+            </Card>
+            <Card aria-label="O que vem">
+              <CardHead title="O que vem" description="Desenho da API, pode mudar antes de abrir" />
+              <div className="cn-card-body">
+                <SideRow lead={<TileIcon icon={ArrowRight} tone="warn" size="sm" />} title="Cobranças e envios Pix" sub="Criar cobrança, enviar Pix, lotes, saldo e extrato pelo seu servidor." end={<StatusChip tone="warn">Em breve</StatusChip>} />
+                <SideRow lead={<TileIcon icon={BookOpenText} tone="neutral" size="sm" />} title="Prévia das rotas" sub="Caminhos, campos e códigos de erro previstos." end={<button type="button" className="cn-link" onClick={() => go("cobrancas")}>Ver</button>} />
+              </div>
+            </Card>
+          </Grid>
+
+          <DocSection id="autenticacao" title="Autenticação" intro="As chaves de API vão identificar o servidor da sua gateway na API Pix. Os webhooks não usam essas chaves: eles usam a chave secreta de cada endpoint.">
             <Sub title="Suas chaves">
               <ParamList plain label="Sobre as chaves de API" rows={[
                 { name: "Chave pública", type: "pk_live_…", desc: "Identifica a chave. Pode aparecer em logs." },
                 { name: "Chave secreta", type: "sk_live_…", desc: "Autentica as chamadas. Aparece uma única vez, quando você cria a chave." },
-                { name: "Validade", desc: "Cada chave vale 90 dias. Em Credenciais de API você vê quanto falta." },
+                { name: "Validade", desc: "Cada chave vale 90 dias. Em Chaves de API você vê quanto falta." },
                 { name: "Limite", desc: "Até 5 chaves por conta. Pausar bloqueia a chave sem apagar. Revogar é definitivo." },
               ]} />
             </Sub>
@@ -136,7 +161,7 @@ export default function Documentacao({ standalone = false }: { standalone?: bool
             </Sub>
           </DocSection>
 
-          <DocSection n={3} id="webhooks" title="Webhooks" status={{ label: "Disponível", tone: "ok" }} intro="Quando algo acontece na conta, a CoinPag Sub envia um POST com JSON para o endereço que você cadastrou. Cada envio vai assinado, para você ter certeza de que veio da CoinPag.">
+          <DocSection id="webhooks" title="Webhooks" status={{ label: "Disponível", tone: "ok" }} intro="Quando algo acontece na conta, a CoinPag Sub envia um POST com JSON para o endereço que você cadastrou. Cada envio vai assinado, para você ter certeza de que veio da CoinPag.">
             <Sub title="Eventos">
               {EVENT_GROUPS.map((g) => (
                 <div key={g.label} className="dc-group">
@@ -195,7 +220,7 @@ export default function Documentacao({ standalone = false }: { standalone?: bool
             </Sub>
           </DocSection>
 
-          <DocSection n={4} id="cobrancas" title="API Pix (prévia)" status={{ label: "Em breve", tone: "wait" }} intro="Como a sua gateway vai criar cobranças, enviar Pix e acompanhar o saldo pela API da CoinPag Sub.">
+          <DocSection id="cobrancas" title="API Pix (prévia)" status={{ label: "Em breve", tone: "wait" }} intro="Como a sua gateway vai criar cobranças, enviar Pix e acompanhar o saldo pela API da CoinPag Sub.">
             <Note tone="warn" title="Ainda não está no ar">Nenhuma rota desta seção responde hoje. É o desenho da API e os caminhos, campos e códigos podem mudar antes da abertura. Para saber quando um Pix entrou ou um saque saiu, use os webhooks acima.</Note>
             {API_PREVIEW.map((g) => (
               <Sub key={g.id} title={g.title}>
@@ -210,7 +235,7 @@ export default function Documentacao({ standalone = false }: { standalone?: bool
             </Sub>
           </DocSection>
 
-          <DocSection n={5} id="erros" title="Erros e limites" status={{ label: "Em breve", tone: "wait" }} intro="Valem para a API Pix, quando ela abrir. As mensagens vêm em português; o código é o que não muda.">
+          <DocSection id="erros" title="Erros e limites" status={{ label: "Em breve", tone: "wait" }} intro="Valem para a API Pix, quando ela abrir. As mensagens vêm em português; o código é o que não muda.">
             <Sub title="Formato do erro">
               <Prose>Todo erro vem no mesmo envelope. Guarde o <C>request_id</C>: o suporte usa ele para achar a chamada.</Prose>
               <CodeBlock label="Regra de negócio, 422" code={API_ERROR_EXAMPLE} />
@@ -224,7 +249,7 @@ export default function Documentacao({ standalone = false }: { standalone?: bool
             </Sub>
           </DocSection>
 
-          <DocSection n={6} id="valores" title="Valores e taxas">
+          <DocSection id="valores" title="Valores e taxas">
             <ParamList plain label="Valores e taxas" rows={[
               { name: "Centavos", desc: <>Na API e nos webhooks, todo valor vem em centavos. <C>4990</C> é R$ 49,90. O painel mostra em reais.</> },
               { name: "Valor líquido", desc: <>O <C>net_amount_cents</C> é o que sobra para a sua conta depois das taxas. As taxas ficam em Taxas e limites.</> },
