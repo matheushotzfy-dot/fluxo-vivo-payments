@@ -201,3 +201,9 @@
 /* Campo com ícone só no fim: o texto não pode colar na borda (o kit zera o recuo dentro de .cn-group). */
 [data-cn] .pf-page .cn-group > .cn-input:first-child, [data-cn].pf-page .cn-group > .cn-input:first-child { padding-left: 16px; }
 [data-cn] .pf-page .cn-group--lg > .cn-input:first-child, [data-cn].pf-page .cn-group--lg > .cn-input:first-child { padding-left: 20px; }
+
+/* Desenho v2 da sub (docs/design/sub/v2/27-conta-empresa.html): abas de sublinhado, dois chips no topo e a conta ao lado do CNPJ. */
+[data-cn] .pf-ltabs { margin-top: 8px; }
+[data-cn] .pf-co-chips { display: inline-flex; flex-wrap: wrap; gap: 8px; }
+[data-cn] .pf-co-acct { margin-left: 12px; color: rgb(var(--cn-ink-3)); }
+[data-cn] .pf-co-name { font-size: 28px; font-weight: 600; letter-spacing: -.025em; }

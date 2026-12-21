@@ -7,7 +7,7 @@
 import { useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Seo } from "@/components/Seo";
-import { CnRoot, ErrorState, EmptyState, PageHeader, Skeleton, Tabs } from "@/components/kit";
+import { CnRoot, ErrorState, EmptyState, LineTabs, PageHeader, Skeleton } from "@/components/kit";
 import { useProfile } from "@/hooks/useProfile";
 import { parseAccountTab, type AccountTab } from "@/components/account/accountMeta";
 import { CompanyHero } from "@/components/account/CompanyHero";
@@ -58,8 +58,8 @@ export default function PerfilHub() {
         ) : (
           <>
             <CompanyHero />
-            <Tabs label="Áreas da conta" idPrefix="conta" value={tab} onChange={go} items={TABS} className="pf-tabs cn-rise" />
-            <div role="tabpanel" aria-labelledby={`conta-${tab}`} className="pf-panel" key={tab}>
+            <LineTabs<AccountTab> label="Áreas da conta" value={tab} onChange={go} items={TABS} className="pf-ltabs cn-rise" />
+            <div role="tabpanel" aria-label={TABS.find((t) => t.value === tab)?.label} className="pf-panel" key={tab}>
               {tab === "perfil" && <ProfileTab spotlightAddress={params.get("focus") === "address"} onSpotlightDone={doneAddress} />}
               {tab === "identidade" && <IdentityTab scrollToDocs={params.get("scrollTo") === "kyc"} onScrolled={doneDocs} />}
               {tab === "seguranca" && <SecurityTab />}

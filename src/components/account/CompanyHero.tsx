@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useProfile } from "@/hooks/useProfile";
 import { useBankAccounts, usePixKeys } from "@/hooks/useQueryData";
+import { useSubShowcase } from "@/features/sub/useSubShowcase";
 import { accountReadiness, documentLabel, formatDay, hasAddress, kycInfo, payoutChecklist } from "./accountMeta";
 
 const initials = (name: string) => name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join("") || "?";
@@ -39,15 +40,20 @@ export function CompanyHero() {
   const title = company || profile?.full_name?.trim() || "Sua empresa";
   const { items } = payoutChecklist({ approved: status.key === "approved", kyc: status.key, hasAddress: hasAddress(profile), pixCount: pix.data?.length ?? 0, bankCount: banks.data?.length ?? 0 });
   const progress = accountReadiness(items);
+  // Número da conta e agência só existem no vitrine (a conta Pix da sub ainda não tem número no banco).
+  const show = useSubShowcase();
 
   return (
     <section className="pf-co cn-card cn-rise" style={{ "--d": 1 } as React.CSSProperties} aria-label="A empresa">
       <div className="pf-co-id">
         <span className="pf-co-mark" aria-hidden>{company ? initials(company) : <Building2 />}</span>
         <div className="pf-co-who">
-          <span className="cn-st" data-tone={TAG[status.key]}>{status.label}</span>
+          <span className="pf-co-chips">
+            <span className="cn-st" data-tone={TAG[status.key]}>{status.label}</span>
+            {status.key === "approved" && <span className="cn-st" data-plain>Produção liberada</span>}
+          </span>
           <h2 className="pf-co-name">{title}</h2>
-          <p className="pf-co-doc"><Lock aria-hidden />{documentLabel(profile)}{!company && <span> · razão social não informada no cadastro</span>}</p>
+          <p className="pf-co-doc"><Lock aria-hidden />{documentLabel(profile)}{show && <span className="pf-co-acct">Conta {show.company.account}, agência {show.company.agency}</span>}{!company && <span>, razão social não informada no cadastro</span>}</p>
           <dl className="pf-co-facts">
             <div><dt>Responsável</dt><dd>{profile?.full_name?.trim() || "—"}</dd></div>
             <div><dt>E-mail de acesso</dt><dd>{profile?.email || user?.email || "—"}</dd></div>
