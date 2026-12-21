@@ -1,14 +1,15 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { BrandLogo } from "@/components/BrandLogo";
-import { Button, Icon } from "@/components/kit";
 
-/** Topo das páginas públicas menores (404, status): a marca e o "Voltar", soltos sobre o fundo. */
+/** Topo das páginas públicas menores (status, 404, termos, privacidade): a marca, Entrar e Abrir conta. */
 export function MiniHeader() {
-  const navigate = useNavigate();
   return (
     <header className="ld-mini">
-      <Link to="/" className="ld-brand" aria-label="CoinPag, página inicial"><BrandLogo size={34} withWordmark /></Link>
-      <Button variant="secondary" size="sm" icon={<Icon name="arrow-right" className="ld-flip" />} onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/"))}>Voltar</Button>
+      <Link to="/" className="ld-brand" aria-label="CoinPag Sub, página inicial"><BrandLogo size={30} withWordmark /></Link>
+      <nav className="ld-mini-cta" aria-label="Conta">
+        <Link to="/auth" className="ld-btn ld-btn--ghost">Entrar</Link>
+        <Link to="/auth?mode=signup" className="ld-btn ld-btn--pri">Abrir conta</Link>
+      </nav>
     </header>
   );
 }
@@ -17,7 +18,7 @@ export function MiniHeader() {
 export function MiniFooter() {
   return (
     <footer className="ld-mini-foot">
-      <span>© {new Date().getFullYear()} CoinPag</span>
+      <span>© {new Date().getFullYear()} CoinPag Sub</span>
       <nav aria-label="Páginas">
         <Link to="/documentacao">Documentação</Link>
         <Link to="/status">Status</Link>

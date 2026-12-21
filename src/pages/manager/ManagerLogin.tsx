@@ -87,7 +87,7 @@ export default function ManagerLogin() {
       </>}
     >
       <Helmet>
-        <title>Equipe · CoinPag</title>
+        <title>Equipe · CoinPag Sub</title>
         <meta name="robots" content="noindex,nofollow" />
       </Helmet>
       <form onSubmit={(e) => void submit(e)} noValidate className="en-form" aria-busy={loading}>

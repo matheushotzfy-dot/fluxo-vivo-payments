@@ -17,10 +17,10 @@ describe("status dos serviços", () => {
     expect(summarize(buildRows(base))).toEqual({ tone: "ok", title: "Tudo funcionando" });
   });
 
-  it("sem adquirente, pagamentos ficam 'em configuração' e isso não conta como instabilidade", () => {
+  it("sem instituição parceira, o Pix de entrada fica 'em configuração' e isso não conta como instabilidade", () => {
     const input = { ...base, paymentsLive: false };
     expect(row(input, "payments").health).toBe("setup");
-    expect(row(input, "payments").detail).toMatch(/ainda não cobra/);
+    expect(row(input, "payments").detail).toMatch(/Nenhuma cobrança é criada ainda/);
     expect(summarize(buildRows(input)).tone).toBe("ok");
   });
 
@@ -40,7 +40,7 @@ describe("status dos serviços", () => {
 
   it("só o login fora do ar é dito pelo nome", () => {
     const input = { ...base, auth: { ok: false, ms: 50 } };
-    expect(summarize(buildRows(input))).toEqual({ tone: "down", title: "Entrar e criar conta fora do ar" });
+    expect(summarize(buildRows(input))).toEqual({ tone: "down", title: "Entrar e abrir conta fora do ar" });
   });
 
   it("enquanto confere, não afirma nada", () => {

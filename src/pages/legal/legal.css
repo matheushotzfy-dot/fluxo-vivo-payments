@@ -1,0 +1,32 @@
+/* Termos de uso e política de privacidade (prefixo lg-), no tema da Sub. Leitura confortável: coluna de ~70 caracteres. */
+[data-cn] .lg-main { width: min(1100px, calc(100% - 48px)); margin: 0 auto; padding-top: clamp(28px, 6vh, 64px); outline: none; }
+[data-cn] .lg-head { max-width: 720px; }
+[data-cn] .lg-head h1 { margin-top: 10px; font-size: clamp(32px, 4vw, 46px); font-weight: 650; line-height: 1.06; letter-spacing: -.035em; }
+[data-cn] .lg-date { margin-top: 10px; font-size: 13px; color: rgb(var(--cn-ink-3)); }
+[data-cn] .lg-badge { margin-top: 18px; display: inline-flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; font-size: 13px; color: rgb(var(--cn-ink-2)); background: rgb(var(--cn-surface)); box-shadow: var(--cn-shadow-1); }
+[data-cn] .lg-badge svg { width: 16px; height: 16px; color: rgb(var(--cn-accent)); flex: none; }
+[data-cn] .lg-body { margin-top: 40px; display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 48px; align-items: start; }
+[data-cn] .lg-toc { position: sticky; top: 24px; }
+[data-cn] .lg-toc > p { font-size: 11px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: rgb(var(--cn-section)); }
+[data-cn] .lg-toc ol { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 2px; }
+[data-cn] .lg-toc a { display: block; padding: 6px 10px; margin: 0 -10px; border-radius: 9px; font-size: 13px; line-height: 1.35; color: rgb(var(--cn-ink-3)); transition: color .15s, background .15s; }
+[data-cn] .lg-toc a:hover { color: rgb(var(--cn-ink)); background: var(--cn-glass); }
+[data-cn] .lg-doc { max-width: 720px; padding: 8px 32px 28px; border-radius: 20px; background: rgb(var(--cn-surface)); box-shadow: var(--cn-shadow-1); }
+[data-cn] .lg-doc section { padding: 26px 0; scroll-margin-top: 20px; }
+[data-cn] .lg-doc section + section { box-shadow: 0 -1px 0 var(--cn-hair); }
+[data-cn] .lg-doc h2 { font-size: 17px; font-weight: 620; letter-spacing: -.015em; }
+[data-cn] .lg-text { margin-top: 12px; font-size: 14.5px; line-height: 1.7; color: rgb(var(--cn-ink-2)); white-space: pre-line; overflow-wrap: anywhere; }
+[data-cn] .lg-text strong { color: rgb(var(--cn-ink)); font-weight: 600; }
+[data-cn] .lg-other { padding-top: 20px; box-shadow: 0 -1px 0 var(--cn-hair); font-size: 13.5px; color: rgb(var(--cn-ink-3)); }
+[data-cn] .lg-other a { color: rgb(var(--cn-accent-2)); font-weight: 550; }
+@media (max-width: 960px) {
+  [data-cn] .lg-body { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  [data-cn] .lg-toc { display: none; }
+}
+@media (max-width: 760px) {
+  [data-cn] .lg-main { width: calc(100% - 32px); }
+  [data-cn] .lg-body { margin-top: 24px; }
+  [data-cn] .lg-doc { padding: 4px 18px 20px; }
+  [data-cn] .lg-doc section { padding: 20px 0; }
+  [data-cn] .lg-text { font-size: 14px; }
+}

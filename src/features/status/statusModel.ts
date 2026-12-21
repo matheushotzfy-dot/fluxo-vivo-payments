@@ -38,32 +38,32 @@ export function buildRows(input: StatusInput): ServiceRow[] {
   return [
     {
       id: "site",
-      name: "Painel, checkout e área de membros",
-      detail: "Páginas e dados da plataforma",
+      name: "Painel e dados da conta",
+      detail: "Painel da empresa e leitura dos dados da conta",
       health: api,
       ms: input.api?.ok ? input.api.ms : undefined,
     },
     {
       id: "login",
-      name: "Entrar e criar conta",
-      detail: "Login de vendedores e alunos",
+      name: "Entrar e abrir conta",
+      detail: "Login do painel e abertura de conta",
       health: auth,
       ms: input.auth?.ok ? input.auth.ms : undefined,
     },
     {
       id: "payments",
-      name: "Pagamentos",
+      name: "Pix de entrada",
       detail: input.pauses?.payments
         ? "Pausados pela equipe. Nenhuma cobrança nova é criada até a pausa acabar."
         : input.paymentsLive
-          ? "Pix, cartão e boleto"
-          : "A conexão com a adquirente está sendo configurada. O checkout ainda não cobra.",
+          ? "Cobranças Pix"
+          : "A conexão com a instituição parceira está sendo configurada. Nenhuma cobrança é criada ainda.",
       health: dependent(() => (input.pauses?.payments ? "paused" : input.paymentsLive ? "ok" : "setup")),
     },
     {
       id: "withdrawals",
-      name: "Saques",
-      detail: input.pauses?.withdrawals ? "Pausados pela equipe. Pedidos novos voltam quando a pausa acabar." : "Pedidos de saque por Pix",
+      name: "Pix de saída",
+      detail: input.pauses?.withdrawals ? "Pausados pela equipe. Pedidos novos voltam quando a pausa acabar." : "Transferências e saques por Pix",
       health: dependent(() => (input.pauses?.withdrawals ? "paused" : "ok")),
     },
   ];

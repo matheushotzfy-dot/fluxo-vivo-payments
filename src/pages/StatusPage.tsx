@@ -8,9 +8,8 @@ import { Link } from "react-router-dom";
 import { RefreshCw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Seo } from "@/components/Seo";
-import { Button, CnRoot, Icon, IconChip, StatusTag, type ChipTone, type IconName, type Tone } from "@/components/kit";
+import { CnRoot, Icon, IconChip, StatusTag, type ChipTone, type IconName, type Tone } from "@/components/kit";
 import { MiniFooter, MiniHeader } from "@/components/site/SiteMini";
-import { useSiteTheme } from "@/components/site/useSiteTheme";
 import { usePageScroll } from "@/components/site/usePageScroll";
 import { parsePauses } from "@/hooks/usePlatformPauses";
 import { defaultCheckoutProcessor } from "@/features/public-checkout/processor";
@@ -67,7 +66,6 @@ const ICON: Record<ServiceRow["id"], { icon: IconName; tone: ChipTone }> = {
 };
 
 export default function StatusPage() {
-  const theme = useSiteTheme();
   usePageScroll();
   const [input, setInput] = useState<StatusInput>(EMPTY);
   const [checkedAt, setCheckedAt] = useState<Date | null>(null);
@@ -102,12 +100,13 @@ export default function StatusPage() {
   const time = checkedAt?.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "America/Sao_Paulo" });
 
   return (
-    <CnRoot area="site" canvas theme={theme} className="ld st">
-      <Seo title="Status dos serviços — CoinPag" description="Veja agora se o painel, o login, os pagamentos e os saques da CoinPag estão funcionando." path="/status" />
+    <CnRoot area="site" canvas className="ld st">
+      <Seo title="Status dos serviços — CoinPag Sub" description="Veja agora se o painel, o login e o Pix de entrada e de saída da CoinPag Sub estão funcionando." path="/status" />
       <MiniHeader />
       <main id="conteudo" className="st-main">
         <section className="st-hero" data-tone={summary.tone} aria-labelledby="st-title">
           <div className="st-hero-copy">
+            <p className="ld-eyebrow">CoinPag Sub</p>
             <h1 id="st-title">Status dos serviços</h1>
             <div className="st-now" aria-live="polite">
               <span className="st-pulse" data-tone={summary.tone} aria-hidden><i /></span>
@@ -117,9 +116,10 @@ export default function StatusPage() {
               </div>
             </div>
           </div>
-          <Button variant="white" size="lg" bubble icon={<RefreshCw className={busy ? "st-spin" : undefined} aria-hidden="true" />} onClick={() => void run()} disabled={busy} aria-label="Conferir de novo">
+          <button type="button" className="ld-btn ld-btn--lg" onClick={() => void run()} disabled={busy} aria-label="Conferir de novo">
+            <RefreshCw className={busy ? "st-spin" : undefined} aria-hidden="true" />
             {busy ? "Conferindo…" : "Conferir de novo"}
-          </Button>
+          </button>
         </section>
 
         <ul className="st-list" aria-label="Serviços">
