@@ -5,10 +5,10 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { RefreshCw } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Check, LayoutGrid, LogIn, RefreshCw, TriangleAlert, X, type LucideIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Seo } from "@/components/Seo";
-import { CnRoot, Icon, IconChip, StatusTag, type ChipTone, type IconName, type Tone } from "@/components/kit";
+import { CnRoot, StatusTag, TileIcon, type Tone } from "@/components/kit";
 import { MiniFooter, MiniHeader } from "@/components/site/SiteMini";
 import { usePageScroll } from "@/components/site/usePageScroll";
 import { parsePauses } from "@/hooks/usePlatformPauses";
@@ -58,12 +58,7 @@ async function checkAll(): Promise<StatusInput> {
 const EMPTY: StatusInput = { api: null, auth: null, pauses: null, paymentsLive: defaultCheckoutProcessor.available };
 
 const TONE: Record<Health, Tone> = { checking: "info", ok: "ok", slow: "warn", paused: "warn", down: "bad", setup: "neutral" };
-const ICON: Record<ServiceRow["id"], { icon: IconName; tone: ChipTone }> = {
-  site: { icon: "home", tone: "blue" },
-  login: { icon: "user", tone: "sky" },
-  payments: { icon: "pix", tone: "teal" },
-  withdrawals: { icon: "withdraw", tone: "navy" },
-};
+const ICON: Record<ServiceRow["id"], LucideIcon> = { site: LayoutGrid, login: LogIn, payments: ArrowDownLeft, withdrawals: ArrowUpRight };
 
 export default function StatusPage() {
   usePageScroll();
@@ -105,34 +100,30 @@ export default function StatusPage() {
       <MiniHeader />
       <main id="conteudo" className="st-main">
         <section className="st-hero" data-tone={summary.tone} aria-labelledby="st-title">
-          <div className="st-hero-copy">
-            <p className="ld-eyebrow">CoinPag Sub</p>
-            <h1 id="st-title">Status dos serviços</h1>
-            <div className="st-now" aria-live="polite">
-              <span className="st-pulse" data-tone={summary.tone} aria-hidden><i /></span>
-              <div>
-                <p className="st-now-t">{summary.title}</p>
-                <p className="st-now-s">{time ? `Conferido às ${time} (horário de Brasília), a partir do seu navegador.` : "Conferindo agora, a partir do seu navegador."}</p>
-              </div>
-            </div>
+          <span className="st-big" data-tone={summary.tone} aria-hidden>{summary.tone === "ok" ? <Check /> : summary.tone === "down" ? <X /> : summary.tone === "warn" ? <TriangleAlert /> : <RefreshCw className="st-spin" />}</span>
+          <div className="st-hero-copy" aria-live="polite">
+            <p className="st-k">Status dos serviços</p>
+            <h1 id="st-title">{summary.title}</h1>
+            <p className="st-now-s">{time ? `Conferido às ${time}, horário de Brasília, a partir do seu navegador.` : "Conferindo agora, a partir do seu navegador."}</p>
           </div>
-          <button type="button" className="ld-btn ld-btn--lg" onClick={() => void run()} disabled={busy} aria-label="Conferir de novo">
+          <button type="button" className="ld-btn st-btn" onClick={() => void run()} disabled={busy} aria-label="Conferir de novo">
             <RefreshCw className={busy ? "st-spin" : undefined} aria-hidden="true" />
             {busy ? "Conferindo…" : "Conferir de novo"}
           </button>
         </section>
 
+        <h2 className="st-sec">Serviços</h2>
         <ul className="st-list" aria-label="Serviços">
           {rows.map((r) => (
             <li key={r.id} className="st-row" data-health={r.health}>
-              <IconChip tone={ICON[r.id].tone}><Icon name={ICON[r.id].icon} /></IconChip>
+              <TileIcon icon={ICON[r.id]} tone="neutral" />
               <div className="st-row-text">
                 <p className="st-row-name">{r.name}</p>
                 <p className="st-row-detail">{r.detail}</p>
               </div>
               <div className="st-row-end">
-                <StatusTag tone={TONE[r.health]} live={r.health === "checking"}>{HEALTH_LABEL[r.health]}</StatusTag>
                 {r.ms !== undefined && <span className="st-ms">{r.ms} ms</span>}
+                <StatusTag tone={TONE[r.health]} live={r.health === "checking"}>{HEALTH_LABEL[r.health]}</StatusTag>
               </div>
             </li>
           ))}

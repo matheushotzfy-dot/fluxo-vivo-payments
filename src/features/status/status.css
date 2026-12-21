@@ -36,3 +36,29 @@
   [data-cn] .st-row-end { grid-column: 2; display: flex; align-items: center; gap: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { [data-cn] .st-pulse i, [data-cn] .st-spin { animation: none; } }
+
+/* Desenho v2 (docs/design/sub/v2/33-status.html): resumo num cartão com o sinal grande à esquerda, título "Serviços" e linhas com o tempo antes da etiqueta. */
+[data-cn] .st-main { width: min(880px, calc(100% - 48px)); margin-top: 32px; }
+[data-cn] .st-hero { align-items: center; flex-wrap: nowrap; gap: 24px; padding: 32px; background: rgb(var(--cn-surface)); box-shadow: var(--cn-shadow-1); }
+[data-cn] .st-big { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; color: rgb(var(--cn-run)); background: rgb(122 167 255 / .12); }
+[data-cn] .st-big svg { width: 26px; height: 26px; }
+[data-cn] .st-big[data-tone="ok"] { color: rgb(var(--cn-ok)); background: rgb(61 214 140 / .12); }
+[data-cn] .st-big[data-tone="warn"] { color: rgb(var(--cn-warn)); background: rgb(242 181 68 / .12); }
+[data-cn] .st-big[data-tone="down"] { color: rgb(var(--cn-bad)); background: rgb(255 97 102 / .12); }
+[data-cn] .st-hero-copy { flex: 1; min-width: 0; }
+[data-cn] .st-k { font-size: 13px; color: rgb(var(--cn-ink-3)); }
+[data-cn] .st-hero h1 { margin-top: 4px; font-size: 32px; font-weight: 600; letter-spacing: -.03em; line-height: 1.15; }
+[data-cn] .st-now-s { margin-top: 6px; font-size: 14px; }
+[data-cn] .st-btn { flex: none; height: 40px; border-radius: 12px; }
+[data-cn] .st-sec { margin: 16px 0 -4px; font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
+[data-cn] .st-list { padding: 0; }
+[data-cn] .st-row { padding: 18px 24px; gap: 16px; }
+[data-cn] .st-row-name { font-size: 14px; }
+[data-cn] .st-row-end { display: flex; align-items: center; gap: 14px; }
+[data-cn] .st-ms { font-size: 13px; color: rgb(var(--cn-ink-3)); }
+@media (max-width: 760px) {
+  [data-cn] .st-hero { flex-wrap: wrap; padding: 20px; }
+  [data-cn] .st-hero h1 { font-size: 24px; }
+  [data-cn] .st-btn { flex: 1 1 100%; }
+  [data-cn] .st-row { padding: 14px 16px; }
+}
