@@ -104,14 +104,6 @@ export function subItemActive(item: SubNavItem, pathname: string, search: string
 /** Rotas novas que ainda mostram "Em implantação": o que a tela vai fazer e o que já dá para fazer hoje. */
 export interface SubPlaceholder { title: string; lead: string; points: string[]; now?: Array<{ label: string; to: string }> }
 export const SUB_PLACEHOLDERS: Record<string, SubPlaceholder> = {
-  "/subcontas": { title: "Subcontas", lead: "Cada seller da sua gateway vira uma subconta, com saldo e extrato próprios.", points: ["Cadastro pelo painel ou pela API", "Saldo e bloqueios por subconta", "Documentos de cada seller"] },
-  "/split": { title: "Split", lead: "Regras para dividir cada recebimento entre a conta principal e as subcontas.", points: ["Por porcentagem ou valor fixo", "Regra padrão e regra por cobrança", "Histórico de cada divisão"] },
-  "/med": { title: "MED", lead: "As infrações Pix abertas contra a sua conta, com prazo e defesa.", points: ["Prazo de cada infração", "Envio de defesa com anexos", "Valores bloqueados e devolvidos"], now: [{ label: "Ver disputas atuais", to: "/vendas/disputas" }] },
-  "/relatorios": { title: "Relatórios", lead: "Números do período e exportações agendadas.", points: ["Volume por dia e por subconta", "Taxas cobradas", "Envio por e-mail"] },
-  "/desenvolvedores/logs": { title: "Logs da API", lead: "Cada chamada feita à API, com resposta, tempo e a chave usada.", points: ["Filtro por status e endpoint", "Corpo da requisição e da resposta", "Busca por ID"], now: [{ label: "Ver webhooks", to: "/integracoes?tab=webhooks" }] },
-  "/taxas": { title: "Taxas e limites", lead: "As tarifas da sua empresa e os limites de envio por dia e por operação.", points: ["Limite diário e por Pix", "Pedido de aumento de limite", "Tarifas por tipo de operação"], now: [{ label: "Ver as taxas atuais", to: "/financeiro/taxas" }] },
-  "/equipe": { title: "Equipe e permissões", lead: "Convide pessoas da sua empresa e defina o que cada uma pode ver e fazer.", points: ["Papéis prontos e personalizados", "Alçada de aprovação de envios", "Registro de quem fez o quê"] },
-  "/configuracoes": { title: "Configurações", lead: "Dados da empresa, IPs liberados para a API e preferências de aviso.", points: ["IPs liberados", "Avisos por e-mail", "Dados da empresa"], now: [{ label: "Abrir minha conta", to: "/perfil" }] },
 };
 
 /** Fonte única da navegação do seller (desktop e celular). */

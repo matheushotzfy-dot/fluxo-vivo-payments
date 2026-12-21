@@ -50,6 +50,14 @@ const KEYWORDS: Record<string, string[]> = {
   "/suporte": ["ajuda", "ticket", "contato", "atendimento"],
   "/dashboard": ["inicio", "resumo", "painel", "home", "visao geral"],
   "/dashboard?cobrar=pix": ["cobranca", "cobrar", "qr code", "copia e cola", "receber"],
+  "/subcontas": ["seller", "sellers", "subconta", "bloquear", "cadastro de seller"],
+  "/split": ["divisao", "dividir", "coprodutor", "regra de split", "repasse"],
+  "/med": ["infracao", "contestacao", "fraude", "defesa", "bloqueio cautelar", "devolucao especial"],
+  "/relatorios": ["exportar", "csv", "pdf", "ofx", "contabilidade", "grafico"],
+  "/desenvolvedores/logs": ["log", "requisicao", "request_id", "erro da api", "latencia"],
+  "/taxas": ["tarifa", "limite", "aumento de limite", "noturno", "custo"],
+  "/equipe": ["usuarios", "convite", "permissao", "papel", "alcada", "aprovacao", "2fa"],
+  "/configuracoes": ["ip", "ips liberados", "notificacao", "aviso", "sandbox", "ambiente de teste", "horario noturno"],
 };
 
 const DESC: Record<string, string> = {

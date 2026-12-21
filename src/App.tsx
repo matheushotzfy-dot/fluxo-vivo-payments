@@ -41,6 +41,14 @@ const SubCobrancas = lazy(() => import("./pages/sub/PixCobrancas"));
 const SubTransferencias = lazy(() => import("./pages/sub/PixTransferencias"));
 const SubLote = lazy(() => import("./pages/sub/PixLote"));
 const SubLiquidacao = lazy(() => import("./pages/sub/Liquidacao"));
+const SubSubcontas = lazy(() => import("./pages/sub/Subcontas"));
+const SubSplit = lazy(() => import("./pages/sub/Split"));
+const SubMed = lazy(() => import("./pages/sub/Med"));
+const SubRelatorios = lazy(() => import("./pages/sub/Relatorios"));
+const SubApiLogs = lazy(() => import("./pages/sub/ApiLogs"));
+const SubTaxas = lazy(() => import("./pages/sub/TaxasLimites"));
+const SubEquipe = lazy(() => import("./pages/sub/Equipe"));
+const SubConfiguracoes = lazy(() => import("./pages/sub/Configuracoes"));
 const Suporte = lazy(() => import("./pages/Suporte"));
 const AdminLogin = lazy(() => import("./pages/admin/AdminLogin"));
 const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
@@ -168,6 +176,14 @@ const App = () => (
                   <Route path="/pix/transferencias" element={<SubTransferencias />} />
                   <Route path="/pix/lote" element={<SubLote />} />
                   <Route path="/liquidacao" element={<SubLiquidacao />} />
+                  <Route path="/subcontas" element={<SubSubcontas />} />
+                  <Route path="/split" element={<SubSplit />} />
+                  <Route path="/med" element={<SubMed />} />
+                  <Route path="/relatorios" element={<SubRelatorios />} />
+                  <Route path="/desenvolvedores/logs" element={<SubApiLogs />} />
+                  <Route path="/taxas" element={<SubTaxas />} />
+                  <Route path="/equipe" element={<SubEquipe />} />
+                  <Route path="/configuracoes" element={<SubConfiguracoes />} />
                   {/* CoinPag Sub: telas do menu novo que ainda não existem mostram "Em implantação" (SUB_PLACEHOLDERS). */}
                   {Object.keys(SUB_PLACEHOLDERS).map((path) => <Route key={path} path={path} element={<EmImplantacao />} />)}
                 </Route>
