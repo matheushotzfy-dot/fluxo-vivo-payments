@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, CircleAlert, Hourglass, Landmark, Loader, Plus, Send, ShieldCheck, Wallet } from "lucide-react";
 import { Button, CnRoot, CopyField, Dialog, Field, Money, PageHeader, Pagination, SearchInput, Textarea } from "@/components/kit";
@@ -10,8 +10,7 @@ import { toast } from "sonner";
 import { DirIcon, Facts, ImplNote, ListCard, MoList, NUM, Pills, SidePanel, St, SummaryCards, Timeline, Who, brl, fmtCompleto, fmtDataHora, type MoRow } from "@/components/sub-money/parts";
 import { NovaTransferencia } from "@/components/sub-money/NovaTransferencia";
 import { ENVIO_STATUS } from "@/features/sub/transferModel";
-import { bateBusca } from "@/features/sub/extratoModel";
-import { useEnvios } from "@/features/sub/useSubMoney";
+import { useEnviosView } from "@/features/sub/useSubMoney";
 import type { Envio } from "@/features/sub/moneyTypes";
 
 const PAGE = 50;
@@ -28,33 +27,53 @@ const DESTINO: Record<Envio["destinoTipo"], string> = { chave: "Chave Pix", qrco
 export default function PixTransferencias() {
   const { hidden } = usePrivacyMode();
   const { profile } = useProfile();
-  const q = useEnvios();
-  const vitrine = q.source === "vitrine";
   const sensitive = useSensitiveConfirm("Confirme sua senha");
   const [f, setF] = useState<Filtro>("todas");
   const [busca, setBusca] = useState("");
+  const [termo, setTermo] = useState("");
+  useEffect(() => { const t = window.setTimeout(() => setTermo(busca.trim()), 300); return () => window.clearTimeout(t); }, [busca]);
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState<Envio | null>(null);
   const [nova, setNova] = useState(false);
   const [recusar, setRecusar] = useState<Envio | null>(null);
   const [extra, setExtra] = useState<Envio[]>([]);
-  const [local, setLocal] = useState<Record<string, Partial<Envio>>>({});
+  /** Mudanças feitas na tela (vitrine): a situação de antes fica junto para as contagens acompanharem. */
+  const [local, setLocal] = useState<Record<string, Partial<Envio> & { antes: Envio["status"] }>>({});
   const me = profile?.full_name?.trim() || "Você";
+  const q = useEnviosView({ f, busca: termo, page, pageSize: PAGE });
+  const vitrine = q.source === "vitrine";
+  const data = q.data;
 
-  const all = useMemo(() => [...extra, ...(q.data ?? [])].map((e) => (local[e.id] ? { ...e, ...local[e.id] } as Envio : e)), [q.data, extra, local]);
-  const rows = useMemo(() => all.filter((e) => match(e, f) && (!busca.trim() || bateBusca({ id: e.id, e2e: e.e2e, externo: null, contraparte: e.favorecido, descricao: e.descricao ?? "", valor: -e.valor } as never, busca))), [all, f, busca]);
-  const cnt = (x: Filtro) => all.filter((e) => match(e, x)).length;
-  const sum = (pred: (e: Envio) => boolean) => all.filter(pred).reduce((s, e) => s + e.valor, 0);
-  const since30 = Date.now() - 30 * 86_400_000;
-  const loading = q.loading || (!q.data && !q.error);
-  const shown = rows.slice((page - 1) * PAGE, page * PAGE);
-  const current = open ? all.find((e) => e.id === open.id) ?? open : null;
+  const apply = (e: Envio) => (local[e.id] ? { ...e, ...local[e.id] } as Envio : e);
+  // Envios criados agora (vitrine) entram no topo da primeira página.
+  const extras = extra.map(apply).filter((e) => match(e, f));
+  const shown = [...(page === 1 ? extras : []), ...(data?.rows ?? []).map(apply)].slice(0, PAGE + extras.length);
+  // Contagens e somas do período, acertadas com o que mudou na tela.
+  const counts = useMemo(() => {
+    const c = { ...(data?.counts ?? { todas: 0, aprovar: 0, andamento: 0, concluido: 0, falhou: 0 }) };
+    const sums = { ...(data?.sums ?? { aprovar: 0, andamento: 0, enviado30: 0, enviado30Cnt: 0 }) };
+    const grupo = (st: Envio["status"]): Filtro => (["todas", "aprovar", "andamento", "concluido", "falhou"] as Filtro[]).find((x) => x !== "todas" && match({ status: st } as Envio, x)) ?? "todas";
+    for (const e of extra) { c.todas += 1; c[grupo(e.status)] += 1; if (grupo(e.status) === "aprovar") sums.aprovar += e.valor; }
+    for (const [id, m] of Object.entries(local)) {
+      if (!m.status || m.status === m.antes) continue;
+      const e = extra.find((x) => x.id === id);
+      if (e) { c[grupo(e.status)] -= 1; c[grupo(m.status)] += 1; continue; }
+      c[grupo(m.antes)] -= 1; c[grupo(m.status)] += 1;
+      const v = Number((m as { valor?: number }).valor ?? 0) || (open?.id === id ? open.valor : 0);
+      if (grupo(m.antes) === "aprovar") sums.aprovar -= v;
+      if (grupo(m.status) === "andamento") sums.andamento += v;
+    }
+    return { c, sums };
+  }, [data, extra, local, open]);
+  const total = (data?.total ?? 0) + extras.length;
+  const loading = q.loading || (!data && !q.error);
+  const current = open ? apply(open) : null;
 
   const aprovar = (e: Envio) => {
     sensitive.confirm(`Aprovar o envio de ${brl(e.valor, false)} para ${e.favorecido.nome}.`, async () => {
       const aprovadoPor = [...(e.aprovadoPor ?? []), me];
       const done = aprovadoPor.length >= e.aprovacoesPrecisa;
-      setLocal((m) => ({ ...m, [e.id]: { aprovadoPor, status: done ? "processando" : "aguardando_aprovacao" } }));
+      setLocal((m) => ({ ...m, [e.id]: { aprovadoPor, status: done ? "processando" : "aguardando_aprovacao", antes: m[e.id]?.antes ?? e.status, valor: e.valor } }));
       toast.success(done ? "Envio aprovado. Ele sai em instantes (no vitrine nada sai de verdade)." : "Sua aprovação foi registrada. Falta mais uma pessoa.");
     });
   };
@@ -98,23 +117,23 @@ export default function PixTransferencias() {
       )}
 
       <SummaryCards loading={loading} error={q.error && !q.data} onRetry={q.refetch} items={[
-        { key: "env", label: "Enviado em 30 dias", icon: ArrowUpRight, value: <Money size="lg" value={sum((e) => e.status === "concluido" && Date.parse(e.criadoEm) >= since30)} hidden={hidden} />, foot: `${NUM.format(all.filter((e) => e.status === "concluido" && Date.parse(e.criadoEm) >= since30).length)} concluídos` },
-        { key: "apr", label: "Para aprovar", icon: ShieldCheck, tone: "warn", value: vitrine ? NUM.format(cnt("aprovar")) : "—", foot: vitrine ? <span className="cn-v">{brl(sum((e) => e.status === "aguardando_aprovacao"), hidden)} esperando</span> : "Aprovação dupla em implantação" },
-        { key: "and", label: vitrine ? "Processando" : "Em análise", icon: Loader, tone: "run", value: NUM.format(cnt("andamento")), foot: <span className="cn-v">{brl(sum((e) => match(e, "andamento")), hidden)}</span> },
-        { key: "fal", label: "Não concluídos", icon: CircleAlert, tone: "bad", value: NUM.format(cnt("falhou")), foot: "Falharam, cancelados ou devolvidos" },
+        { key: "env", label: "Enviado em 30 dias", icon: ArrowUpRight, value: <Money size="lg" value={counts.sums.enviado30} hidden={hidden} />, foot: `${NUM.format(counts.sums.enviado30Cnt)} concluídos` },
+        { key: "apr", label: "Para aprovar", icon: ShieldCheck, tone: "warn", value: vitrine ? NUM.format(counts.c.aprovar) : "—", foot: vitrine ? <span className="cn-v">{brl(counts.sums.aprovar, hidden)} esperando</span> : "Aprovação dupla em implantação" },
+        { key: "and", label: vitrine ? "Processando" : "Em análise", icon: Loader, tone: "run", value: NUM.format(counts.c.andamento), foot: <span className="cn-v">{brl(counts.sums.andamento, hidden)}</span> },
+        { key: "fal", label: "Não concluídos", icon: CircleAlert, tone: "bad", value: NUM.format(counts.c.falhou), foot: "Falharam ou cancelados" },
       ]} />
 
       <ListCard
         title={vitrine ? "Envios" : "Saques"}
-        sub={`${NUM.format(rows.length)} de ${NUM.format(all.length)}${vitrine ? " nos últimos 40 dias" : ", os 200 mais recentes"}`}
+        sub={`${NUM.format(total)} de ${NUM.format(counts.c.todas)}${vitrine ? " nos últimos 40 dias" : ", os 200 mais recentes"}`}
         tools={(
           <>
             <Pills label="Situação" value={f} onChange={(v) => { setF(v); setPage(1); }} items={[
-              { value: "todas", label: "Todas", count: all.length },
-              ...(vitrine ? [{ value: "aprovar" as const, label: "Para aprovar", count: cnt("aprovar") }] : []),
-              { value: "andamento", label: vitrine ? "Processando" : "Em análise", count: cnt("andamento") },
-              { value: "concluido", label: "Concluídas", count: cnt("concluido") },
-              { value: "falhou", label: "Não concluídas", count: cnt("falhou") },
+              { value: "todas", label: "Todas", count: counts.c.todas },
+              ...(vitrine ? [{ value: "aprovar" as const, label: "Para aprovar", count: counts.c.aprovar }] : []),
+              { value: "andamento", label: vitrine ? "Processando" : "Em análise", count: counts.c.andamento },
+              { value: "concluido", label: "Concluídas", count: counts.c.concluido },
+              { value: "falhou", label: "Não concluídas", count: counts.c.falhou },
             ]} />
             <SearchInput label="Buscar envios" size="sm" placeholder="Favorecido, ID fim a fim ou valor" value={busca} onChange={(e) => { setBusca(e.target.value); setPage(1); }} />
           </>
@@ -126,17 +145,17 @@ export default function PixTransferencias() {
           cols="minmax(190px,1.4fr) 84px minmax(110px,1fr) 140px 96px 178px 120px"
           rows={listRows}
           loading={loading}
-          error={q.error && !q.data}
+          error={q.error && !data}
           onRetry={q.refetch}
           empty={(
             <>
               <span className="cn-chipic" data-tone="neutral" aria-hidden><Send /></span>
-              <p><b>{all.length ? "Nenhum envio com esses filtros." : "Nenhum envio ainda."}</b></p>
-              <p className="cn-muted">{all.length ? "Escolha outra situação ou limpe a busca." : vitrine ? "Faça a primeira transferência pelo botão do topo." : "Quando você pedir um saque, ele aparece aqui."}</p>
+              <p><b>{counts.c.todas ? "Nenhum envio com esses filtros." : "Nenhum envio ainda."}</b></p>
+              <p className="cn-muted">{counts.c.todas ? "Escolha outra situação ou limpe a busca." : vitrine ? "Faça a primeira transferência pelo botão do topo." : "Quando você pedir um saque, ele aparece aqui."}</p>
             </>
           )}
         />
-        {rows.length > PAGE && <Pagination className="mo-pager" page={page} pageSize={PAGE} total={rows.length} onPageChange={setPage} noun="envios" />}
+        {(data?.total ?? 0) > PAGE && <Pagination className="mo-pager" page={page} pageSize={PAGE} total={data!.total} onPageChange={setPage} noun="envios" />}
       </ListCard>
 
       <SidePanel open={!!current} onOpenChange={(v) => { if (!v) setOpen(null); }} title={current ? (current.destinoTipo === "conta_propria" ? "Saque" : "Pix enviado") : ""}
@@ -186,7 +205,7 @@ export default function PixTransferencias() {
 
       {vitrine && <NovaTransferencia open={nova} onOpenChange={setNova} confirm={sensitive.confirm} hidden={hidden}
         onCreated={(e) => { setExtra((xs) => [e, ...xs]); setF("todas"); setPage(1); }} />}
-      {recusar && <RecusarDialog e={recusar} onClose={() => setRecusar(null)} onDone={(motivo) => { setLocal((m) => ({ ...m, [recusar.id]: { status: "cancelado", motivo: `Recusado por ${me}: ${motivo}` } })); setRecusar(null); toast.success("Envio recusado. O valor volta para o saldo disponível."); }} />}
+      {recusar && <RecusarDialog e={recusar} onClose={() => setRecusar(null)} onDone={(motivo) => { setLocal((m) => ({ ...m, [recusar.id]: { status: "cancelado", motivo: `Recusado por ${me}: ${motivo}`, antes: m[recusar.id]?.antes ?? recusar.status, valor: recusar.valor } })); setRecusar(null); toast.success("Envio recusado. O valor volta para o saldo disponível."); }} />}
       {sensitive.dialog}
     </CnRoot>
   );

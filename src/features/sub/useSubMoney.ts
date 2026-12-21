@@ -19,10 +19,13 @@ import { useDashboardStats, useTransactionsPage } from "@/hooks/useQueryData";
 import type { Tables } from "@/integrations/supabase/types";
 import type { SalesStatusKey } from "@/lib/sales-status-filter";
 import { loadAllPages } from "@/components/financeiro/saquesModel";
-import { SHOWCASE_ON } from "./useSubShowcase";
-import { lancamentoDoRazao, type LedgerRow } from "./extratoModel";
-import { envioStatusDoSaque } from "./transferModel";
-import type { AgendaItem, CobFiltro, Cobranca, CobrancaStatus, CobrancasPage, CobrancasParams, DataSource, Envio, Lancamento, Lote, SubcontaRef } from "./moneyTypes";
+import { SHOWCASE_ON, useSubShowcase as useSubShowcaseData } from "./useSubShowcase";
+import { filtrarExtrato, grupoDe, lancamentoDoRazao, totaisDoPeriodo, type LedgerRow } from "./extratoModel";
+import { envioStatusDoSaque, enviosPage } from "./transferModel";
+import type {
+  AgendaItem, CobFiltro, Cobranca, CobrancaStatus, CobrancasPage, CobrancasParams, DataSource, Envio, EnvioFiltro, EnviosPage, ExtratoPage, ExtratoQuery,
+  Lancamento, Lote, SubcontaRef,
+} from "./moneyTypes";
 
 type Vitrine = typeof import("@/dev/mock/subMoney");
 let vitrineMod: Vitrine | null = null;
@@ -63,17 +66,16 @@ export function useSubcontas(): SubcontaRef[] {
 
 export interface ExtratoData { rows: Lancamento[]; saldoInicial: number; capped: boolean }
 
+/** Razão real do período (site real). No vitrine fica parado: `useExtratoView` lê do módulo de exemplo. */
 export function useExtrato(from: Date, to: Date): ListResult<ExtratoData> {
   const { user } = useAuth();
-  const v = useVitrine();
   const fromIso = from.toISOString(), toIso = to.toISOString();
   const q = useQuery<ExtratoData>({
-    queryKey: ["sub-extrato", SHOWCASE_ON ? "vitrine" : user?.id, fromIso, toIso],
-    enabled: SHOWCASE_ON ? !!v : !!user?.id,
+    queryKey: ["sub-extrato", user?.id, fromIso, toIso],
+    enabled: !SHOWCASE_ON && !!user?.id,
     staleTime: 30_000,
     placeholderData: (prev) => prev,
     queryFn: async () => {
-      if (SHOWCASE_ON && v) { await wait(); const r = v.extratoVitrine(from, to); return { ...r, capped: false }; }
       const uid = user!.id;
       const before = await supabase.from("financial_ledger").select("balance_after").eq("user_id", uid).lt("created_at", fromIso)
         .order("created_at", { ascending: false }).limit(1).maybeSingle();
@@ -101,7 +103,31 @@ export function useExtrato(from: Date, to: Date): ListResult<ExtratoData> {
       };
     },
   });
-  return wrap(q, SHOWCASE_ON ? "vitrine" : "real");
+  return wrap(q, "real");
+}
+
+/**
+ * Extrato, uma página por vez, com as contagens e os totais do período. Site real: o razão do período (até 5.000
+ * linhas) filtrado aqui. Vitrine: `extratoQuery` (dezenas de milhares de linhas por dia, geradas sob demanda).
+ */
+export function useExtratoView(p: { from: Date; to: Date; f: ExtratoQuery; page: number; pageSize: number }): ListResult<ExtratoPage> {
+  const v = useVitrine();
+  const real = useExtrato(p.from, p.to);
+  const vit = useMemo(() => (SHOWCASE_ON && v ? v.extratoQuery(p) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [v, p.from.getTime(), p.to.getTime(), p.f.grupo, p.f.subconta, p.f.conciliacao, p.f.busca, p.page, p.pageSize]);
+  const realPage = useMemo<ExtratoPage | undefined>(() => {
+    if (!real.data) return undefined;
+    const all = real.data.rows;
+    const rows = filtrarExtrato(all, p.f);
+    const t = totaisDoPeriodo(all, real.data.saldoInicial);
+    const counts = { todos: all.length, entrada: 0, saida: 0, taxa: 0, med: 0 };
+    for (const l of all) counts[grupoDe(l.tipo, l.valor)] += 1;
+    return { rows: rows.slice((p.page - 1) * p.pageSize, p.page * p.pageSize), total: rows.length, all: all.length, counts, totais: t, capped: real.data.capped };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [real.data, p.f.grupo, p.f.subconta, p.f.conciliacao, p.f.busca, p.page, p.pageSize]);
+  if (SHOWCASE_ON) return { data: vit ?? undefined, loading: !vit, error: false, fetching: false, refetch: () => {}, source: "vitrine" };
+  return { ...real, data: realPage };
 }
 
 /* ── Cobranças ─────────────────────────────────────────────────────── */
@@ -179,15 +205,14 @@ export function useCobrancasView(p: CobrancasParams): CobrancasView {
 
 /* ── Transferências ────────────────────────────────────────────────── */
 
+/** Saques reais (a única saída que existe hoje). No vitrine fica parado: `useEnviosView` lê do módulo de exemplo. */
 export function useEnvios(): ListResult<Envio[]> {
   const { user } = useAuth();
-  const v = useVitrine();
   const q = useQuery<Envio[]>({
-    queryKey: ["sub-envios", SHOWCASE_ON ? "vitrine" : user?.id],
-    enabled: SHOWCASE_ON ? !!v : !!user?.id,
+    queryKey: ["sub-envios", user?.id],
+    enabled: !SHOWCASE_ON && !!user?.id,
     staleTime: 30_000,
     queryFn: async () => {
-      if (SHOWCASE_ON && v) { await wait(); return v.enviosVitrine(); }
       const { data, error } = await supabase.from("withdrawals")
         .select("id, amount, fee_amount, status, created_at, withdrawal_type, rejection_reason, failure_code")
         .eq("user_id", user!.id).order("created_at", { ascending: false }).limit(200);
@@ -201,7 +226,20 @@ export function useEnvios(): ListResult<Envio[]> {
       } satisfies Envio));
     },
   });
-  return wrap(q, SHOWCASE_ON ? "vitrine" : "real");
+  return wrap(q, "real");
+}
+
+/** Transferências, uma página por vez, com as contagens e somas. Site real: os 200 saques mais recentes. */
+export function useEnviosView(p: { f: EnvioFiltro; busca: string; page: number; pageSize: number }): ListResult<EnviosPage> {
+  const v = useVitrine();
+  const real = useEnvios();
+  const vit = useMemo(() => (SHOWCASE_ON && v ? v.enviosQuery(p) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [v, p.f, p.busca, p.page, p.pageSize]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const realPage = useMemo(() => (real.data ? enviosPage(real.data, p) : undefined), [real.data, p.f, p.busca, p.page, p.pageSize]);
+  if (SHOWCASE_ON) return { data: vit ?? undefined, loading: !vit, error: false, fetching: false, refetch: () => {}, source: "vitrine" };
+  return { ...real, data: realPage };
 }
 
 /* ── Lotes (só vitrine) ────────────────────────────────────────────── */
@@ -242,4 +280,33 @@ export function useAgenda(): ListResult<{ itens: AgendaItem[]; capped: boolean }
     },
   });
   return wrap(q, SHOWCASE_ON ? "vitrine" : "real");
+}
+
+/* ── Sacar (vitrine) ───────────────────────────────────────────────── */
+
+export interface SaquesVitrine {
+  balance: number;
+  /** O que ainda vai cair no saldo (a agenda de Liquidação). */
+  retained: Array<{ amount: number; until: string | null }>;
+  /** Os saques para a conta da empresa (um por dia), no formato da tabela `withdrawals`. */
+  withdrawals: Tables<"withdrawals">[];
+}
+
+/**
+ * Tela Sacar no vitrine: o mesmo saldo da Visão geral e do Extrato, o "A liberar" da Liquidação e o histórico dos
+ * saques do dia (os mesmos do Extrato e de Transferências). Fora do vitrine devolve `null` e a tela lê o banco.
+ */
+export function useSaquesVitrine(pixKeyId: string | null): SaquesVitrine | null {
+  const v = useVitrine();
+  const show = useSubShowcaseData();
+  return useMemo(() => {
+    if (!SHOWCASE_ON || !v || !show) return null;
+    const retained = v.agendaVitrine().filter((a) => a.status === "prevista").map((a) => ({ amount: a.valor, until: a.data }));
+    const withdrawals = v.saquesVitrine().map((e) => ({
+      id: e.id, user_id: "vitrine", amount: e.valor, fee_amount: e.tarifa, net_amount: Math.round((e.valor - e.tarifa) * 100) / 100,
+      status: "approved", created_at: e.criadoEm, updated_at: e.criadoEm, withdrawal_type: "pix", pix_key_id: pixKeyId, origin: "manual",
+      payment_proof_url: null, rejection_reason: null, crypto_address: null,
+    }) as unknown as Tables<"withdrawals">);
+    return { balance: show.balance.available, retained, withdrawals };
+  }, [v, show, pixKeyId]);
 }

@@ -4,9 +4,11 @@
  * `src/features/sub/ops/useOpsShowcase.ts` com o vitrine ligado; nunca vai para produção.
  * Tudo inventado (nomes, documentos, e-mails @exemplo.com, IPs de documentação, valores). Os números batem com
  * os da Visão geral (`subShowcase.ts`): 214 subcontas, 3 MEDs abertas com R$ 18.420,00 bloqueados, limite diário
- * de R$ 5 milhões.
+ * de R$ 5 milhões. Volume e cobranças de 30 dias das subcontas somam as entradas dos 30 dias de `subWorld.ts` (as mesmas
+ * do gráfico dos Relatórios e da Visão geral), e o saldo somado delas é a parte do saldo da conta que é das subcontas.
  */
 import { SUB_SHOWCASE } from "./subShowcase";
+import { ANCHOR, dayAgg, spDay as worldDay, sumDays } from "./subWorld";
 import type {
   ApiLog, MedCase, ReportJob, SplitExecution, SplitRule, SubOpsShowcase, Subconta, SubcontaStatus, KycState, TeamMember,
 } from "@/features/sub/ops/opsTypes";
@@ -89,6 +91,28 @@ const subcontas: Subconta[] = Array.from({ length: 214 }, (_, k) => {
   };
 });
 
+// Escala: o volume de 30 dias das subcontas soma as entradas Pix dos últimos 30 dias da conta (subWorld), as
+// cobranças pagas também, e o saldo somado é o saldo da conta menos a parte que fica na conta principal.
+{
+  const in30 = sumDays(0, 29, (d) => d.in), cnt30 = sumDays(0, 29, (d) => d.inCnt);
+  const volSum = subcontas.reduce((a, x) => a + x.volume30d, 0);
+  const cntSum = subcontas.reduce((a, x) => a + x.count30d, 0);
+  const balSum = subcontas.reduce((a, x) => a + x.balance, 0);
+  const principal = 116_384.27;
+  const fv = in30 / volSum, fc = cnt30 / cntSum, fb = (ANCHOR.balance - principal) / balSum;
+  for (const x of subcontas) {
+    x.volume30d = round2(x.volume30d * fv); x.count30d = Math.round(x.count30d * fc);
+    x.balance = round2(x.balance * fb); x.toSettle = round2(x.toSettle * fb);
+    // MED aberta continua com o valor da infração; bloqueio de subconta bloqueada acompanha o saldo.
+    if (x.status === "bloqueada") x.blocked = round2(x.balance * 0.6);
+  }
+  // Arredondamentos: a diferença vai para a maior subconta, para os totais baterem no centavo.
+  const top = [...subcontas].sort((a, b) => b.volume30d - a.volume30d)[0]!;
+  top.volume30d = round2(top.volume30d + in30 - subcontas.reduce((a, x) => a + x.volume30d, 0));
+  top.count30d += cnt30 - subcontas.reduce((a, x) => a + x.count30d, 0);
+  top.balance = round2(top.balance + (ANCHOR.balance - principal) - subcontas.reduce((a, x) => a + x.balance, 0));
+}
+
 /* ---------------- Split ---------------- */
 const rules: SplitRule[] = [
   { id: "sr_01", name: "Seller + taxa da gateway", revision: 3, status: "ativa", payer: "dono", uses: 18_204, createdAt: daysAgo(120), updatedAt: daysAgo(12),
@@ -146,23 +170,27 @@ const medCases: MedCase[] = [
 ];
 
 /* ---------------- Relatórios ---------------- */
+// Linhas dos arquivos prontos: as mesmas contas do Extrato (um Pix por linha, tarifas por hora, MED por infração).
+const extratoLines = (k0: number, k1: number) => Math.round(sumDays(k0, k1, (d) => d.inCnt + d.outCnt + d.feeLines.length + d.medLines.length));
+const aurora = () => subcontas.find((x) => x.id === "sc_0142")?.count30d ?? 0;
 const jobs: ReportJob[] = [
-  { id: "rp_118", kind: "extrato", format: "ofx", from: daysAgo(30, 0), to: daysAgo(1, 23, 59), scope: "Conta principal", status: "pronto", requestedAt: hoursAgo(2), by: "Ana Ribeiro", size: 1_420_000, rows: 18_204, expiresAt: inHours(166) },
+  { id: "rp_118", kind: "extrato", format: "ofx", from: daysAgo(30, 0), to: daysAgo(1, 23, 59), scope: "Conta principal", status: "pronto", requestedAt: hoursAgo(2), by: "Ana Ribeiro", size: 0, rows: 0, expiresAt: inHours(166) },
   { id: "rp_117", kind: "med", format: "csv", from: daysAgo(90, 0), to: daysAgo(1, 23, 59), scope: "Todas as subcontas", status: "pronto", requestedAt: hoursAgo(26), by: "Pedro Lima", size: 38_000, rows: 41, expiresAt: inHours(142) },
   { id: "rp_116", kind: "subcontas", format: "pdf", from: daysAgo(0, 0), to: daysAgo(0, 0), scope: "Todas as subcontas", status: "falhou", requestedAt: hoursAgo(30), by: "Ana Ribeiro", size: null, rows: null, expiresAt: null },
-  { id: "rp_115", kind: "tarifas", format: "csv", from: daysAgo(60, 0), to: daysAgo(31, 23, 59), scope: "Conta principal", status: "pronto", requestedAt: daysAgo(4, 9), by: "Juliana Costa", size: 212_000, rows: 2_904, expiresAt: inHours(70) },
-  { id: "rp_114", kind: "cobrancas", format: "csv", from: daysAgo(30, 0), to: daysAgo(1, 23, 59), scope: "Loja Aurora", status: "expirado", requestedAt: daysAgo(9, 16), by: "Pedro Lima", size: 640_000, rows: 7_380, expiresAt: daysAgo(2, 16) },
+  { id: "rp_115", kind: "tarifas", format: "csv", from: daysAgo(60, 0), to: daysAgo(31, 23, 59), scope: "Conta principal", status: "pronto", requestedAt: daysAgo(4, 9), by: "Juliana Costa", size: 0, rows: 0, expiresAt: inHours(70) },
+  { id: "rp_114", kind: "cobrancas", format: "csv", from: daysAgo(30, 0), to: daysAgo(1, 23, 59), scope: "Loja Aurora", status: "expirado", requestedAt: daysAgo(9, 16), by: "Pedro Lima", size: 0, rows: 0, expiresAt: daysAgo(2, 16) },
 ];
+{
+  // Tamanho de cada arquivo pelo número de linhas (≈ 80 bytes por linha no OFX/CSV).
+  const set = (id: string, rows: number, bytes: number) => { const j = jobs.find((x) => x.id === id)!; j.rows = rows; j.size = Math.round(rows * bytes); };
+  set("rp_118", extratoLines(1, 30), 78);
+  set("rp_115", 30 * 24, 72);
+  set("rp_114", aurora(), 86);
+}
 /** Dia do calendário de São Paulo ("2026-12-20"): `toISOString` dava o dia seguinte depois das 21 h. */
 const spDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
-const daily = Array.from({ length: 30 }, (_, k) => {
-  const d = new Date(now); d.setDate(d.getDate() - (29 - k));
-  const weekend = d.getDay() === 0 || d.getDay() === 6;
-  const base = (weekend ? 1.7 : 2.6) + k * 0.018;
-  const vin = round2(base * between(0.86, 1.14) * 1_000_000), vout = round2(base * between(0.7, 0.92) * 1_000_000);
-  // Hoje bate com as entradas e saídas do dia da Visão geral.
-  return k === 29 ? { day: spDay(d), in: SUB_SHOWCASE.today.in.amount, out: SUB_SHOWCASE.today.out.amount } : { day: spDay(d), in: vin, out: vout };
-});
+// Volume por dia: as entradas e saídas Pix de cada dia (subWorld), as mesmas do Extrato e da Visão geral.
+const daily = Array.from({ length: 30 }, (_, i) => { const d = dayAgg(29 - i); return { day: worldDay(d.start), in: d.in, out: d.out }; });
 const bySub = [...subcontas].sort((a, b) => b.volume30d - a.volume30d).slice(0, 8).map((s) => ({ id: s.id, name: s.name, volume: s.volume30d }));
 
 /* ---------------- Logs da API ---------------- */
@@ -249,10 +277,10 @@ export const SUB_OPS_SHOWCASE: SubOpsShowcase = {
   limits: [
     { id: "per_charge", label: "Valor máximo por cobrança", note: "Vale para cada QR Code", used: null, limit: 50_000, resets: "—" },
     { id: "per_tx", label: "Envio por transação", note: "Cada Pix enviado", used: null, limit: 500_000, resets: "—" },
-    { id: "daily", label: "Envios por dia", note: "Soma dos Pix enviados hoje", used: 2_388_915.3, limit: 5_000_000, resets: "00:00" },
+    { id: "daily", label: "Envios por dia", note: "Soma dos Pix enviados hoje", used: ANCHOR.out.amount, limit: 5_000_000, resets: "00:00" },
     { id: "nightly", label: "Envios no horário noturno", note: "Das 20h às 6h", used: 186_420.5, limit: 1_000_000, resets: "20:00" },
-    { id: "monthly", label: "Envios no mês", note: "Soma do mês corrente", used: 41_220_430.1, limit: 120_000_000, resets: "1º de janeiro" },
-    { id: "count", label: "Quantidade de envios por dia", note: "Pix enviados hoje", used: 4_102, limit: 20_000, resets: "00:00", unit: "count" },
+    { id: "monthly", label: "Envios no mês", note: "Soma do mês corrente", used: sumDays(0, now.getDate() - 1, (d) => d.out), limit: 120_000_000, resets: "1º de janeiro" },
+    { id: "count", label: "Quantidade de envios por dia", note: "Pix enviados hoje", used: ANCHOR.out.count, limit: 20_000, resets: "00:00", unit: "count" },
   ],
   limitRequests: [
     { id: "lr_3", limitId: "daily", label: "Envios por dia", from: 3_000_000, to: 5_000_000, reason: "Black Friday e fim de ano", status: "aprovado", at: daysAgo(28, 11) },

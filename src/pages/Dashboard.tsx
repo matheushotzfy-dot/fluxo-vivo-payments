@@ -42,7 +42,6 @@ const localKey = (d: Date, hour: boolean) => `${d.getFullYear()}-${pad(d.getMont
 /** Formato das horas do dia no vitrine: madrugada quase parada, pico à tarde. */
 const HOUR_SHAPE = [0.25, 0.15, 0.1, 0.08, 0.08, 0.12, 0.3, 0.6, 0.9, 1.1, 1.2, 1.25, 1.3, 1.25, 1.2, 1.25, 1.3, 1.35, 1.3, 1.2, 1.1, 0.95, 0.75, 0.5];
 const DAY_FMT = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: SP_TZ });
-const SUB_TONE_LABEL: Record<SubTone, string> = { ok: "Concluído", warn: "Pendente", bad: "Falhou", run: "Processando" };
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const OUT_OK = new Set(["approved", "completed", "paid", "processed", "sent"]);
 const OUT_BAD = new Set(["rejected", "failed", "cancelled", "canceled", "refused"]);
@@ -212,7 +211,7 @@ export default function Dashboard() {
     ? { value: showcase.balance.med, note: showcase.balance.medOpen === 1 ? "1 contestação aberta" : `${NUM.format(showcase.balance.medOpen)} contestações abertas`, alert: showcase.balance.medOpen > 0 }
     : { value: disputed, note: disputed > 0 ? "Disputas em análise" : "Nenhuma contestação aberta" };
   const success = showcase
-    ? { rate: showcase.balance.success.rate, note: `${NUM.format(showcase.balance.success.fails)} sem pagamento em ${NUM.format(showcase.balance.success.ops)} cobranças` }
+    ? { rate: showcase.balance.success.rate, note: `${NUM.format(showcase.balance.success.fails)} ${showcase.balance.success.fails === 1 ? "envio falhou" : "envios falharam"} em ${NUM.format(showcase.balance.success.ops)} Pix` }
     : total > 0
     ? { rate: (approved / total) * 100, note: `${NUM.format(total - approved)} sem pagamento em ${NUM.format(total)} ${total === 1 ? "cobrança" : "cobranças"}` }
     : { rate: null, note: "Nenhuma cobrança hoje" };
@@ -230,23 +229,19 @@ export default function Dashboard() {
     });
   }, [chartQ.data, outChartQ.data, chartWin]);
 
-  // Vitrine: 7 e 30 dias saem do volume por dia dos Relatórios; 24h reparte as entradas e saídas de hoje pelas horas.
+  // Vitrine: 7 e 30 dias saem do volume por dia dos Relatórios; 24h soma, hora a hora, as linhas de hoje do Extrato.
   const vitrinePoints: FlowPoint[] | null = useMemo(() => {
     if (!showcase || !ops) return null;
     if (range === "24h") {
-      const nowH = saoPauloHour();
-      const w = HOUR_SHAPE.slice(0, nowH + 1), sum = w.reduce((a, b) => a + b, 0) || 1;
-      return HOUR_SHAPE.map((x, h) => ({
-        label: `${pad(h)}h`, full: `${pad(h)}:00 às ${pad(h)}:59`,
-        in: h <= nowH ? Math.round((showcase.today.in.amount * x) / sum * 100) / 100 : 0,
-        out: h <= nowH ? Math.round((showcase.today.out.amount * x) / sum * 100) / 100 : 0,
-      }));
+      if (!vitrine) return null;
+      const byHour = vitrine.hojePorHora();
+      return HOUR_SHAPE.map((_, h) => ({ label: `${pad(h)}h`, full: `${pad(h)}:00 às ${pad(h)}:59`, in: Math.round(byHour.in[h]! * 100) / 100, out: Math.round(byHour.out[h]! * 100) / 100 }));
     }
     return ops.reports.daily.slice(range === "7d" ? -7 : -30).map((d) => {
       const at = new Date(`${d.day}T12:00:00Z`);
       return { label: `${WEEKDAY.format(at).replace(".", "")} ${DAYNUM.format(at)}`, full: cap(DAY_FMT.format(at)), in: d.in, out: d.out };
     });
-  }, [showcase, ops, range]);
+  }, [showcase, ops, range, vitrine]);
 
   // ── pendências ──
   const pending: PendingItem[] = showcase
@@ -267,9 +262,15 @@ export default function Dashboard() {
     }));
     return [...ins, ...outs].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 7);
   }, [txQ.data, wdQ.data]);
-  const vitrineMoves: MoveRow[] | null = showcase
-    ? showcase.transactions.map((t) => ({ id: t.id, dir: t.dir, who: t.who, sub: t.sub, ref: t.e2e, status: { label: SUB_TONE_LABEL[t.status], tone: t.status }, at: t.at, amount: t.amount }))
-    : null;
+  // Vitrine: as últimas linhas de hoje do Extrato (as mesmas que abrem lá), cada uma levando à sua tela.
+  const vitrineMoves: MoveRow[] | null = useMemo(() => (showcase && vitrine
+    ? vitrine.ultimosMovimentos(7).map((l) => ({
+      id: l.id, dir: l.valor >= 0 ? "in" as const : "out" as const, label: l.valor >= 0 ? "Pix recebido" : "Pix enviado",
+      who: l.contraparte?.nome ?? l.descricao, sub: l.subconta?.id ?? "Principal", ref: l.e2e ? `${l.e2e.slice(0, 9)}…${l.e2e.slice(-4)}` : "—",
+      status: { label: l.status.label, tone: l.status.tone }, at: l.at, amount: Math.abs(l.valor),
+      onOpen: l.origem ? () => navigate(l.origem!.to) : undefined,
+    }))
+    : null), [showcase, vitrine, navigate]);
 
   // ── liquidações ──
   const settleRows: SettleRow[] = showcase

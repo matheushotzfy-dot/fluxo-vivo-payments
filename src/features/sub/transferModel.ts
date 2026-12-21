@@ -2,7 +2,8 @@
  * Regras puras da Nova transferência (tela 6): tipo da chave Pix detectado sozinho, validação de CPF/CNPJ,
  * leitura de dados bancários, passos do assistente e alçada de aprovação. Testes em `src/test/sub-money.test.ts`.
  */
-import type { EnvioStatus, SubTone } from "./moneyTypes";
+import type { Envio, EnvioFiltro, EnvioStatus, EnviosPage, SubTone } from "./moneyTypes";
+import { bateBusca } from "./extratoModel";
 
 export type ChaveTipo = "cpf" | "cnpj" | "email" | "celular" | "aleatoria";
 export const CHAVE_LABEL: Record<ChaveTipo, string> = { cpf: "CPF", cnpj: "CNPJ", email: "E-mail", celular: "Celular", aleatoria: "Chave aleatória" };
@@ -170,4 +171,25 @@ export function envioStatusDoSaque(status: string): EnvioStatus {
   if (["cancelled", "canceled"].includes(s)) return "cancelado";
   // Pendente = em análise pela equipe CoinPag (não é aprovação dupla da empresa).
   return "processando";
+}
+
+/* ── lista de envios (site real: os saques, filtrados aqui) ─────────── */
+
+const ENV_GRUPO = (st: EnvioStatus): EnvioFiltro => (st === "aguardando_aprovacao" ? "aprovar" : st === "processando" || st === "aprovado" ? "andamento" : st === "concluido" ? "concluido" : "falhou");
+
+/** Página, contagens e somas de uma lista de envios já carregada (a mesma forma da lista do vitrine). */
+export function enviosPage(all: Envio[], p: { f: EnvioFiltro; busca: string; page: number; pageSize: number }, now = Date.now()): EnviosPage {
+  const counts: Record<EnvioFiltro, number> = { todas: all.length, aprovar: 0, andamento: 0, concluido: 0, falhou: 0 };
+  const sums = { aprovar: 0, andamento: 0, enviado30: 0, enviado30Cnt: 0 };
+  const since30 = now - 30 * 86_400_000;
+  for (const e of all) {
+    const g = ENV_GRUPO(e.status); counts[g] += 1;
+    if (g === "aprovar") sums.aprovar += e.valor;
+    if (g === "andamento") sums.andamento += e.valor;
+    if (g === "concluido" && Date.parse(e.criadoEm) >= since30) { sums.enviado30 += e.valor; sums.enviado30Cnt += 1; }
+  }
+  const rows = all.filter((e) => (p.f === "todas" || ENV_GRUPO(e.status) === p.f)
+    && (!p.busca.trim() || bateBusca({ id: e.id, e2e: e.e2e, externo: null, contraparte: e.favorecido, descricao: e.descricao ?? "", valor: -e.valor } as never, p.busca)));
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  return { rows: rows.slice((p.page - 1) * p.pageSize, p.page * p.pageSize), total: rows.length, all: all.length, counts, sums: { aprovar: r2(sums.aprovar), andamento: r2(sums.andamento), enviado30: r2(sums.enviado30), enviado30Cnt: sums.enviado30Cnt } };
 }

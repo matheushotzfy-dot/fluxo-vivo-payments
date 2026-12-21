@@ -140,3 +140,32 @@ export interface CobrancasPage {
   counts: Partial<Record<CobFiltro, number>>;
   resumo: CobrancasResumo;
 }
+
+/* ── Extrato e Transferências: uma página por vez, com as contagens do período ── */
+
+export interface ExtratoQuery {
+  grupo: "todos" | LancGrupo;
+  /** Id da subconta, "principal" (sem subconta) ou "todas". */
+  subconta: string;
+  conciliacao: "todas" | "ok" | "wait" | "diff";
+  busca: string;
+}
+export interface ExtratoPage {
+  rows: Lancamento[];
+  total: number;
+  all: number;
+  counts: Record<"todos" | LancGrupo, number>;
+  /** Do período inteiro, sem filtro. */
+  totais: { saldoInicial: number; entradas: number; saidas: number; saldoFinal: number };
+  /** Site real: o razão foi lido só em parte (período grande demais). */
+  capped?: boolean;
+}
+
+export type EnvioFiltro = "todas" | "aprovar" | "andamento" | "concluido" | "falhou";
+export interface EnviosPage {
+  rows: Envio[];
+  total: number;
+  all: number;
+  counts: Record<EnvioFiltro, number>;
+  sums: { aprovar: number; andamento: number; enviado30: number; enviado30Cnt: number };
+}

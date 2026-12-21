@@ -1,7 +1,8 @@
 /** Suporte, notificações, premiações e corrida. */
 import { ago, inDays, sampleImage, uid, world } from "../core";
+import { ultimasPagas } from "../subMoney";
+import { FEES } from "../subWorld";
 import type { Row } from "../db";
-import { anaSales, PAID } from "./sales";
 
 const { ana, sellers, staff, admin } = world;
 const agent = staff[3];
@@ -52,15 +53,20 @@ export const engagementTables: Record<string, () => Row[]> = {
     ]),
   ],
   notifications: () => {
-    const sales = anaSales().filter((t) => PAID.has(t.status)).slice(0, 7);
     const batch = uid("batch:limite");
     return [
       { id: uid("notif:pin"), user_id: ana.id, type: "announcement", title: "Manutenção programada no Pix dia 23", message: "Na madrugada de 23 de dezembro, das 2h às 4h, a instituição parceira faz manutenção no Pix. Cobranças e envios podem levar alguns minutos a mais nesse horário.", is_read: false, read_at: null, requires_ack: true, link_path: "/status", batch_id: batch, created_by: admin.id, meta: null, created_at: ago(0.25) },
-      ...sales.map((t, i) => ({
-        id: uid(`notif:sale:${t.id}`), user_id: ana.id, type: "sale_paid", title: "Pix recebido", message: `${t.customer_name || "Pagador"} pagou R$ ${t.amount.toFixed(2).replace(".", ",")} por Pix. Entram R$ ${t.net_amount.toFixed(2).replace(".", ",")} no saldo.`,
-        is_read: i > 2, read_at: i > 2 ? t.created_at : null, requires_ack: false, link_path: `/vendas?venda=${t.id}`, batch_id: null, created_by: null,
-        meta: { transaction_id: t.id, amount: t.amount, net_amount: t.net_amount, payment_method: t.payment_method, product_name: null, customer_name: t.customer_name }, created_at: t.created_at,
-      })),
+      // "Pix recebido": as últimas cobranças pagas de hoje do vitrine (as mesmas da tela Cobranças, que abre o detalhe).
+      ...ultimasPagas(7).map((c, i) => {
+        const fee = Math.round((c.valor * FEES.inPct + FEES.inFixed) * 100) / 100;
+        const net = Math.round((c.valor - fee) * 100) / 100;
+        const brl = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        return {
+          id: uid(`notif:sale:${c.id}`), user_id: ana.id, type: "sale_paid", title: "Pix recebido", message: `${c.pagador?.nome ?? "Pagador"} pagou R$ ${brl(c.valor)} por Pix. Entram R$ ${brl(net)} no saldo.`,
+          is_read: i > 2, read_at: i > 2 ? c.pagaEm : null, requires_ack: false, link_path: `/pix/cobrancas?venda=${c.id}`, batch_id: null, created_by: null,
+          meta: { transaction_id: c.id, amount: c.valor, net_amount: net, payment_method: "pix", product_name: c.subconta?.nome ?? null, customer_name: c.pagador?.nome ?? null }, created_at: c.pagaEm,
+        };
+      }),
       { id: uid("notif:wd"), user_id: ana.id, type: "withdrawal", title: "Saque pago", message: "O seu saque de R$ 4.200,00 foi enviado para a chave Pix cadastrada.", is_read: true, read_at: ago(3), requires_ack: false, link_path: "/financeiro/saques", batch_id: null, created_by: null, meta: null, created_at: ago(3.1) },
       { id: uid("notif:ticket"), user_id: ana.id, type: "support", title: "A equipe respondeu o seu chamado", message: "Pix pago sem baixa na cobrança: há uma resposta nova.", is_read: false, read_at: null, requires_ack: false, link_path: "/suporte", batch_id: null, created_by: null, meta: null, created_at: ago(0.7) },
       { id: uid("notif:med"), user_id: ana.id, type: "warning", title: "MED aberta na Loja Aurora", message: "O banco do pagador abriu uma infração de R$ 9.870,00. O valor está bloqueado até a decisão; mande a defesa em até 72 horas.", is_read: false, read_at: null, requires_ack: false, link_path: "/med", batch_id: null, created_by: null, meta: null, created_at: ago(1.2) },

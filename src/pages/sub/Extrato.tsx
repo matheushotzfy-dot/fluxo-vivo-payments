@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { spDayKey } from "@/components/home/time";
 import { Link } from "react-router-dom";
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CircleCheck, CircleDashed, Download, FileText, Hourglass, Landmark, Percent, ScrollText, ShieldAlert, TriangleAlert, Wallet } from "lucide-react";
@@ -9,8 +9,8 @@ import { usePrivacyMode } from "@/hooks/usePrivacyMode";
 import { toast } from "sonner";
 import { DirIcon, Facts, ImplNote, ListCard, MoList, NUM, qtd, Pills, SidePanel, St, SummaryCards, Timeline, Who, brl, fmtCompleto, fmtDataHora, signed, type MoRow } from "@/components/sub-money/parts";
 import { usePeriodState } from "@/components/sub-money/usePeriodState";
-import { CONCILIACAO_LABEL, FILTRO_INICIAL, TIPO_LABEL, baixarArquivo, extratoCsv, filtrarExtrato, grupoDe, totaisDoPeriodo, type ExtratoFiltro } from "@/features/sub/extratoModel";
-import { useExtrato, useSubcontas } from "@/features/sub/useSubMoney";
+import { CONCILIACAO_LABEL, FILTRO_INICIAL, TIPO_LABEL, baixarArquivo, extratoCsv, filtrarExtrato, type ExtratoFiltro } from "@/features/sub/extratoModel";
+import { useExtrato, useExtratoView, useSubcontas, useVitrine } from "@/features/sub/useSubMoney";
 import type { Conciliacao, Lancamento } from "@/features/sub/moneyTypes";
 
 const PAGE = 50;
@@ -27,29 +27,36 @@ function Conc({ c }: { c: Conciliacao }) {
 export default function Extrato() {
   const { hidden } = usePrivacyMode();
   const { period, setPeriod, label } = usePeriodState("7d");
-  const q = useExtrato(period.from, period.to);
-  const subcontas = useSubcontas();
-  const vitrine = q.source === "vitrine";
   const [f, setF] = useState<ExtratoFiltro>(FILTRO_INICIAL);
+  // A busca espera a pessoa parar de digitar (no vitrine são dezenas de milhares de linhas por dia).
+  const [busca, setBusca] = useState("");
+  useEffect(() => { const t = window.setTimeout(() => setF((x) => (x.busca === busca.trim() ? x : { ...x, busca: busca.trim() })), 300); return () => window.clearTimeout(t); }, [busca]);
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState<Lancamento | null>(null);
-
   useEffect(() => { setPage(1); }, [f, period]);
-  const all = q.data?.rows ?? [];
-  const totais = useMemo(() => totaisDoPeriodo(all, q.data?.saldoInicial ?? 0), [all, q.data?.saldoInicial]);
-  const rows = useMemo(() => filtrarExtrato(all, f), [all, f]);
-  const counts = useMemo(() => {
-    const c = { todos: all.length, entrada: 0, saida: 0, taxa: 0, med: 0 };
-    for (const l of all) c[grupoDe(l.tipo, l.valor)] += 1;
-    return c;
-  }, [all]);
-  const shown = rows.slice((page - 1) * PAGE, page * PAGE);
-  const loading = q.loading || (!q.data && !q.error);
+  const q = useExtratoView({ from: period.from, to: period.to, f, page, pageSize: PAGE });
+  const v = useVitrine();
+  const subcontas = useSubcontas();
+  const vitrine = q.source === "vitrine";
+  const data = q.data;
+  const shown = data?.rows ?? [];
+  const counts = data?.counts ?? { todos: 0, entrada: 0, saida: 0, taxa: 0, med: 0 };
+  const totais = data?.totais ?? { saldoInicial: 0, entradas: 0, saidas: 0, saldoFinal: 0 };
+  const total = data?.total ?? 0;
+  const loading = q.loading || (!data && !q.error);
+  // Site real: o razão do período (a mesma consulta da lista, sem pedir de novo) para exportar todas as linhas filtradas.
+  const real = useExtrato(period.from, period.to);
+  const filtrarExtratoTodos = () => (real.data ? filtrarExtrato(real.data.rows, f) : []);
 
   const exportCsv = () => {
-    if (rows.length === 0) { toast.error("Nada para exportar neste filtro."); return; }
+    if (!total) { toast.error("Nada para exportar neste filtro."); return; }
+    const MAX = 20_000;
+    // Site real: o razão do período já está na tela. Vitrine: as linhas são geradas agora (até 20 mil).
+    const rows = vitrine && v ? v.extratoExport(period.from, period.to, f, MAX).rows : q.data && !vitrine ? filtrarExtratoTodos() : [];
     baixarArquivo(`extrato-${spDayKey(period.from)}-a-${spDayKey(period.to)}.csv`, extratoCsv(rows));
-    toast.success(`${NUM.format(rows.length)} ${rows.length === 1 ? "lançamento exportado" : "lançamentos exportados"}.`);
+    toast.success(total > rows.length
+      ? `${NUM.format(rows.length)} lançamentos exportados (os mais recentes; diminua o período para levar todos).`
+      : `${NUM.format(rows.length)} ${rows.length === 1 ? "lançamento exportado" : "lançamentos exportados"}.`);
   };
 
   const listRows: MoRow[] = shown.map((l) => {
@@ -92,7 +99,7 @@ export default function Extrato() {
         loading={loading} error={q.error && !q.data} onRetry={q.refetch}
         items={[
           { key: "ini", label: "Saldo inicial", icon: Wallet, tone: "neutral", value: <Money size="lg" value={totais.saldoInicial} hidden={hidden} />, foot: label.toLowerCase() === "hoje" ? "No começo de hoje" : "No começo do período" },
-          { key: "in", label: "Entradas", icon: ArrowDownLeft, tone: "ok", value: <Money size="lg" value={totais.entradas} hidden={hidden} />, foot: qtd(counts.entrada, "lançamento", "lançamentos") },
+          { key: "in", label: "Entradas", icon: ArrowDownLeft, tone: "ok", value: <Money size="lg" value={totais.entradas} hidden={hidden} />, foot: vitrine ? qtd(counts.entrada, "Pix recebido", "Pix recebidos") : qtd(counts.entrada, "lançamento", "lançamentos") },
           { key: "out", label: "Saídas", icon: ArrowUpRight, value: <Money size="lg" value={totais.saidas} hidden={hidden} />, foot: `${qtd(counts.saida + counts.taxa + counts.med, "lançamento", "lançamentos")}, com tarifas e MED` },
           { key: "fim", label: "Saldo final", icon: CircleDashed, tone: "neutral", value: <Money size="lg" value={totais.saldoFinal} hidden={hidden} />, foot: "Inicial + entradas − saídas" },
         ]}
@@ -100,7 +107,7 @@ export default function Extrato() {
 
       <ListCard
         title="Lançamentos"
-        sub={q.data?.capped ? "Mostrando os 5.000 mais recentes do período. Diminua o período para ver todos." : `${NUM.format(rows.length)} de ${NUM.format(all.length)} no período`}
+        sub={data?.capped ? "Mostrando os 5.000 mais recentes do período. Diminua o período para ver todos." : `${NUM.format(total)} de ${NUM.format(data?.all ?? 0)} no período`}
         tools={(
           <>
             <Pills label="Tipo" value={f.grupo} onChange={(grupo) => setF({ ...f, grupo })} items={[
@@ -115,7 +122,7 @@ export default function Extrato() {
               <div data-mo-select><Select aria-label="Conciliação" size="sm" value={f.conciliacao} onValueChange={(v) => setF({ ...f, conciliacao: v as ExtratoFiltro["conciliacao"] })}
                 options={[{ value: "todas", label: "Toda conciliação" }, { value: "ok", label: "Conferidos" }, { value: "wait", label: "Aguardando" }, { value: "diff", label: "Divergentes" }]} /></div>
             )}
-            <SearchInput label="Buscar no extrato" size="sm" placeholder="ID fim a fim, ID externo, nome ou valor" value={f.busca} onChange={(e) => setF({ ...f, busca: e.target.value })} />
+            <SearchInput label="Buscar no extrato" size="sm" placeholder="ID fim a fim, ID externo, nome ou valor" value={busca} onChange={(e) => setBusca(e.target.value)} />
           </>
         )}
         foot={!vitrine ? <p className="cn-small cn-muted">Conciliação diária com a instituição parceira e separação por subconta: em implantação. O saldo após cada linha vem do razão da conta.</p> : undefined}
@@ -131,13 +138,13 @@ export default function Extrato() {
           empty={(
             <>
               <span className="cn-chipic" data-tone="neutral" aria-hidden><ScrollText /></span>
-              <p><b>{all.length ? "Nenhum lançamento com esses filtros." : "Nenhum lançamento neste período."}</b></p>
-              <p className="cn-muted">{all.length ? "Limpe a busca ou escolha outro tipo." : "Troque o período no botão do topo."}</p>
-              {all.length > 0 && <div className="mo-state-acts"><Button size="sm" onClick={() => setF(FILTRO_INICIAL)}>Limpar filtros</Button></div>}
+              <p><b>{data?.all ? "Nenhum lançamento com esses filtros." : "Nenhum lançamento neste período."}</b></p>
+              <p className="cn-muted">{data?.all ? "Limpe a busca ou escolha outro tipo." : "Troque o período no botão do topo."}</p>
+              {!!data?.all && <div className="mo-state-acts"><Button size="sm" onClick={() => { setBusca(""); setF(FILTRO_INICIAL); }}>Limpar filtros</Button></div>}
             </>
           )}
         />
-        {rows.length > PAGE && <Pagination className="mo-pager" page={page} pageSize={PAGE} total={rows.length} onPageChange={setPage} noun="lançamentos" />}
+        {total > PAGE && <Pagination className="mo-pager" page={page} pageSize={PAGE} total={total} onPageChange={setPage} noun="lançamentos" />}
       </ListCard>
 
       <SidePanel open={!!open} onOpenChange={(v) => { if (!v) setOpen(null); }} title={open ? TIPO_LABEL[open.tipo] : ""} description={open ? fmtCompleto(open.at) : undefined}
