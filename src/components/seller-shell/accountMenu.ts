@@ -5,7 +5,7 @@ export type MenuIcon = "user" | "shield" | "lock" | "percent" | "bank" | "help";
 export interface AccountMenuLink { key: string; title: string; hint: string; to: string; icon: MenuIcon; group: "conta" | "dinheiro" | "ajuda" }
 
 const VERIFY_HINT: Record<KycKey, string> = {
-  approved: "Identidade confirmada",
+  approved: "Empresa verificada",
   pending: "Envie seus documentos",
   pending_review: "Em análise pela equipe",
   rejected: "Corrija e envie de novo",
@@ -15,7 +15,7 @@ const VERIFY_HINT: Record<KycKey, string> = {
 /** Atalhos do menu da conta, na ordem em que aparecem (desktop e celular). */
 export function accountMenuLinks(kyc: KycKey): AccountMenuLink[] {
   return [
-    { key: "account", title: "Minha conta", hint: "Dados pessoais e endereço", to: "/perfil", icon: "user", group: "conta" },
+    { key: "account", title: "Conta da empresa", hint: "Dados da empresa e responsável", to: "/perfil", icon: "user", group: "conta" },
     { key: "verify", title: "Verificação", hint: VERIFY_HINT[kyc], to: kyc === "blocked" ? "/suporte" : "/perfil?tab=identidade", icon: "shield", group: "conta" },
     { key: "security", title: "Segurança", hint: "Senha e aparelhos conectados", to: "/perfil?tab=seguranca", icon: "lock", group: "conta" },
     { key: "fees", title: "Taxas e prazos", hint: "O que você paga em cada venda", to: "/financeiro/taxas", icon: "percent", group: "dinheiro" },

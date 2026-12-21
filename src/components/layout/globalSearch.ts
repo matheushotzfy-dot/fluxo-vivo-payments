@@ -58,12 +58,17 @@ const KEYWORDS: Record<string, string[]> = {
   "/taxas": ["tarifa", "limite", "aumento de limite", "noturno", "custo"],
   "/equipe": ["usuarios", "convite", "permissao", "papel", "alcada", "aprovacao", "2fa"],
   "/configuracoes": ["ip", "ips liberados", "notificacao", "aviso", "sandbox", "ambiente de teste", "horario noturno"],
+  "/extrato": ["lancamento", "conciliacao", "movimentacao", "csv", "ofx", "e2e", "fim a fim"],
+  "/pix/cobrancas": ["cobranca", "qr code", "txid", "devolucao", "cash-in"],
+  "/pix/transferencias": ["enviar pix", "envio", "pagamento", "aprovacao", "cash-out"],
+  "/pix/lote": ["lote", "planilha", "csv", "massa", "varios pix"],
+  "/liquidacao": ["agenda", "reserva", "retido", "liberacao", "a liberar"],
 };
 
 const DESC: Record<string, string> = {
   "/dashboard": "Resumo do seu negócio",
   "/dashboard?cobrar=pix": "QR Code e copia e cola",
-  "/perfil": "Dados, identidade e segurança",
+  "/perfil": "Dados da empresa, verificação e segurança",
   "/suporte": "Fale com a equipe",
   "/perfil?tab=identidade": "Documentos e verificação",
   "/perfil?tab=seguranca": "Senha e acesso",
@@ -79,7 +84,12 @@ function build(): SearchPage[] {
   };
 
   for (const s of SELLER_NAV) {
-    if (!s.links) { add({ title: s.label, href: s.url, icon: s.icon, section: s.label }); continue; }
+    if (!s.links) {
+      add({ title: s.label, href: s.url, icon: s.icon, section: s.label });
+      // "pix" leva primeiro à cobrança (o atalho mais usado), logo depois do Início.
+      if (s.id === "home") add({ title: "Cobrar via Pix", href: "/dashboard?cobrar=pix", icon: QrCode, section: "Início" });
+      continue;
+    }
     for (const l of s.links) if (!l.soon) add({ title: l.title, desc: l.desc, href: l.url, icon: l.icon, section: s.label });
   }
   add({ title: "Cobrar via Pix", href: "/dashboard?cobrar=pix", icon: QrCode, section: "Início" });

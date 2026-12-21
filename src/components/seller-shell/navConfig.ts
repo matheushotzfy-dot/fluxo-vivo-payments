@@ -58,7 +58,7 @@ export const SUB_NAV: SubNavGroup[] = [
     label: "Pix",
     items: [
       { title: "Cobranças", url: "/pix/cobrancas", icon: QrCode, desc: "QR Code dinâmico e copia e cola" },
-      { title: "Transferências", url: "/pix/transferencias", icon: ArrowLeftRight, desc: "Enviar Pix um a um, com comprovante" },
+      { title: "Transferências", url: "/pix/transferencias", icon: ArrowLeftRight, desc: "Enviar Pix um a um, com comprovante", match: ["/financeiro/saques", "/financeiro/config"] },
       { title: "Saque em lote", url: "/pix/lote", icon: Layers, desc: "Vários Pix de uma vez, por planilha", count: "lotes" },
     ],
   },
@@ -84,7 +84,7 @@ export const SUB_NAV: SubNavGroup[] = [
   {
     label: "Conta",
     items: [
-      { title: "Taxas e limites", url: "/taxas", icon: Percent, desc: "Tarifas e limites da sua empresa" },
+      { title: "Taxas e limites", url: "/taxas", icon: Percent, desc: "Tarifas e limites da sua empresa", match: ["/financeiro/taxas"] },
       { title: "Equipe e permissões", url: "/equipe", icon: UsersRound, desc: "Quem acessa e o que pode fazer" },
       { title: "Configurações", url: "/configuracoes", icon: Settings, desc: "Dados da empresa, IPs e avisos" },
     ],
@@ -94,6 +94,8 @@ export const SUB_NAV: SubNavGroup[] = [
 /** O item do menu está aberto? Itens de Integrações comparam também o `?tab=` (sem aba, vale Webhooks). */
 export function subItemActive(item: SubNavItem, pathname: string, search: string): boolean {
   const [path, query] = item.url.split("?");
+  // Telas antigas que moram perto deste item (ex.: Saques acende Transferências).
+  if (item.match?.some((m) => pathname === m || pathname.startsWith(m + "/"))) return true;
   if (!query) return pathname === path || pathname.startsWith(path + "/");
   if (pathname !== path) return false;
   const want = new URLSearchParams(query).get("tab");
@@ -112,14 +114,14 @@ export const SELLER_NAV: SellerNavSection[] = [
   {
     id: "sales", label: "Vendas", url: "/vendas", icon: Receipt, match: ["/vendas$", "/vendas/disputas"],
     links: [
-      { title: "Todas as vendas", desc: "Extrato de pedidos e status", url: "/vendas", icon: Receipt },
-      { title: "Disputas", desc: "Contestações e a sua defesa", url: "/vendas/disputas", icon: Scale },
+      { title: "Transações Pix", desc: "Pix recebidos, situação e pagador", url: "/vendas", icon: Receipt },
+      { title: "Contestações", desc: "MED, devoluções contestadas e a sua defesa", url: "/vendas/disputas", icon: Scale },
     ],
   },
   {
     id: "money", label: "Financeiro", url: "/financeiro/saques", icon: Wallet, match: ["/financeiro"],
     links: [
-      { title: "Saldo e saques", short: "Saques", desc: "Transfira para sua conta", url: "/financeiro/saques", icon: ArrowDownToLine },
+      { title: "Transferir", desc: "Saque para a conta da empresa", url: "/financeiro/saques", icon: ArrowDownToLine },
       { title: "Taxas", desc: "Seu plano de tarifas", url: "/financeiro/taxas", icon: Percent },
       { title: "Dados bancários", desc: "Chaves Pix e contas", url: "/financeiro/config", icon: Landmark },
     ],
@@ -136,7 +138,7 @@ export const SELLER_NAV: SellerNavSection[] = [
 
 /** Atalhos fixos do rodapé do menu lateral. */
 export const SELLER_EXTRA: Array<{ url: string; label: string; icon: LucideIcon }> = [
-  { url: "/perfil", label: "Minha conta", icon: UserRound },
+  { url: "/perfil", label: "Conta da empresa", icon: UserRound },
   { url: "/suporte", label: "Suporte", icon: LifeBuoy },
 ];
 

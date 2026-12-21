@@ -278,7 +278,7 @@ describe("menu da conta", () => {
   });
   it("o atalho de verificação acompanha a situação da conta", () => {
     const verify = (k: Parameters<typeof accountMenuLinks>[0]) => accountMenuLinks(k).find((l) => l.key === "verify")!;
-    expect(verify("approved").hint).toBe("Identidade confirmada");
+    expect(verify("approved").hint).toBe("Empresa verificada");
     expect(verify("pending").hint).toMatch(/documentos/);
     expect(verify("pending_review").hint).toMatch(/análise/);
     expect(verify("rejected").hint).toMatch(/Corrija/);

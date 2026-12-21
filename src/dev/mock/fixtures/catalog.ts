@@ -12,8 +12,8 @@ function productRow(p: (typeof products)[number], i: number): Row {
   const status = mine ? (p.slug === "ebook-copy" ? "pending_review" : p.slug === "comunidade-escala" ? "inactive" : "active") : ["active", "active", "active", "pending_review", "active", "inactive"][i % 6];
   return {
     id: p.id, user_id: p.seller, name: p.name, description: p.desc, price: p.price, status, delivery_type: p.delivery, classification: i % 11 === 7 ? "gray" : "white",
-    image_url: sampleImage("product", p.name), checkout_url: `/pay/${p.slug}`, page_url: mine ? `https://anaribeiro.com.br/${p.slug}` : null, display_name: sellerName(p.seller),
-    support_email: mine ? "suporte@anaribeiro.com.br" : null, support_phone: null,
+    image_url: sampleImage("product", p.name), checkout_url: `/pay/${p.slug}`, page_url: mine ? `https://gatewayexemplo.com.br/${p.slug}` : null, display_name: sellerName(p.seller),
+    support_email: mine ? "suporte@gatewayexemplo.com.br" : null, support_phone: null,
     checkout_theme: "white", checkout_button_color: mine ? "#2F6BFF" : null, checkout_pix_enabled: true, checkout_credit_card_enabled: true, checkout_boleto_enabled: i % 3 === 0,
     checkout_guarantee_enabled: true, checkout_timer_enabled: p.slug === "escala-pro", checkout_timer_minutes: 15, checkout_address_required: false, checkout_email_confirm: false, checkout_social_proof: false,
     checkout_banner_desktop_url: p.slug === "escala-pro" ? sampleImage("banner", "Escala Pro: turma de janeiro") : null, checkout_banner_mobile_url: null,
@@ -42,7 +42,7 @@ export const catalogTables: Record<string, () => Row[]> = {
   ],
   // Pixels do Workshop (popup "Pixels e rastreamento" da lista de produtos). A tela lê a visão sem token.
   product_pixels_safe: () => [
-    { id: uid("pixel:1"), product_id: productId("workshop-trafego"), user_id: ana.id, platform: "facebook", pixel_id: "812345678901234", api_token_masked: "EAAG…9xQ", has_api_token: true, domain: "anaribeiro.com.br", fire_on_pix_qr: true, fire_on_boleto: false, pix_conversion_value: 100, boleto_conversion_value: 100, disable_bump_events: false, is_active: true, events: ["PageView", "InitiateCheckout", "AddPaymentInfo", "Purchase", "PixGenerated"], created_at: ago(40) },
+    { id: uid("pixel:1"), product_id: productId("workshop-trafego"), user_id: ana.id, platform: "facebook", pixel_id: "812345678901234", api_token_masked: "EAAG…9xQ", has_api_token: true, domain: "gatewayexemplo.com.br", fire_on_pix_qr: true, fire_on_boleto: false, pix_conversion_value: 100, boleto_conversion_value: 100, disable_bump_events: false, is_active: true, events: ["PageView", "InitiateCheckout", "AddPaymentInfo", "Purchase", "PixGenerated"], created_at: ago(40) },
     { id: uid("pixel:2"), product_id: productId("workshop-trafego"), user_id: ana.id, platform: "facebook", pixel_id: "990011223344556", api_token_masked: null, has_api_token: false, domain: null, fire_on_pix_qr: false, fire_on_boleto: false, pix_conversion_value: 100, boleto_conversion_value: 100, disable_bump_events: true, is_active: false, events: ["PageView", "Purchase"], created_at: ago(12) },
   ],
   payment_links: () => LINKS.map((l, i) => ({

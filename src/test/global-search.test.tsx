@@ -70,10 +70,10 @@ describe("regras da busca", () => {
   });
 
   it("singular acha plural e o contrário", () => {
-    expect(filterPages(SEARCH_PAGES, "disputa")[0].title).toBe("Disputas");
+    expect(filterPages(SEARCH_PAGES, "contestação")[0].title).toBe("Contestações");
     expect(filterPages(SEARCH_PAGES, "webhook")[0].title).toBe("Webhooks");
     expect(filterPages(SEARCH_PAGES, "taxa")[0].title).toBe("Taxas");
-    expect(filterPages(SEARCH_PAGES, "vendas")[0].title).toBe("Todas as vendas");
+    expect(filterPages(SEARCH_PAGES, "transações")[0].title).toBe("Transações Pix");
   });
 
   it("todos os termos precisam casar", () => {
@@ -111,15 +111,15 @@ describe("diálogo de busca", () => {
   it("abre com o campo em foco e as páginas agrupadas, sem consultar o servidor", () => {
     const { input } = setup();
     expect(document.activeElement).toBe(input);
-    expect(screen.getByRole("option", { name: /Saldo e saques/ })).toBeTruthy();
+    expect(screen.getByRole("option", { name: /Transferir/ })).toBeTruthy();
     expect(screen.getByRole("option", { name: /Início/ }).getAttribute("aria-selected")).toBe("true");
     expect(mock.calls).toHaveLength(0);
   });
 
   it("setas escolhem, Enter abre e fecha o diálogo", () => {
     const { input, onOpenChange } = setup();
-    type(input, "saque");
-    expect(screen.getByRole("option", { name: /Saldo e saques/ }).getAttribute("aria-selected")).toBe("true");
+    type(input, "sacar");
+    expect(screen.getByRole("option", { name: /^Transferir/ }).getAttribute("aria-selected")).toBe("true");
     fireEvent.keyDown(input, { key: "ArrowDown" });
     fireEvent.keyDown(input, { key: "ArrowUp" });
     fireEvent.keyDown(input, { key: "Enter" });

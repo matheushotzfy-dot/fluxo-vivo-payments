@@ -5,9 +5,9 @@ import { anaSales, PAID } from "./sales";
 
 const { ana } = world;
 const HOOKS = [
-  { key: "erp", url: "https://api.anaribeiro.com.br/webhooks/coinpag", events: ["payment.approved", "payment.refunded", "chargeback.received"], active: true },
+  { key: "erp", url: "https://api.gatewayexemplo.com.br/webhooks/coinpag", events: ["payment.approved", "payment.refunded", "chargeback.received"], active: true },
   { key: "crm", url: "https://hooks.crm-exemplo.com.br/coinpag/vendas", events: ["payment.created", "payment.approved", "payment.expired"], active: true },
-  { key: "old", url: "https://antigo.anaribeiro.com.br/retorno", events: ["payment.approved"], active: false },
+  { key: "old", url: "https://antigo.gatewayexemplo.com.br/retorno", events: ["payment.approved"], active: false },
 ];
 const hookRows = (): Row[] => HOOKS.map((h, i) => ({
   id: uid(`hook:${h.key}`), user_id: ana.id, url: h.url, events: h.events, is_active: h.active, secret_masked: `whsec_••••••${uid(h.key).slice(0, 4)}`, created_at: ago(120 - i * 30), updated_at: ago(3 + i),

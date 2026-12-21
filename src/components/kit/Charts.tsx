@@ -123,7 +123,7 @@ export function GaugeArc({ value, label, size = 70, segments = 21, className }: 
         const mix = t / (segments - 1);
         const ang = Math.PI - mix * Math.PI;
         return (
-          <line key={t} x1={(cx + Math.cos(ang) * 40).toFixed(1)} y1={(cy - Math.sin(ang) * 40).toFixed(1)} x2={(cx + Math.cos(ang) * 56).toFixed(1)} y2={(cy - Math.sin(ang) * 56).toFixed(1)}
+          <line key={t} className={t < on ? "cn-gauge-on" : "cn-gauge-off"} style={{ "--mix": mix.toFixed(3) } as CSSProperties} x1={(cx + Math.cos(ang) * 40).toFixed(1)} y1={(cy - Math.sin(ang) * 40).toFixed(1)} x2={(cx + Math.cos(ang) * 56).toFixed(1)} y2={(cy - Math.sin(ang) * 56).toFixed(1)}
             stroke={t < on ? `hsl(${170 + mix * 48} 88% ${42 + mix * 10}%)` : "rgb(var(--cn-line))"} strokeWidth="4.6" strokeLinecap="round" />
         );
       })}

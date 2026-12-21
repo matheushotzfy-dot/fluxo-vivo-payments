@@ -1331,3 +1331,6 @@ html.vp-noir [data-cn]:not([data-cn-theme="light"]) .cn-notice[data-tone="bad"],
 .cn-sec-link { color: rgb(var(--cn-accent-2, var(--cn-blue-ink))); font-size: 13px; font-weight: 550; text-decoration: none; }
 .cn-sec-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 :is([data-cn="seller"], [data-cn="site"]) .cn-link { color: rgb(var(--cn-accent-2)); font-weight: 550; }
+/* Velocímetro (GaugeArc) no tema da Sub: segmentos acesos em laranja (do claro ao forte), apagados no fio do tema. */
+:is([data-cn="seller"], [data-cn="site"]) .cn-gauge .cn-gauge-on { stroke: color-mix(in srgb, rgb(var(--cn-accent)) calc(55% + var(--mix, 1) * 45%), rgb(var(--cn-accent-2))); }
+:is([data-cn="seller"], [data-cn="site"]) .cn-gauge .cn-gauge-off { stroke: rgb(255 255 255 / .09); }

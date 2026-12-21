@@ -34,7 +34,7 @@ describe("celular: barra de baixo e folha Mais do seller", () => {
     const onOpenSearch = vi.fn();
     const sheet = open("/dashboard", onOpenSearch);
     expect(within(sheet).getByRole("link", { name: /Abrir minha conta/ })).toHaveAttribute("href", "/perfil");
-    for (const name of ["Cobranças", "Subcontas", "Webhooks", "Taxas e limites", "Transações Pix", "Minha conta", "Suporte"]) {
+    for (const name of ["Cobranças", "Subcontas", "Webhooks", "Taxas e limites", "Transações Pix", "Conta da empresa", "Suporte"]) {
       expect(within(sheet).getByRole("link", { name: new RegExp(`^${name}`) })).toBeInTheDocument();
     }
     for (const gone of ["Premiações", "Produtos", "Marketing"]) {
@@ -47,7 +47,7 @@ describe("celular: barra de baixo e folha Mais do seller", () => {
 
   it("marca a tela aberta, fecha com Esc e ao escolher uma tela", () => {
     const sheet = open("/perfil");
-    expect(within(sheet).getByRole("link", { name: /^Minha conta/ })).toHaveAttribute("aria-current", "page");
+    expect(within(sheet).getByRole("link", { name: /^Conta da empresa/ })).toHaveAttribute("aria-current", "page");
     fireEvent.keyDown(sheet, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /^Mais/ }));

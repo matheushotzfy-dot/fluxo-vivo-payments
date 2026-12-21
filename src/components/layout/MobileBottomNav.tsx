@@ -24,8 +24,8 @@ const IN_BAR = new Set(["/dashboard", "/extrato", "/med"]);
 /** Telas que já existem e ainda não têm lugar no menu novo da Sub. */
 const ALSO: Array<{ title: string; url: string; icon: LucideIcon }> = [
   { title: "Transações Pix", url: "/vendas", icon: Receipt },
-  { title: "Saldo e saques", url: "/financeiro/saques", icon: ArrowDownToLine },
-  { title: "Minha conta", url: "/perfil", icon: UserRound },
+  { title: "Transferir", url: "/financeiro/saques", icon: ArrowDownToLine },
+  { title: "Conta da empresa", url: "/perfil", icon: UserRound },
   { title: "Suporte", url: "/suporte", icon: LifeBuoy },
 ];
 
