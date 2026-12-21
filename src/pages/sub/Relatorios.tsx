@@ -93,7 +93,7 @@ export default function Relatorios() {
           <PageHeader className="cn-rise" title="Relatórios" subtitle="Números para gestão e contabilidade, sem montar planilha à mão." />
           <NotYet icon={<BarChart3 />} lead="A geração de relatórios em segundo plano ainda não existe no servidor. Por enquanto dá para exportar as transações Pix na tela de Transações."
             points={["Extrato, cobranças, envios, MED, tarifas e saldos de subcontas", "CSV, PDF e OFX, por período e por subconta", "Fila de geração com o arquivo guardado por 7 dias", "Volume por dia e por subconta"]}
-            now={[{ label: "Exportar transações", to: "/vendas" }]} />
+            now={[{ label: "Exportar cobranças", to: "/pix/cobrancas" }]} />
         </main>
       </CnRoot>
     );

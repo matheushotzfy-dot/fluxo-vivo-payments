@@ -2,7 +2,7 @@
  * Regras puras do Extrato (tela 4 da especificação): tipos, grupos do filtro, busca, totais do período,
  * leitura do razão real (`financial_ledger`) e exportação em CSV. Testes em `src/test/sub-money.test.ts`.
  */
-import type { Conciliacao, LancGrupo, LancTipo, Lancamento, SubTone } from "./moneyTypes";
+import type { Cobranca, Conciliacao, LancGrupo, LancTipo, Lancamento, SubTone } from "./moneyTypes";
 
 export const TIPO_LABEL: Record<LancTipo, string> = {
   pix_in: "Pix recebido",
@@ -133,7 +133,7 @@ export function lancamentoDoRazao(row: LedgerRow, pagador?: string | null): Lanc
     saldoApos: row.balance_after != null ? Number(row.balance_after) : null,
     status: { label: "Concluído", tone: "ok" },
     conciliacao: null,
-    origem: row.transaction_id ? { label: "Ver em Transações Pix", to: "/vendas" } : row.withdrawal_id ? { label: "Ver em Saques", to: "/financeiro/saques" } : null,
+    origem: row.transaction_id ? { label: "Ver a cobrança", to: `/pix/cobrancas?venda=${row.transaction_id}` } : row.withdrawal_id ? { label: "Ver em Saques", to: "/financeiro/saques" } : null,
   };
 }
 
@@ -157,6 +157,17 @@ export function extratoCsv(rows: Lancamento[]): string {
   ].map((c) => csvCell(String(c))).join(";"));
   return `\uFEFF${[head.join(";"), ...lines].join("\r\n")}\r\n`;
 }
+
+/** CSV das cobranças (vitrine): mesma proteção contra fórmula e o mesmo formato de número do extrato. */
+export function cobrancasCsv(rows: Cobranca[]): string {
+  const head = ["criada_em", "situacao", "tipo", "subconta", "pagador", "txid", "id_externo", "id_fim_a_fim", "valor", "devolvido", "paga_em"];
+  const lines = rows.map((c) => [
+    dataBR(c.criadaEm), COB_LABEL[c.status] ?? c.status, c.tipo === "vencimento" ? "Com vencimento" : "Imediata", texto(c.subconta ? `${c.subconta.nome} (${c.subconta.id})` : "Conta principal"),
+    texto(c.pagador?.nome ?? ""), c.txid, texto(c.externo ?? ""), c.e2e ?? "", numBR(c.valor), c.devolvido ? numBR(c.devolvido) : "", c.pagaEm ? dataBR(c.pagaEm) : "",
+  ].map((x) => csvCell(String(x))).join(";"));
+  return `\uFEFF${[head.join(";"), ...lines].join("\r\n")}\r\n`;
+}
+const COB_LABEL: Record<string, string> = { ativa: "Ativa", paga: "Paga", devolvida_parcial: "Paga, devolvida em parte", devolvida: "Devolvida", contestada: "Paga, em MED", expirada: "Expirada", cancelada: "Cancelada" };
 
 /** Baixa um texto como arquivo no navegador. */
 export function baixarArquivo(nome: string, conteudo: string, tipo = "text/csv;charset=utf-8") {

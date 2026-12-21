@@ -13,7 +13,7 @@ export function SalesExportDialog({ open, onOpenChange, rangeLabel, products, fi
   filters: SalesExportFilters;
   onFilters: (next: SalesExportFilters) => void;
   exporting: boolean;
-  /** Quantas vendas já foram lidas do servidor. */
+  /** Quantas transações já foram lidas do servidor. */
   progress: number;
   error: string | null;
   onCsv: () => void;
@@ -27,14 +27,14 @@ export function SalesExportDialog({ open, onOpenChange, rangeLabel, products, fi
       onOpenChange={onOpenChange}
       size="lg"
       busy={exporting}
-      title="Exportar vendas"
+      title="Exportar transações Pix"
       description={`Período: ${rangeLabel}. Filtre só se quiser menos linhas.`}
       error={error}
       onSubmit={(e) => { e.preventDefault(); onXlsx(); }}
       footerLead={exporting ? (
         <p role="status" className="tx-export-progress">
           <span className="cn-spinner" aria-hidden />
-          {progress > 0 ? `Lendo ${progress.toLocaleString("pt-BR")} vendas…` : "Buscando as vendas…"}
+          {progress > 0 ? `Lendo ${progress.toLocaleString("pt-BR")} transações…` : "Buscando as transações…"}
         </p>
       ) : "A planilha traz o valor bruto, a taxa, o líquido e o que já foi reembolsado."}
       footer={(
@@ -47,7 +47,7 @@ export function SalesExportDialog({ open, onOpenChange, rangeLabel, products, fi
     >
       <div className="tx-export-grid">
         <Field label="Busca geral" hint="Procura no código, no nome, no e-mail e no documento." className="tx-span-2">
-          {(c) => <Input {...c} value={filters.search ?? ""} onChange={(e) => set({ search: e.target.value })} placeholder="ID, cliente, e-mail ou documento" autoComplete="off" disabled={exporting} />}
+          {(c) => <Input {...c} value={filters.search ?? ""} onChange={(e) => set({ search: e.target.value })} placeholder="ID, pagador, e-mail ou documento" autoComplete="off" disabled={exporting} />}
         </Field>
         <Field label="Status">
           {(c) => (
@@ -56,17 +56,17 @@ export function SalesExportDialog({ open, onOpenChange, rangeLabel, products, fi
               options={EXPORT_STATUS_OPTIONS.map((o) => ({ value: o.id, label: o.label }))} />
           )}
         </Field>
-        <Field label="Produto">
+        {products.length > 0 && <Field label="Produto">
           {(c) => (
             <Select {...c} value={filters.productId || "all"} disabled={exporting} onValueChange={(v) => set({ productId: v === "all" ? "" : v })}
               options={[{ value: "all", label: "Todos os produtos" }, ...products.map((p) => ({ value: p.id, label: p.name }))]} />
           )}
-        </Field>
-        <Field label="Nome do cliente">
+        </Field>}
+        <Field label="Nome do pagador">
           {(c) => <Input {...c} value={filters.customerName ?? ""} onChange={(e) => set({ customerName: e.target.value })} placeholder="Nome ou parte do nome" autoComplete="off" disabled={exporting} />}
         </Field>
-        <Field label="E-mail do cliente">
-          {(c) => <Input {...c} type="text" inputMode="email" value={filters.customerEmail ?? ""} onChange={(e) => set({ customerEmail: e.target.value })} placeholder="cliente@email.com" autoComplete="off" disabled={exporting} />}
+        <Field label="E-mail do pagador">
+          {(c) => <Input {...c} type="text" inputMode="email" value={filters.customerEmail ?? ""} onChange={(e) => set({ customerEmail: e.target.value })} placeholder="pagador@email.com" autoComplete="off" disabled={exporting} />}
         </Field>
       </div>
     </Dialog>

@@ -70,10 +70,12 @@ describe("regras da busca", () => {
   });
 
   it("singular acha plural e o contrário", () => {
-    expect(filterPages(SEARCH_PAGES, "contestação")[0].title).toBe("Contestações");
+    expect(filterPages(SEARCH_PAGES, "contestação")[0].title).toBe("MED");
     expect(filterPages(SEARCH_PAGES, "webhook")[0].title).toBe("Webhooks");
     expect(filterPages(SEARCH_PAGES, "taxa")[0].title).toBe("Taxas e limites");
-    expect(filterPages(SEARCH_PAGES, "transações")[0].title).toBe("Transações Pix");
+    // Transações Pix virou Cobranças (o endereço antigo leva para lá).
+    expect(filterPages(SEARCH_PAGES, "transações")[0].title).toBe("Cobranças");
+    expect(SEARCH_PAGES.some((p) => p.href.startsWith("/vendas"))).toBe(false);
   });
 
   it("todos os termos precisam casar", () => {
@@ -165,7 +167,7 @@ describe("diálogo de busca", () => {
     expect(tx.ops).toContainEqual(["eq", ["user_id", "u1"]]);
 
     fireEvent.click(sale);
-    expect(screen.getByTestId("where").textContent).toBe("/vendas?search=marina%40exemplo.com");
+    expect(screen.getByTestId("where").textContent).toBe("/pix/cobrancas?search=marina%40exemplo.com");
   });
 
   it("o termo vai limpo para o filtro do servidor", async () => {

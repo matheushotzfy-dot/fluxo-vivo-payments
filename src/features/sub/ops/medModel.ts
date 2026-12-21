@@ -119,19 +119,22 @@ export function medFromDisputes(rows: unknown): MedCase[] {
     if (!r || typeof r !== "object") return [];
     const o = r as Record<string, unknown>;
     const type = str(o.type);
-    if (!str(o.id) || (type !== "medpix" && type !== "pre_med_pix")) return [];
+    if (!str(o.id)) return [];
+    const pix = type === "medpix" || type === "pre_med_pix";
     const amount = Number(o.amount) || 0;
     const st = str(o.status) ?? "open";
     const response = str(o.seller_response);
     const status: MedStatus = st === "resolved_seller" ? "rejeitada" : st === "resolved_buyer" ? "aceita" : st === "closed" ? "cancelada" : response ? "defesa" : "aberta";
     const opened = str(o.created_at) ?? new Date(0).toISOString();
-    const timeline: MedCase["timeline"] = [{ at: opened, label: type === "pre_med_pix" ? "Pré-MED aberta" : "Infração aberta", tone: "bad" }];
+    const opening = type === "pre_med_pix" ? "Pré-MED aberta" : pix ? "Infração aberta" : type === "chargeback" ? "Chargeback aberto" : type === "refund" ? "Reembolso contestado" : "Contestação aberta";
+    const timeline: MedCase["timeline"] = [{ at: opened, label: opening, tone: "bad" }];
     if (str(o.seller_responded_at)) timeline.push({ at: String(o.seller_responded_at), label: "Defesa enviada", tone: "run" });
     if (str(o.resolved_at)) timeline.push({ at: String(o.resolved_at), label: MED_STATUS[status].label, tone: status === "aceita" ? "bad" : "ok" });
     return [{
       id: String(o.id), e2e: "", txid: null, chargeId: str(o.transaction_id), subconta: null,
       payer: str(o.buyer_name_masked) ?? str(o.buyer_email_masked), amount, blocked: status === "aberta" || status === "defesa" ? amount : 0,
-      reason: str(o.reason), status, openedAt: opened, subDeadline: str(o.response_deadline), partnerDeadline: null, paidAt: null, timeline,
+      // Contestação que não é MED Pix (chargeback, reembolso contestado) vem da mesma view: o tipo aparece no lugar do motivo.
+      reason: str(o.reason) ?? (pix ? null : opening), status, openedAt: opened, subDeadline: str(o.response_deadline), partnerDeadline: null, paidAt: null, timeline,
       defense: response ? { text: response, files: [], at: str(o.seller_responded_at) ?? opened, by: "Sua conta" } : null,
       decision: str(o.resolved_at) ? { at: String(o.resolved_at), label: MED_STATUS[status].label, refunded: status === "aceita" ? amount : 0 } : null,
     }];

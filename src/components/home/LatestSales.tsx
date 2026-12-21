@@ -63,7 +63,7 @@ export function LatestSales({ items, hidden, loading, error, onRetry, onOpen, on
   return (
     <Card className={className}>
       <CardHead title="Últimas vendas" description="As mais recentes da conta, de qualquer período"
-        action={<Button variant="soft" size="sm" asChild iconEnd={<Icon name="arrow-right" size={15} />}><Link to="/vendas">Ver todas</Link></Button>} />
+        action={<Button variant="soft" size="sm" asChild iconEnd={<Icon name="arrow-right" size={15} />}><Link to="/pix/cobrancas">Ver todas</Link></Button>} />
       <DataTable
         caption="Últimas vendas"
         className="hm-latest"

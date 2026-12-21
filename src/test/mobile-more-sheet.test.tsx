@@ -34,10 +34,10 @@ describe("celular: barra de baixo e folha Mais do seller", () => {
     const onOpenSearch = vi.fn();
     const sheet = open("/dashboard", onOpenSearch);
     expect(within(sheet).getByRole("link", { name: /Abrir minha conta/ })).toHaveAttribute("href", "/perfil");
-    for (const name of ["Cobranças", "Subcontas", "Webhooks", "Taxas e limites", "Transações Pix", "Conta da empresa", "Suporte"]) {
+    for (const name of ["Cobranças", "Subcontas", "Webhooks", "Taxas e limites", "Conta da empresa", "Suporte"]) {
       expect(within(sheet).getByRole("link", { name: new RegExp(`^${name}`) })).toBeInTheDocument();
     }
-    for (const gone of ["Premiações", "Produtos", "Marketing"]) {
+    for (const gone of ["Premiações", "Produtos", "Marketing", "Transações Pix"]) {
       expect(within(sheet).queryByRole("link", { name: new RegExp(`^${gone}`) })).toBeNull();
     }
     expect(within(sheet).getByLabelText("2 respostas novas")).toBeInTheDocument();

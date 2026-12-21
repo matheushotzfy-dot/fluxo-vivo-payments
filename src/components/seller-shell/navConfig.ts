@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import {
-  Home, Receipt, Wallet, Blocks, ArrowDownToLine, Landmark, Percent, KeyRound, Webhook, BookOpenText,
-  UserRound, LifeBuoy, Scale, LayoutGrid, ScrollText, QrCode, ArrowLeftRight, Layers, Users, Split,
+  Home, Wallet, Blocks, ArrowDownToLine, Landmark, Percent, KeyRound, Webhook, BookOpenText,
+  UserRound, LifeBuoy, LayoutGrid, ScrollText, QrCode, ArrowLeftRight, Layers, Users, Split,
   CalendarClock, ShieldAlert, BarChart3, FileCode2, UsersRound, Settings,
 } from "lucide-react";
 
@@ -38,6 +38,16 @@ export const SELLER_OFF_ROUTES: Record<string, string> = Object.fromEntries(
     "/financeiro/gastos", "/financeiro/antecipacao", "/financeiro/notas",
   ].map((path) => [path, "/dashboard"]),
 );
+
+/**
+ * Telas repetidas que viraram uma só (2026-12-20): Transações Pix (`/vendas`) mostrava o mesmo que Cobranças e
+ * Contestações (`/vendas/disputas`) o mesmo que MED. O endereço antigo leva à tela nova mantendo a query
+ * (`?venda=<id>` abre o detalhe da cobrança; `?search=` já abre buscando). Teste `legacy-routes`.
+ */
+export const SELLER_MOVED_ROUTES: Record<string, string> = {
+  "/vendas": "/pix/cobrancas",
+  "/vendas/disputas": "/med",
+};
 
 /**
  * Menu da CoinPag Sub (menu lateral do computador e folha "Mais" do celular), igual à referência
@@ -112,13 +122,6 @@ export const SUB_PLACEHOLDERS: Record<string, SubPlaceholder> = {
 export const SELLER_NAV: SellerNavSection[] = [
   { id: "home", label: "Início", url: "/dashboard", icon: Home, match: ["/dashboard"] },
   {
-    id: "sales", label: "Vendas", url: "/vendas", icon: Receipt, match: ["/vendas$", "/vendas/disputas"],
-    links: [
-      { title: "Transações Pix", desc: "Pix recebidos, situação e pagador", url: "/vendas", icon: Receipt },
-      { title: "Contestações", desc: "MED, devoluções contestadas e a sua defesa", url: "/vendas/disputas", icon: Scale },
-    ],
-  },
-  {
     id: "money", label: "Financeiro", url: "/financeiro/saques", icon: Wallet, match: ["/financeiro"],
     links: [
       { title: "Sacar", desc: "Saque para a conta da empresa", url: "/financeiro/saques", icon: ArrowDownToLine },
@@ -146,12 +149,11 @@ export function isSectionActive(pathname: string, section: SellerNavSection): bo
   return section.match.some((m) => (m.endsWith("$") ? pathname === m.slice(0, -1) : pathname === m || pathname.startsWith(m + "/") || pathname === m));
 }
 
-/** Qual aba de baixo está acesa. "Vendas" é só o extrato de vendas: Integrações e o resto moram em "Mais". */
+/** Qual aba de baixo está acesa. O que não está na barra (Cobranças, Integrações e o resto) mora em "Mais". */
 export function mobileTabActive(pathname: string, tabPath: string): boolean {
   if (tabPath === "/extrato") return pathname === "/extrato";
   if (tabPath === "/med") return pathname === "/med";
   if (tabPath === "/dashboard") return pathname === "/dashboard";
-  if (tabPath === "/vendas") return pathname === "/vendas" || pathname.startsWith("/vendas/disputas");
   if (tabPath === "/financeiro/saques") return pathname.startsWith("/financeiro") && !pathname.startsWith("/financeiro/taxas");
   return pathname === tabPath;
 }

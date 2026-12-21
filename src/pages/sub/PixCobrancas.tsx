@@ -1,57 +1,104 @@
 import { useEffect, useMemo, useState } from "react";
-import { BadgeCheck, CircleDollarSign, Percent, Plus, QrCode, Undo2 } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import { BadgeCheck, CircleDollarSign, Download, Percent, Plus, QrCode, Undo2 } from "lucide-react";
 import { Button, CnRoot, CopyField, Dialog, Field, Icon, Input, Money, PageHeader, Pagination, SearchInput, Select, Textarea } from "@/components/kit";
 import { PeriodPicker } from "@/components/PeriodPicker";
+import { buildPeriod, periodLabel, yearPeriod, type PeriodValue } from "@/components/period/periodMeta";
 import { Seo } from "@/components/Seo";
 import { usePrivacyMode } from "@/hooks/usePrivacyMode";
 import { PixChargeDialog } from "@/features/pix-charge/PixChargeDialog";
 import { maskBRL, parseBRL } from "@/components/seller-ui/money";
 import { toast } from "sonner";
-import { DirIcon, Facts, ImplNote, ListCard, MoList, NUM, Pills, SidePanel, St, SummaryCards, Timeline, Who, brl, fmtCompleto, fmtDataHora, type MoRow } from "@/components/sub-money/parts";
-import { usePeriodState } from "@/components/sub-money/usePeriodState";
-import { COBRANCA_STATUS, devolvivel, resumoCobrancas } from "@/features/sub/agendaModel";
-import { bateBusca } from "@/features/sub/extratoModel";
-import { useCobrancas, useSubcontas } from "@/features/sub/useSubMoney";
-import type { Cobranca, CobrancaStatus } from "@/features/sub/moneyTypes";
+import { supabase } from "@/integrations/supabase/client";
+import type { Tables } from "@/integrations/supabase/types";
+import { TransactionDetailPanel } from "@/components/transactions/TransactionDetailPanel";
+import { SellerRefundDialog } from "@/components/transactions/SellerRefundDialog";
+import { useSalesExport } from "@/components/transactions/useSalesExport";
+import { spDayKey } from "@/components/home/time";
+import { DirIcon, Facts, ListCard, MoList, NUM, Pills, SidePanel, St, SummaryCards, Timeline, Who, brl, fmtCompleto, fmtDataHora, type MoRow } from "@/components/sub-money/parts";
+import { COBRANCA_STATUS, devolvivel } from "@/features/sub/agendaModel";
+import { baixarArquivo, cobrancasCsv } from "@/features/sub/extratoModel";
+import { useCobrancasView, useSubcontas, useVitrine } from "@/features/sub/useSubMoney";
+import type { CobFiltro, Cobranca, CobrancaStatus } from "@/features/sub/moneyTypes";
 
 const PAGE = 50;
-type StFiltro = "todas" | "ativa" | "paga" | "devolvida" | "expirada";
-const matchStatus = (c: Cobranca, f: StFiltro) =>
-  f === "todas" || (f === "devolvida" ? c.status === "devolvida" || c.status === "devolvida_parcial" : f === "expirada" ? c.status === "expirada" || c.status === "cancelada" : c.status === f);
+/** No vitrine a exportação gera o arquivo no navegador: até este tanto de linhas. */
+const VITRINE_EXPORT_MAX = 10_000;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const NO_PRODUCTS: Record<string, string> = {};
 
-/** Cobranças Pix (cash-in): lista com situação, subconta e vencimento; nova cobrança; detalhe com linha do tempo e devolução. */
+/**
+ * Cobranças Pix (cash-in): lista com situação, subconta e vencimento; nova cobrança; detalhe com linha do tempo e
+ * devolução; exportação. É também a antiga tela Transações Pix (`/vendas` leva para cá): `?venda=<id>` (avisos do
+ * sino) abre o detalhe e `?search=` (busca global) já abre buscando no último ano. Site real: lista paginada no
+ * servidor, detalhe e reembolso da venda (`TransactionDetailPanel`), exportação CSV/Excel com auditoria.
+ */
 export default function PixCobrancas() {
   const { hidden } = usePrivacyMode();
-  const { period, setPeriod, label } = usePeriodState("7d");
-  const q = useCobrancas(period.from, period.to);
-  const subcontas = useSubcontas();
-  const vitrine = q.source === "vitrine";
-  const [st, setSt] = useState<StFiltro>("todas");
+  // A URL só é lida na entrada (mudar a query remonta a página, ver DashboardLayout).
+  const [params] = useSearchParams();
+  const [initialSearch] = useState(() => (params.get("search") ?? "").trim().slice(0, 120));
+  const [linked] = useState(() => (params.get("venda") ?? "").trim().slice(0, 80) || null);
+  const [period, setPeriod] = useState<PeriodValue>(() => (initialSearch ? yearPeriod() : buildPeriod("7d")));
+  const label = periodLabel(period);
+  const [st, setSt] = useState<CobFiltro>("todas");
   const [tipo, setTipo] = useState<"todas" | "imediata" | "vencimento">("todas");
   const [sub, setSub] = useState("todas");
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useState(initialSearch);
+  const [termo, setTermo] = useState(initialSearch);
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState<Cobranca | null>(null);
   const [nova, setNova] = useState(false);
   const [devolver, setDevolver] = useState<Cobranca | null>(null);
   const [local, setLocal] = useState<Record<string, Partial<Cobranca>>>({});
+  const [detailTx, setDetailTx] = useState<Tables<"transactions"> | null>(null);
+  const [refundTx, setRefundTx] = useState<Tables<"transactions"> | null>(null);
 
-  useEffect(() => { setPage(1); }, [st, tipo, sub, busca, period]);
-  const all = useMemo(() => (q.data ?? []).map((c) => (local[c.id] ? { ...c, ...local[c.id] } as Cobranca : c)), [q.data, local]);
-  const resumo = useMemo(() => resumoCobrancas(all), [all]);
-  const rows = useMemo(() => all.filter((c) => matchStatus(c, st) && (tipo === "todas" || c.tipo === tipo) && (sub === "todas" || c.subconta?.id === sub)
-    && (!busca.trim() || bateBusca({ id: c.id, e2e: c.e2e, externo: c.externo, contraparte: c.pagador, descricao: c.txid, valor: c.valor } as never, busca))), [all, st, tipo, sub, busca]);
-  const count = (f: StFiltro) => all.filter((c) => matchStatus(c, f)).length;
-  const loading = q.loading || (!q.data && !q.error);
-  const shown = rows.slice((page - 1) * PAGE, page * PAGE);
-  const current = open ? all.find((c) => c.id === open.id) ?? open : null;
+  // Cada tecla da busca vira uma consulta no servidor: espera a pessoa parar de digitar.
+  useEffect(() => { const t = window.setTimeout(() => setTermo(busca.trim()), 350); return () => window.clearTimeout(t); }, [busca]);
+  useEffect(() => { setPage(1); }, [st, tipo, sub, termo, period]);
 
-  const listRows: MoRow[] = shown.map((c) => {
+  const q = useCobrancasView({ from: period.from, to: period.to, st, tipo, sub, busca: termo, page, pageSize: PAGE });
+  const v = useVitrine();
+  const subcontas = useSubcontas();
+  const vitrine = q.source === "vitrine";
+  const data = q.data;
+  const rows = useMemo(() => (data?.rows ?? []).map((c) => (local[c.id] ? { ...c, ...local[c.id] } as Cobranca : c)), [data, local]);
+  const loading = q.loading || (!data && !q.error);
+  const current = open ? (local[open.id] ? { ...open, ...local[open.id] } as Cobranca : open) : null;
+  const exp = useSalesExport({ from: period.from, to: period.to, rangeLabel: label, hasSearch: !!termo, privacy: hidden });
+
+  // `?venda=<id>`: abre o detalhe daquela cobrança. No site real a RLS só devolve venda da própria conta.
+  useEffect(() => {
+    if (!linked) return;
+    if (vitrine) {
+      if (!v) return;
+      const c = v.cobrancaById(linked);
+      if (c) setOpen(c); else toast.error("Não encontramos essa cobrança na sua conta.");
+      return;
+    }
+    if (!UUID.test(linked)) { toast.error("Não encontramos essa cobrança na sua conta."); return; }
+    let alive = true;
+    void supabase.from("transactions").select("*").eq("id", linked).maybeSingle().then(({ data: tx, error }) => {
+      if (!alive) return;
+      if (tx) setDetailTx(tx as Tables<"transactions">);
+      else toast.error(error ? "Não foi possível abrir a cobrança agora." : "Não encontramos essa cobrança na sua conta.");
+    });
+    return () => { alive = false; };
+  }, [linked, vitrine, v]);
+
+  const openRow = (c: Cobranca) => {
+    if (vitrine) { setOpen(c); return; }
+    const tx = q.txs.get(c.id);
+    if (tx) setDetailTx(tx);
+  };
+
+  const listRows: MoRow[] = rows.map((c) => {
     const s = COBRANCA_STATUS[c.status];
     const paid = c.pagaEm != null;
     return {
-      key: c.id, onOpen: () => setOpen(c), selected: open?.id === c.id,
-      lead: <Who icon={<DirIcon dir="in" icon={QrCode} />} title={paid && c.pagador ? <span className="cn-v">{hidden ? "••••" : c.pagador.nome}</span> : c.tipo === "vencimento" ? "Cobrança com vencimento" : "Cobrança imediata"} sub={<span className="mo-id">{c.externo ?? c.txid.slice(0, 14)}</span>} />,
+      key: c.id, onOpen: () => openRow(c), selected: (open?.id ?? detailTx?.id) === c.id,
+      lead: <Who icon={<DirIcon dir="in" icon={QrCode} />} title={c.pagador ? <span className="cn-v">{hidden ? "••••" : c.pagador.nome}</span> : c.tipo === "vencimento" ? "Cobrança com vencimento" : "Cobrança imediata"} sub={<span className="mo-id">{c.externo ?? c.txid.slice(0, 14)}</span>} />,
       mid: [
         <span key="s">{c.subconta?.id ?? "Principal"}</span>,
         <span key="t">{c.tipo === "vencimento" ? "Vencimento" : "Imediata"}</span>,
@@ -72,42 +119,57 @@ export default function PixCobrancas() {
     toast.success(`Devolução de ${brl(valor, false)} pedida. No vitrine nada sai de verdade.`);
   };
 
+  const exportar = () => {
+    if (!vitrine) { exp.openExport(); return; }
+    if (!v || !data?.total) { toast.error("Nada para exportar neste filtro."); return; }
+    const all = v.cobrancasQuery({ from: period.from, to: period.to, st, tipo, sub, busca: termo, page: 1, pageSize: VITRINE_EXPORT_MAX }).rows;
+    baixarArquivo(`cobrancas-${spDayKey(period.from)}-a-${spDayKey(period.to)}.csv`, cobrancasCsv(all));
+    toast.success(data.total > VITRINE_EXPORT_MAX
+      ? `${NUM.format(all.length)} cobranças exportadas (as mais recentes; no site real a exportação lê o período inteiro).`
+      : `${NUM.format(all.length)} ${all.length === 1 ? "cobrança exportada" : "cobranças exportadas"}.`);
+  };
+
+  const counts = data?.counts ?? {};
+  const resumo = data?.resumo;
+
   return (
     <CnRoot area="seller" as="main" className="cn-page mo-page" hideValues={hidden}>
-      <Seo title="Cobranças Pix | CoinPag Sub" description="Cobranças Pix com QR Code dinâmico, situação e devolução." path="/pix/cobrancas" noindex />
+      <Seo title="Cobranças Pix | CoinPag Sub" description="Cobranças e Pix recebidos, com QR Code dinâmico, situação, devolução e exportação." path="/pix/cobrancas" noindex />
       <PageHeader stack
         title="Cobranças Pix"
-        subtitle="QR Code dinâmico e copia e cola, criados pelo painel ou pela API."
+        subtitle="Cada Pix recebido e cada QR Code criado, pelo painel ou pela API, com o pagador e a situação."
         actions={(
           <div className="mo-head-actions">
             <PeriodPicker value={period} onChange={setPeriod} trigger={<Button icon={<Icon name="calendar" />} aria-label={`Período: ${label}. Trocar período`}>{label}</Button>} />
+            <Button icon={<Download aria-hidden />} disabled={exp.exporting || (!!data && data.all === 0)} onClick={exportar}>Exportar</Button>
             <Button variant="primary" icon={<Plus aria-hidden />} onClick={() => setNova(true)}>Nova cobrança</Button>
           </div>
         )}
       />
 
-      <SummaryCards loading={loading} error={q.error && !q.data} onRetry={q.refetch} items={[
-        { key: "c", label: "Criadas", icon: QrCode, value: NUM.format(resumo.criadas), foot: label },
-        { key: "p", label: "Pagas", icon: BadgeCheck, tone: "ok", value: NUM.format(resumo.pagas), foot: `${NUM.format(count("ativa"))} aguardando pagamento` },
-        { key: "t", label: "Conversão", icon: Percent, tone: "neutral", value: resumo.conversao == null ? "—" : `${resumo.conversao.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`, foot: "Pagas ÷ criadas" },
-        { key: "v", label: "Recebido", icon: CircleDollarSign, tone: "ok", value: <Money size="lg" value={resumo.recebido} hidden={hidden} />, foot: "Valor das cobranças pagas" },
+      <SummaryCards loading={loading} error={q.error && !data} onRetry={q.refetch} items={[
+        { key: "c", label: "Criadas", icon: QrCode, value: resumo ? NUM.format(resumo.criadas) : "—", foot: label },
+        { key: "p", label: "Pagas", icon: BadgeCheck, tone: "ok", value: resumo ? NUM.format(resumo.pagas) : "—", foot: counts.ativa != null ? `${NUM.format(counts.ativa)} aguardando pagamento` : "Pix recebidos no período" },
+        { key: "t", label: "Conversão", icon: Percent, tone: "neutral", value: resumo?.conversao == null ? "—" : `${resumo.conversao.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`, foot: "Pagas ÷ criadas" },
+        { key: "v", label: "Recebido", icon: CircleDollarSign, tone: "ok", value: <Money size="lg" value={resumo?.recebido ?? 0} hidden={hidden} />, foot: "Valor das cobranças pagas" },
       ]} />
 
       <ListCard
         title="Cobranças"
-        sub={`${NUM.format(rows.length)} de ${NUM.format(all.length)} no período`}
+        sub={data ? `${NUM.format(data.total)} de ${NUM.format(data.all)} no período` : " "}
         tools={(
           <>
             <Pills label="Situação" value={st} onChange={setSt} items={[
-              { value: "todas", label: "Todas", count: all.length }, { value: "ativa", label: "Ativas", count: count("ativa") }, { value: "paga", label: "Pagas", count: count("paga") },
-              { value: "devolvida", label: "Devolvidas", count: count("devolvida") }, { value: "expirada", label: "Expiradas", count: count("expirada") },
+              { value: "todas", label: "Todas", count: counts.todas }, { value: "ativa", label: "Ativas", count: counts.ativa }, { value: "paga", label: "Pagas", count: counts.paga },
+              { value: "devolvida", label: "Devolvidas", count: counts.devolvida }, { value: "expirada", label: "Expiradas", count: counts.expirada },
+              ...(vitrine ? [] : [{ value: "contestada" as const, label: "Em MED", count: counts.contestada }]),
             ]} />
-            <div data-mo-select><Select aria-label="Tipo" size="sm" value={tipo} onValueChange={(v) => setTipo(v as typeof tipo)} options={[{ value: "todas", label: "Todos os tipos" }, { value: "imediata", label: "Imediata" }, { value: "vencimento", label: "Com vencimento" }]} /></div>
+            {vitrine && <div data-mo-select><Select aria-label="Tipo" size="sm" value={tipo} onValueChange={(x) => setTipo(x as typeof tipo)} options={[{ value: "todas", label: "Todos os tipos" }, { value: "imediata", label: "Imediata" }, { value: "vencimento", label: "Com vencimento" }]} /></div>}
             {subcontas.length > 0 && <div data-mo-select><Select aria-label="Subconta" size="sm" value={sub} onValueChange={setSub} options={[{ value: "todas", label: "Todas as subcontas" }, ...subcontas.map((s) => ({ value: s.id, label: `${s.nome} (${s.id})` }))]} /></div>}
-            <SearchInput label="Buscar cobranças" size="sm" placeholder="txid, ID externo, pagador ou valor" value={busca} onChange={(e) => setBusca(e.target.value)} />
+            <SearchInput label="Buscar cobranças" size="sm" placeholder={vitrine ? "txid, ID externo, pagador ou valor" : "ID, ID externo, pagador ou e-mail"} value={busca} onChange={(e) => setBusca(e.target.value)} />
           </>
         )}
-        foot={!vitrine ? <p className="cn-small cn-muted">Hoje a lista mostra os Pix recebidos da conta. Cobrança com vencimento, subcontas e criação pela API da Sub: em implantação.</p> : undefined}
+        foot={!vitrine ? <p className="cn-small cn-muted">A lista mostra os Pix recebidos da conta. Cobrança com vencimento, subcontas e criação pela API da Sub: em implantação.</p> : undefined}
       >
         <MoList
           caption="Cobranças Pix"
@@ -115,27 +177,23 @@ export default function PixCobrancas() {
           cols="minmax(200px,1.5fr) 92px 92px 104px 110px 170px 130px"
           rows={listRows}
           loading={loading}
-          error={q.error && !q.data}
+          error={q.error && !data}
           onRetry={q.refetch}
           empty={(
             <>
               <span className="cn-chipic" data-tone="neutral" aria-hidden><QrCode /></span>
-              <p><b>{all.length ? "Nenhuma cobrança com esses filtros." : "Nenhuma cobrança ainda."}</b></p>
-              <p className="cn-muted">{all.length ? "Limpe a busca ou escolha outra situação." : "Crie uma pelo botão Nova cobrança ou pela API."}</p>
-              {!all.length && <div className="mo-state-acts"><Button size="sm" variant="primary" icon={<Plus aria-hidden />} onClick={() => setNova(true)}>Nova cobrança</Button></div>}
+              <p><b>{data?.all ? "Nenhuma cobrança com esses filtros." : "Nenhuma cobrança neste período."}</b></p>
+              <p className="cn-muted">{data?.all ? "Limpe a busca ou escolha outra situação." : "Troque o período ou crie uma pelo botão Nova cobrança ou pela API."}</p>
+              {!data?.all && <div className="mo-state-acts"><Button size="sm" variant="primary" icon={<Plus aria-hidden />} onClick={() => setNova(true)}>Nova cobrança</Button></div>}
             </>
           )}
         />
-        {rows.length > PAGE && <Pagination className="mo-pager" page={page} pageSize={PAGE} total={rows.length} onPageChange={setPage} noun="cobranças" />}
+        {(data?.total ?? 0) > PAGE && <Pagination className="mo-pager" page={page} pageSize={PAGE} total={data!.total} onPageChange={setPage} noun="cobranças" />}
       </ListCard>
 
-      <SidePanel open={!!current} onOpenChange={(v) => { if (!v) setOpen(null); }} title={current ? (current.tipo === "vencimento" ? "Cobrança com vencimento" : "Cobrança imediata") : ""}
+      <SidePanel open={!!current} onOpenChange={(o) => { if (!o) setOpen(null); }} title={current ? (current.tipo === "vencimento" ? "Cobrança com vencimento" : "Cobrança imediata") : ""}
         description={current ? `Criada em ${fmtCompleto(current.criadaEm)}` : undefined}
-        footer={current && devolvivel(current) > 0 && (
-          vitrine
-            ? <Button variant="soft" icon={<Undo2 aria-hidden />} onClick={() => setDevolver(current)}>Devolver</Button>
-            : <Button variant="ghost" disabled>Devolução: em breve</Button>
-        )}>
+        footer={current && devolvivel(current) > 0 && <Button variant="soft" icon={<Undo2 aria-hidden />} onClick={() => setDevolver(current)}>Devolver</Button>}>
         {current && (
           <>
             <div className="mo-dhero">
@@ -153,19 +211,21 @@ export default function PixCobrancas() {
               current.expiraEm && { label: "Expira", value: fmtCompleto(current.expiraEm) },
               current.mensagem && { label: "Mensagem ao pagador", value: current.mensagem },
               current.externo && { label: "ID externo", value: current.externo, mono: true },
-              { label: vitrine ? "txid" : "ID da cobrança", value: vitrine ? current.txid : current.id, mono: true },
+              { label: "txid", value: current.txid, mono: true },
             ]} />
             {current.e2e && <CopyField label="ID fim a fim (E2E)" value={current.e2e} />}
             <p className="mo-dsec">Linha do tempo</p>
-            <Timeline steps={current.linha.map((s) => ({ label: s.label, at: s.at, tone: s.tone }))} />
+            <Timeline steps={current.linha.map((x) => ({ label: x.label, at: x.at, tone: x.tone }))} />
             {current.split && <p className="cn-small cn-muted">Esta cobrança teve split: a devolução sai do saldo da subconta {current.subconta?.id}.</p>}
-            {!vitrine && devolvivel(current) > 0 && <ImplNote title="Devolução pelo painel">A devolução total ou parcial pelo painel entra junto com a conta na instituição parceira. Hoje, peça pelo suporte.</ImplNote>}
           </>
         )}
       </SidePanel>
 
       <PixChargeDialog open={nova} onOpenChange={setNova} />
-      {devolver && <DevolverDialog c={devolver} hidden={hidden} onClose={() => setDevolver(null)} onDone={(v) => { onDevolvido(devolver, v); setDevolver(null); }} />}
+      {devolver && <DevolverDialog c={devolver} hidden={hidden} onClose={() => setDevolver(null)} onDone={(x) => { onDevolvido(devolver, x); setDevolver(null); }} />}
+      {!vitrine && exp.dialog}
+      {!vitrine && <SellerRefundDialog tx={refundTx} onClose={() => setRefundTx(null)} onDone={() => setDetailTx(null)} />}
+      {!vitrine && <TransactionDetailPanel tx={detailTx} products={NO_PRODUCTS} onClose={() => setDetailTx(null)} onRefund={(t) => setRefundTx(t as Tables<"transactions">)} />}
     </CnRoot>
   );
 }

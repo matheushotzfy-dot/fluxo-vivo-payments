@@ -63,13 +63,14 @@ export const COBRANCA_STATUS: Record<CobrancaStatus, { label: string; tone: SubT
   paga: { label: "Paga", tone: "ok" },
   devolvida_parcial: { label: "Paga, devolvida em parte", tone: "run" },
   devolvida: { label: "Devolvida", tone: "idle" },
+  contestada: { label: "Paga, em MED", tone: "warn" },
   expirada: { label: "Expirada", tone: "idle" },
   cancelada: { label: "Cancelada", tone: "idle" },
 };
 
 /** Cartões do topo de Cobranças: criadas, pagas, conversão (pagas ÷ criadas) e valor recebido. */
 export function resumoCobrancas(rows: Cobranca[]) {
-  const pagas = rows.filter((c) => c.status === "paga" || c.status === "devolvida_parcial" || c.status === "devolvida");
+  const pagas = rows.filter((c) => c.status === "paga" || c.status === "devolvida_parcial" || c.status === "devolvida" || c.status === "contestada");
   const recebido = pagas.reduce((s, c) => s + c.valor, 0);
   return {
     criadas: rows.length,

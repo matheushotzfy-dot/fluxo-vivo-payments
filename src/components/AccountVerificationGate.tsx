@@ -15,6 +15,8 @@ type GateCopy = {
 
 const OPERATIONAL_PATHS = [
   "/vendas",
+  "/pix",
+  "/extrato",
   "/financeiro",
   "/integracoes",
   "/marketplace",

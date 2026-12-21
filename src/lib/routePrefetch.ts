@@ -15,8 +15,9 @@ type Loader = () => Promise<unknown>;
 
 export const routeLoaders: Record<string, Loader> = {
   "/dashboard": () => import("@/pages/Dashboard"),
-  "/vendas/disputas": () => import("@/pages/vendas/Disputas"),
-  "/vendas": () => import("@/pages/vendas/Vendas"),
+  "/pix/cobrancas": () => import("@/pages/sub/PixCobrancas"),
+  "/extrato": () => import("@/pages/sub/Extrato"),
+  "/med": () => import("@/pages/sub/Med"),
   "/financeiro/saques": () => import("@/pages/financeiro/SaquesHub"),
   "/taxas": () => import("@/pages/sub/TaxasLimites"),
   "/financeiro/config": () => import("@/pages/financeiro/ConfigFinanceiro"),
@@ -28,7 +29,8 @@ export const routeLoaders: Record<string, Loader> = {
 /** Rotas priorizadas no prefetch ocioso (as mais acessadas). */
 const IDLE_PRIORITY = [
   "/dashboard",
-  "/vendas",
+  "/extrato",
+  "/pix/cobrancas",
   "/financeiro/saques",
   "/integracoes",
   "/perfil",
@@ -39,7 +41,7 @@ const started = new Set<string>();
 
 function resolveLoader(path: string): Loader | undefined {
   if (routeLoaders[path]) return routeLoaders[path];
-  // fallback: match do prefixo mais longo (ex.: /vendas/disputas/123)
+  // fallback: match do prefixo mais longo (ex.: /pix/cobrancas?venda=…)
   const key = Object.keys(routeLoaders)
     .filter((k) => path.startsWith(k))
     .sort((a, b) => b.length - a.length)[0];

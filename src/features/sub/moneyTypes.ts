@@ -41,7 +41,8 @@ export interface Lancamento {
   origem?: { label: string; to: string } | null;
 }
 
-export type CobrancaStatus = "ativa" | "paga" | "devolvida_parcial" | "devolvida" | "expirada" | "cancelada";
+/** "contestada": paga e em MED ou chargeback, com o valor bloqueado até a decisão. */
+export type CobrancaStatus = "ativa" | "paga" | "devolvida_parcial" | "devolvida" | "contestada" | "expirada" | "cancelada";
 export interface Cobranca {
   id: string;
   txid: string;
@@ -112,4 +113,30 @@ export interface AgendaItem {
   origem: string;
   /** Quantas cobranças estão somadas neste item (a vitrine agrupa). */
   qtd?: number;
+}
+
+/* ── Cobranças: a lista paginada (site real: no servidor; vitrine: gerada por dia) ── */
+
+/** Filtro de situação da lista de cobranças. "contestada" só existe no site real (MED, chargeback). */
+export type CobFiltro = "todas" | "ativa" | "paga" | "devolvida" | "expirada" | "contestada";
+export interface CobrancasParams {
+  from: Date; to: Date;
+  st: CobFiltro;
+  tipo: "todas" | "imediata" | "vencimento";
+  /** Id da subconta ou "todas". */
+  sub: string;
+  busca: string;
+  page: number; pageSize: number;
+}
+export interface CobrancasResumo { criadas: number; pagas: number; conversao: number | null; recebido: number }
+export interface CobrancasPage {
+  /** Só a página pedida. */
+  rows: Cobranca[];
+  /** Quantas batem com os filtros (para a paginação). */
+  total: number;
+  /** Quantas há no período, sem filtro. */
+  all: number;
+  /** Contagem de cada situação no período (o que não se sabe fica de fora). */
+  counts: Partial<Record<CobFiltro, number>>;
+  resumo: CobrancasResumo;
 }

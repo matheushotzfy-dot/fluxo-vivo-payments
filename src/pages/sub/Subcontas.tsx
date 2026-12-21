@@ -55,7 +55,7 @@ export default function Subcontas() {
           <PageHeader className="cn-rise" title="Subcontas" subtitle="Cada seller da sua gateway vira uma subconta, com saldo, limites e bloqueio próprios." />
           <NotYet icon={<Users />} lead="O cadastro de subcontas ainda não existe no servidor. Quando entrar no ar, cada seller da sua gateway terá saldo, extrato, limites e bloqueio próprios, criados pelo painel ou pela API."
             points={["Lista com saldo, volume de 30 dias e situação de cada seller", "Cadastro em passos com KYC simplificado", "Bloqueio e desbloqueio com motivo e senha", "Limites por subconta dentro dos limites da empresa"]}
-            now={[{ label: "Ver transações Pix", to: "/vendas" }]} />
+            now={[{ label: "Ver cobranças Pix", to: "/pix/cobrancas" }]} />
         </main>
       </CnRoot>
     );

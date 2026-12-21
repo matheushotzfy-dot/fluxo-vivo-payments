@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ArrowDownToLine, ChevronRight, LayoutGrid, LifeBuoy, LogOut, Menu as MenuIcon, Receipt, ScrollText, Send, ShieldAlert, UserRound, type LucideIcon } from "lucide-react";
+import { ArrowDownToLine, ChevronRight, LayoutGrid, LifeBuoy, LogOut, Menu as MenuIcon, ScrollText, Send, ShieldAlert, UserRound, type LucideIcon } from "lucide-react";
 import { BottomBar, BottomBarAction, BottomBarItem, Button, Dialog, Icon } from "@/components/kit";
 import { useSupportUnread } from "@/hooks/useSupportUnread";
 import { useSignOut } from "@/hooks/useSignOut";
@@ -23,7 +23,6 @@ const IN_BAR = new Set(["/dashboard", "/extrato", "/med"]);
 
 /** Telas que já existem e ainda não têm lugar no menu novo da Sub. */
 const ALSO: Array<{ title: string; url: string; icon: LucideIcon }> = [
-  { title: "Transações Pix", url: "/vendas", icon: Receipt },
   { title: "Sacar para a empresa", url: "/financeiro/saques", icon: ArrowDownToLine },
   { title: "Conta da empresa", url: "/perfil", icon: UserRound },
   { title: "Suporte", url: "/suporte", icon: LifeBuoy },

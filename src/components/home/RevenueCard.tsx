@@ -51,7 +51,7 @@ export function RevenueCard(p: RevenueCardProps) {
         action={<>
           <Segmented<"value" | "orders"> label="Mostrar no gráfico" value={metric} onChange={setMetric} items={[{ value: "value", label: "Valor" }, { value: "orders", label: "Pedidos" }]} />
           <Menu label="Mais opções do gráfico">
-            <MenuItem icon={<Receipt aria-hidden />} onSelect={() => navigate("/vendas")}>Abrir a lista de vendas</MenuItem>
+            <MenuItem icon={<Receipt aria-hidden />} onSelect={() => navigate("/pix/cobrancas")}>Abrir as cobranças Pix</MenuItem>
           </Menu>
         </>}
       />

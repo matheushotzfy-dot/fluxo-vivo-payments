@@ -126,6 +126,8 @@ export type TransactionsPageParams = {
   status?: SalesStatusKey;
   /** Só as vendas deste produto (vazio = todos). */
   productId?: string;
+  /** `false` deixa a consulta parada. */
+  enabled?: boolean;
 };
 
 /**
@@ -133,7 +135,7 @@ export type TransactionsPageParams = {
  * Evita divergência entre a lista e os agregados: ambos passam a olhar a mesma janela
  * de datas, sem o teto de 500 linhas no cliente.
  */
-export function useTransactionsPage({ from, to, page, pageSize, search, status = "all", productId }: TransactionsPageParams) {
+export function useTransactionsPage({ from, to, page, pageSize, search, status = "all", productId, enabled = true }: TransactionsPageParams) {
   const { user } = useAuth();
   const fromIso = from.toISOString();
   const toIso = to.toISOString();
@@ -174,7 +176,7 @@ export function useTransactionsPage({ from, to, page, pageSize, search, status =
       if (error) throw error;
       return { rows: (data || []) as Tables<"transactions">[], total: count ?? 0 };
     },
-    enabled: !!user?.id,
+    enabled: enabled && !!user?.id,
     staleTime: 60 * 1000,
     retry: 1,
     refetchInterval: false,
@@ -316,7 +318,8 @@ export type DashboardStats = {
 /**
  * Agregados do dashboard calculados no banco (suporta centenas de milhares de vendas).
  */
-export function useDashboardStats(from: Date, to: Date, bucket: DashboardBucket) {
+/** `enabled: false` deixa a consulta parada (ex.: tela do vitrine que não usa o banco). */
+export function useDashboardStats(from: Date, to: Date, bucket: DashboardBucket, enabled = true) {
   const { user } = useAuth();
   const fromIso = from.toISOString();
   const toIso = to.toISOString();
@@ -333,7 +336,7 @@ export function useDashboardStats(from: Date, to: Date, bucket: DashboardBucket)
       if (!data || typeof data !== "object" || !("current" in (data as object))) throw new Error("dashboard_stats_empty");
       return data as unknown as DashboardStats;
     },
-    enabled: !!user?.id,
+    enabled: enabled && !!user?.id,
     staleTime: 10 * 1000,
     refetchInterval: 45 * 1000,
     refetchIntervalInBackground: false,

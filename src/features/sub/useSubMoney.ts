@@ -6,20 +6,23 @@
  *
  * Real hoje:
  *  - Extrato: o razão `financial_ledger` da conta (saldo após cada linha) + o nome de quem pagou em `transactions`.
- *  - Cobranças: `transactions` Pix da conta.
+ *  - Cobranças: `transactions` da conta, paginadas no servidor (antes era a tela Transações Pix, `/vendas`).
  *  - Transferências: `withdrawals` (o saque para a própria conta é a única saída que existe).
  *  - Liquidação: `transactions.retained_amount` / `retained_until` (o que ainda está preso por reserva).
  */
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { deriveTransactionStatus } from "@/lib/utils";
+import { useDashboardStats, useTransactionsPage } from "@/hooks/useQueryData";
+import type { Tables } from "@/integrations/supabase/types";
+import type { SalesStatusKey } from "@/lib/sales-status-filter";
 import { loadAllPages } from "@/components/financeiro/saquesModel";
 import { SHOWCASE_ON } from "./useSubShowcase";
 import { lancamentoDoRazao, type LedgerRow } from "./extratoModel";
 import { envioStatusDoSaque } from "./transferModel";
-import type { AgendaItem, Cobranca, CobrancaStatus, DataSource, Envio, Lancamento, Lote, SubcontaRef } from "./moneyTypes";
+import type { AgendaItem, CobFiltro, Cobranca, CobrancaStatus, CobrancasPage, CobrancasParams, DataSource, Envio, Lancamento, Lote, SubcontaRef } from "./moneyTypes";
 
 type Vitrine = typeof import("@/dev/mock/subMoney");
 let vitrineMod: Vitrine | null = null;
@@ -110,41 +113,68 @@ function cobStatusDaVenda(t: { status: string; refunded_amount: number | null; a
   if (st === "pending") return "ativa";
   if (st === "expired") return "expirada";
   if (st === "chargeback" || st === "med_lost") return "devolvida";
+  if (["med", "mediation", "dispute", "disputed"].includes(st)) return "contestada";
   return "cancelada";
 }
 
-export function useCobrancas(from: Date, to: Date): ListResult<Cobranca[]> {
-  const { user } = useAuth();
+/** Uma venda do banco (`transactions`) vista como cobrança Pix. */
+export function cobrancaDaVenda(t: Pick<Tables<"transactions">, "id" | "status" | "amount" | "refunded_amount" | "created_at" | "updated_at" | "pix_expires_at" | "customer_name" | "external_id">): Cobranca {
+  const status = cobStatusDaVenda(t as never);
+  const paga = status === "paga" || status === "devolvida_parcial" || status === "devolvida" || status === "contestada";
+  const linha: Cobranca["linha"] = [{ label: "Cobrança criada", at: t.created_at }];
+  if (paga) linha.push({ label: "Pagamento confirmado", at: t.updated_at, tone: "ok" });
+  if (status === "expirada" && t.pix_expires_at) linha.push({ label: "Expirou sem pagamento", at: t.pix_expires_at });
+  return {
+    id: t.id, txid: t.id.replace(/-/g, "").slice(0, 26), externo: t.external_id, subconta: null, tipo: "imediata",
+    valor: Number(t.amount || 0), devolvido: Number(t.refunded_amount || 0), status, criadaEm: t.created_at,
+    expiraEm: t.pix_expires_at, vencimento: null, pagaEm: paga ? t.updated_at : null,
+    pagador: t.customer_name ? { nome: t.customer_name } : null, e2e: null, linha,
+  };
+}
+
+/** Filtro da tela → filtro de status resolvido no servidor (a mesma régua da antiga Transações Pix). */
+const COB_STATUS_KEY: Record<CobFiltro, SalesStatusKey> = { todas: "all", ativa: "pending", paga: "paid", devolvida: "refunded", expirada: "expired", contestada: "disputed" };
+
+export interface CobrancasView extends ListResult<CobrancasPage> {
+  /** Site real: a venda completa de cada linha da página (o detalhe e o reembolso usam a venda). */
+  txs: Map<string, Tables<"transactions">>;
+}
+
+/**
+ * Lista de cobranças, uma página por vez. Site real: a página, a busca e a situação são resolvidas no servidor
+ * (`useTransactionsPage`, sem teto de linhas) e os números do topo vêm do agregado `get_seller_dashboard_stats`.
+ * Vitrine: `cobrancasQuery` do módulo de exemplo (gerado por dia, na escala da Visão geral).
+ */
+export function useCobrancasView(p: CobrancasParams): CobrancasView {
   const v = useVitrine();
-  const fromIso = from.toISOString(), toIso = to.toISOString();
-  const q = useQuery<Cobranca[]>({
-    queryKey: ["sub-cobrancas", SHOWCASE_ON ? "vitrine" : user?.id, fromIso, toIso],
-    enabled: SHOWCASE_ON ? !!v : !!user?.id,
-    staleTime: 30_000,
-    placeholderData: (prev) => prev,
-    queryFn: async () => {
-      if (SHOWCASE_ON && v) { await wait(); return v.cobrancasVitrine().filter((c) => c.criadaEm >= fromIso && c.criadaEm <= toIso); }
-      const { data, error } = await supabase.from("transactions")
-        .select("id, status, amount, refunded_amount, created_at, updated_at, pix_expires_at, customer_name, external_id, payment_method, metadata")
-        .eq("user_id", user!.id).eq("is_simulated", false).ilike("payment_method", "%pix%")
-        .gte("created_at", fromIso).lte("created_at", toIso).order("created_at", { ascending: false }).limit(1000);
-      if (error) throw error;
-      return (data ?? []).map((t) => {
-        const status = cobStatusDaVenda(t as never);
-        const paga = status === "paga" || status === "devolvida_parcial" || status === "devolvida";
-        const linha: Cobranca["linha"] = [{ label: "Cobrança criada", at: t.created_at }];
-        if (paga) linha.push({ label: "Pagamento confirmado", at: t.updated_at, tone: "ok" });
-        if (status === "expirada" && t.pix_expires_at) linha.push({ label: "Expirou sem pagamento", at: t.pix_expires_at });
-        return {
-          id: t.id, txid: t.id.replace(/-/g, "").slice(0, 26), externo: t.external_id, subconta: null, tipo: "imediata",
-          valor: Number(t.amount || 0), devolvido: Number(t.refunded_amount || 0), status, criadaEm: t.created_at,
-          expiraEm: t.pix_expires_at, vencimento: null, pagaEm: paga ? t.updated_at : null,
-          pagador: t.customer_name ? { nome: t.customer_name } : null, e2e: null, linha,
-        } satisfies Cobranca;
-      });
-    },
-  });
-  return wrap(q, SHOWCASE_ON ? "vitrine" : "real");
+  const real = !SHOWCASE_ON;
+  const span = Math.round((p.to.getTime() - p.from.getTime()) / 86_400_000);
+  const pageQ = useTransactionsPage({ from: p.from, to: p.to, page: p.page, pageSize: p.pageSize, search: p.busca, status: COB_STATUS_KEY[p.st], enabled: real });
+  const statsQ = useDashboardStats(p.from, p.to, span <= 1 ? "hour" : span > 60 ? "month" : "day", real);
+  const vit = useMemo(() => (SHOWCASE_ON && v ? v.cobrancasQuery(p) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [v, p.from.getTime(), p.to.getTime(), p.st, p.tipo, p.sub, p.busca, p.page, p.pageSize]);
+  const realData = useMemo<CobrancasPage | undefined>(() => {
+    if (!pageQ.data) return undefined;
+    const cur = statsQ.data?.current;
+    const criadas = cur ? Number(cur.total_count || 0) : null;
+    const pagas = cur ? Number(cur.approved_count || 0) : 0;
+    return {
+      rows: pageQ.data.rows.map(cobrancaDaVenda),
+      total: pageQ.data.total,
+      all: criadas ?? pageQ.data.total,
+      counts: criadas != null ? { todas: criadas, paga: pagas } : {},
+      resumo: { criadas: criadas ?? 0, pagas, conversao: criadas ? (pagas / criadas) * 100 : null, recebido: Math.round(Number(cur?.revenue ?? 0) * 100) / 100 },
+    };
+  }, [pageQ.data, statsQ.data]);
+  const txs = useMemo(() => new Map((pageQ.data?.rows ?? []).map((t) => [t.id, t])), [pageQ.data]);
+  if (!real) {
+    return { data: vit ?? undefined, loading: !vit, error: false, fetching: false, refetch: () => {}, source: "vitrine", txs };
+  }
+  return {
+    data: realData, loading: pageQ.isLoading, error: pageQ.isError, fetching: pageQ.isFetching || statsQ.isFetching,
+    refetch: () => { void pageQ.refetch(); void statsQ.refetch(); }, source: "real", txs,
+  };
 }
 
 /* ── Transferências ────────────────────────────────────────────────── */

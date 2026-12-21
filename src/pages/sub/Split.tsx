@@ -46,7 +46,7 @@ export default function Split() {
           <PageHeader className="cn-rise" title="Split" subtitle="Regras para dividir cada recebimento entre a conta principal e as subcontas." />
           <NotYet icon={<SplitIcon />} lead="A divisão automática de cobranças ainda não existe no servidor. Hoje todo Pix recebido entra inteiro na conta."
             points={["Regras por percentual ou valor fixo, até 20 destinos", "Escolha de quem paga a tarifa", "Simulador: para onde vai cada real de uma cobrança", "Histórico de cada divisão executada"]}
-            now={[{ label: "Ver transações Pix", to: "/vendas" }]} />
+            now={[{ label: "Ver cobranças Pix", to: "/pix/cobrancas" }]} />
         </main>
       </CnRoot>
     );

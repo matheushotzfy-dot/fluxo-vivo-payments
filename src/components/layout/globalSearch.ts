@@ -36,8 +36,6 @@ export function sanitizeTerm(value: string): string {
 }
 
 const KEYWORDS: Record<string, string[]> = {
-  "/vendas": ["pedidos", "extrato", "transacoes", "pagamentos", "compras"],
-  "/vendas/disputas": ["med", "chargeback", "contestacao", "defesa", "disputa"],
   "/financeiro/saques": ["saque", "sacar", "saldo", "retirar", "conta da empresa", "dinheiro"],
   "/financeiro/config": ["pix", "chave pix", "banco", "conta bancaria", "agencia"],
   "/integracoes?tab=webhooks": ["webhook", "evento", "notificacao", "aviso"],
@@ -51,14 +49,14 @@ const KEYWORDS: Record<string, string[]> = {
   "/dashboard?cobrar=pix": ["cobranca", "cobrar", "qr code", "copia e cola", "receber"],
   "/subcontas": ["seller", "sellers", "subconta", "bloquear", "cadastro de seller"],
   "/split": ["divisao", "dividir", "coprodutor", "regra de split", "repasse"],
-  "/med": ["infracao", "contestacao", "fraude", "defesa", "bloqueio cautelar", "devolucao especial"],
+  "/med": ["infracao", "contestacao", "contestacoes", "chargeback", "disputa", "fraude", "defesa", "bloqueio cautelar", "devolucao especial"],
   "/relatorios": ["exportar", "csv", "pdf", "ofx", "contabilidade", "grafico"],
   "/desenvolvedores/logs": ["log", "requisicao", "request_id", "erro da api", "latencia"],
   "/taxas": ["tarifa", "tarifas", "custos", "percentual", "plano", "limite", "aumento de limite", "noturno"],
   "/equipe": ["usuarios", "convite", "permissao", "papel", "alcada", "aprovacao", "2fa"],
   "/configuracoes": ["ip", "ips liberados", "notificacao", "aviso", "sandbox", "ambiente de teste", "horario noturno"],
   "/extrato": ["lancamento", "conciliacao", "movimentacao", "csv", "ofx", "e2e", "fim a fim"],
-  "/pix/cobrancas": ["cobranca", "qr code", "txid", "devolucao", "cash-in"],
+  "/pix/cobrancas": ["cobranca", "transacoes pix", "transacao", "pix recebido", "pagamentos", "pedidos", "exportar", "qr code", "txid", "devolucao", "cash-in"],
   "/pix/transferencias": ["enviar pix", "envio", "pagamento", "aprovacao", "cash-out"],
   "/pix/lote": ["lote", "planilha", "csv", "massa", "varios pix"],
   "/liquidacao": ["agenda", "reserva", "retido", "liberacao", "a liberar"],
@@ -88,7 +86,7 @@ function build(): SearchPage[] {
   add({ title: "Cobrar via Pix", href: "/dashboard?cobrar=pix", icon: QrCode, section: "Início" });
   // Só entram as telas que já existem. As que mostram "Em implantação" (SUB_PLACEHOLDERS) ficam fora da busca.
   for (const g of SUB_NAV) for (const i of g.items) if (!SUB_PLACEHOLDERS[i.url]) add({ title: i.title, desc: i.desc, href: i.url, icon: i.icon, section: g.label ?? "Início" });
-  // Telas que já existiam e continuam no painel, fora do menu lateral (transações, contestações, saque, dados bancários).
+  // Telas que já existiam e continuam no painel, fora do menu lateral (saque, dados bancários, integrações).
   for (const s of SELLER_NAV) {
     if (!s.links) { add({ title: s.label, href: s.url, icon: s.icon, section: "Também no painel" }); continue; }
     for (const l of s.links) if (!l.soon) add({ title: l.title, desc: l.desc, href: l.url, icon: l.icon, section: "Também no painel" });

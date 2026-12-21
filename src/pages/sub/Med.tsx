@@ -2,8 +2,9 @@
  * MED (`/med`, docs/sub/especificacao.md §11): infrações Pix abertas contra a conta, com prazo em contagem
  * regressiva (cor por urgência), detalhe com linha do tempo e a transação original, envio de defesa e histórico.
  *
- * Site real: lê o que existe hoje, a view `disputes_seller` (a mesma de Contestações), só os tipos Pix
- * (`medpix`, `pre_med_pix`), e manda a defesa por `seller_respond_dispute` (só texto: a view não guarda anexos,
+ * Site real: lê o que existe hoje, a view `disputes_seller`, com todos os tipos (MED Pix, pré-MED e, se houver,
+ * chargeback e reembolso contestado: a antiga tela Contestações, `/vendas/disputas`, agora leva para cá), e manda a
+ * defesa por `seller_respond_dispute` (só texto: a view não guarda anexos,
  * E2E, subconta nem prazo da parceira, então esses campos não aparecem). Vitrine: dados de exemplo completos.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -47,10 +48,11 @@ export default function Med() {
   const real = !show && !showLoading;
 
   const q = useQuery({
-    queryKey: ["sub-med", user?.id],
+    // Começa com "disputes": o aviso em tempo real de disputa nova (useRealtimeSync) recarrega esta lista também.
+    queryKey: ["disputes", "med", user?.id],
     enabled: real && !!user?.id,
     queryFn: async () => {
-      const { data, error } = await supabase.from("disputes_seller").select("*").eq("seller_user_id", user!.id).in("type", ["medpix", "pre_med_pix"]).order("created_at", { ascending: false }).limit(200);
+      const { data, error } = await supabase.from("disputes_seller").select("*").eq("seller_user_id", user!.id).order("created_at", { ascending: false }).limit(200);
       if (error) throw error;
       return medFromDisputes(data);
     },
@@ -93,8 +95,7 @@ export default function Med() {
     if (real) {
       const { error } = await supabase.rpc("seller_respond_dispute", { _dispute_id: c.id, _response: text });
       if (error) throw new Error("Não enviamos sua defesa. Tente de novo; o prazo continua correndo.");
-      await qc.invalidateQueries({ queryKey: ["sub-med"] });
-      void qc.invalidateQueries({ queryKey: ["disputes"] });
+      await qc.invalidateQueries({ queryKey: ["disputes"] });
     } else {
       const at = new Date().toISOString();
       setLocal((l) => (l ?? []).map((x) => x.id !== c.id ? x : {
@@ -145,7 +146,6 @@ export default function Med() {
                   ? { title: "Nenhuma infração. Ótimo sinal.", text: "Se um pagador contestar um Pix recebido, a infração aparece aqui com o prazo para você responder." }
                   : { title: view === "abertas" ? "Nenhuma infração aberta" : "Nada nesta lista", text: "Troque o filtro ou limpe a busca.", actions: <Button variant="soft" onClick={() => { setView("todas"); setSearch(""); }}>Ver todas</Button> }} />
             </Card>
-            {real && <p className="op-small cn-rise">Também aparecem em <Link to="/vendas/disputas" className="op-strong">Contestações</Link>, com as outras contestações.</p>}
           </>
         )}
       </main>
@@ -202,7 +202,9 @@ function MedPanel({ c: cur, now, hidden, real, onClose, onDefend }: { c: MedCase
         <KeyRows rows={[
           c.e2e && { k: "ID fim a fim (E2E)", v: c.e2e, mono: true },
           c.txid && { k: "txid", v: c.txid, mono: true },
-          c.chargeId && { k: real ? "Transação" : "Cobrança", v: c.chargeId, mono: true },
+          c.chargeId && (real
+            ? { k: "Transação", v: <Link to={`/pix/cobrancas?venda=${c.chargeId}`} className="op-strong op-id">{c.chargeId.slice(0, 8)}… ver a cobrança</Link> }
+            : { k: "Cobrança", v: c.chargeId, mono: true }),
           c.subconta && { k: "Subconta", v: <Link to="/subcontas" className="op-strong">{c.subconta.name} <span className="op-id">{c.subconta.id}</span></Link> },
           c.payer && { k: "Pagador", v: c.payer, mono: true },
           { k: "Valor da infração", v: <Money value={c.amount} /> },

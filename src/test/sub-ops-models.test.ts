@@ -110,14 +110,15 @@ describe("prazo do MED", () => {
     expect(sortMed(list).map((c) => c.id)).toEqual(["b", "a", "d", "c"]);
   });
 
-  it("lê disputas Pix do banco como MED e ignora chargeback", () => {
+  it("lê as disputas do banco como MED, inclusive chargeback (a tela Contestações virou o MED)", () => {
     const rows = [
       { id: "1", type: "medpix", status: "open", amount: 47, created_at: at(-5), response_deadline: at(30), reason: "Golpe" },
       { id: "2", type: "chargeback", status: "open", amount: 90 },
       { id: "3", type: "pre_med_pix", status: "resolved_seller", amount: 12, created_at: at(-50), resolved_at: at(-2), seller_response: "Entregue." },
     ];
     const list = medFromDisputes(rows);
-    expect(list.map((c) => [c.id, c.status, c.blocked])).toEqual([["1", "aberta", 47], ["3", "rejeitada", 0]]);
+    expect(list.map((c) => [c.id, c.status, c.blocked])).toEqual([["1", "aberta", 47], ["2", "aberta", 90], ["3", "rejeitada", 0]]);
+    expect(list[1]!.reason).toBe("Chargeback aberto");
     expect(list[0]!.subconta).toBeNull();
   });
 });

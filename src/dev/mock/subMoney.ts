@@ -5,7 +5,7 @@
  * Só é carregado por `src/features/sub/useSubMoney.ts` quando o vitrine está ligado; nunca vai para produção.
  * O saldo de hoje bate com o saldo da Visão geral (`SUB_SHOWCASE.balance.available`).
  */
-import type { AgendaItem, Cobranca, CobrancaStatus, Envio, EnvioStatus, LancTipo, Lancamento, Lote, SubcontaRef } from "@/features/sub/moneyTypes";
+import type { AgendaItem, CobFiltro, Cobranca, CobrancaStatus, CobrancasPage, CobrancasParams, Envio, EnvioStatus, LancTipo, Lancamento, Lote, SubcontaRef } from "@/features/sub/moneyTypes";
 import { SUB_SHOWCASE } from "./subShowcase";
 
 /* ── sorteio com semente ───────────────────────────────────────────── */
@@ -183,6 +183,27 @@ export function cobrancasVitrine(now = new Date()): Cobranca[] {
   cobCache = out.sort((a, b) => Date.parse(b.criadaEm) - Date.parse(a.criadaEm));
   return cobCache;
 }
+
+/** Página de cobranças com filtros (mesmo formato do site real). */
+export function cobrancasQuery(p: CobrancasParams): CobrancasPage {
+  const fromIso = p.from.toISOString(), toIso = p.to.toISOString();
+  const all = cobrancasVitrine().filter((c) => c.criadaEm >= fromIso && c.criadaEm <= toIso);
+  const grupo = (c: Cobranca): CobFiltro => c.status === "devolvida" || c.status === "devolvida_parcial" ? "devolvida" : c.status === "expirada" || c.status === "cancelada" ? "expirada" : c.status === "contestada" ? "contestada" : c.status;
+  const counts: Partial<Record<CobFiltro, number>> = { todas: all.length, ativa: 0, paga: 0, devolvida: 0, expirada: 0 };
+  let pagas = 0, recebido = 0;
+  for (const c of all) {
+    const g = grupo(c); counts[g] = (counts[g] ?? 0) + 1;
+    if (c.pagaEm) { pagas += 1; recebido += c.valor; }
+  }
+  const q = p.busca.trim().toLowerCase();
+  const rows = all.filter((c) => (p.st === "todas" || grupo(c) === p.st) && (p.tipo === "todas" || c.tipo === p.tipo) && (p.sub === "todas" || c.subconta?.id === p.sub)
+    && (!q || [c.txid, c.externo, c.pagador?.nome, c.id].some((x) => x?.toLowerCase().includes(q)) || c.valor.toFixed(2).replace(".", ",") === q.replace(/^r\$\s*/, "")));
+  return {
+    rows: rows.slice((p.page - 1) * p.pageSize, p.page * p.pageSize), total: rows.length, all: all.length, counts,
+    resumo: { criadas: all.length, pagas, conversao: all.length ? (pagas / all.length) * 100 : null, recebido: round2(recebido) },
+  };
+}
+export const cobrancaById = (id: string): Cobranca | null => cobrancasVitrine().find((c) => c.id === id) ?? null;
 
 /* ── envios (transferências) ───────────────────────────────────────── */
 

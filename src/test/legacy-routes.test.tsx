@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { SELLER_NAV, SELLER_EXTRA, SELLER_OFF_ROUTES } from "@/components/seller-shell/navConfig";
+import { SELLER_NAV, SELLER_EXTRA, SELLER_MOVED_ROUTES, SELLER_OFF_ROUTES, SUB_NAV } from "@/components/seller-shell/navConfig";
 import { SEARCH_PAGES } from "@/components/layout/globalSearch";
 
 /** Endereços antigos que continuam valendo e levam à tela real mais próxima. */
@@ -33,10 +33,18 @@ describe("endereços antigos", () => {
     expect(app).toContain("<Route key={path} path={`${path}/*`} element={<Navigate to={to} replace />} />");
   });
 
+  it("telas repetidas levam à tela que ficou, com a query (?venda= dos avisos do sino)", () => {
+    expect(SELLER_MOVED_ROUTES).toEqual({ "/vendas": "/pix/cobrancas", "/vendas/disputas": "/med" });
+    expect(app).toContain("<Route key={path} path={path} element={<KeepQueryRedirect to={to} />} />");
+    expect(app).toMatch(/<Navigate to=\{`\$\{to\}\$\{search\}\$\{hash\}`\} replace \/>/);
+    expect(app).not.toMatch(/pages\/vendas\/(Vendas|Disputas)/);
+  });
+
   it("nenhuma tela que saiu aparece no menu nem na busca", () => {
-    const menu = [...SELLER_NAV.flatMap((s) => [s.url, ...(s.links ?? []).map((l) => l.url)]), ...SELLER_EXTRA.map((e) => e.url)];
+    const menu = [...SELLER_NAV.flatMap((s) => [s.url, ...(s.links ?? []).map((l) => l.url)]), ...SELLER_EXTRA.map((e) => e.url), ...SUB_NAV.flatMap((g) => g.items.map((i) => i.url))];
     const search = SEARCH_PAGES.map((p) => p.href);
-    const hits = (url: string) => Object.keys(SELLER_OFF_ROUTES).some((off) => url === off || url.startsWith(`${off}/`) || url.startsWith(`${off}?`));
+    const gone = [...Object.keys(SELLER_OFF_ROUTES), ...Object.keys(SELLER_MOVED_ROUTES)];
+    const hits = (url: string) => gone.some((off) => url === off || url.startsWith(`${off}/`) || url.startsWith(`${off}?`));
     expect(menu.filter(hits)).toEqual([]);
     expect(search.filter(hits)).toEqual([]);
     expect(menu.some((u) => u.includes("tab=apps"))).toBe(false);

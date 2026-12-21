@@ -146,6 +146,7 @@ export function safeLinkPath(path: unknown): string | null {
 const LINK_LABELS: [RegExp, string][] = [
   // Telas da CoinPag Sub
   [/^\/extrato/, "Abrir o Extrato"],
+  [/^\/pix\/cobrancas\?venda=/, "Ver a transação"],
   [/^\/pix\/cobrancas/, "Abrir Cobranças"],
   [/^\/pix\/transferencias/, "Abrir Transferências"],
   [/^\/pix\/lote/, "Abrir Saque em lote"],
@@ -165,7 +166,8 @@ const LINK_LABELS: [RegExp, string][] = [
   [/^\/vendas\/afiliados/, "Abrir Afiliados"],
   [/^\/vendas\/assinaturas/, "Abrir Assinaturas"],
   [/^\/vendas\/conteudo/, "Abrir Área de membros"],
-  [/^\/vendas(?:[?#].*)?$/, "Abrir Transações Pix"],
+  [/^\/vendas\/disputas/, "Abrir o MED"],
+  [/^\/vendas(?:[?#].*)?$/, "Abrir Cobranças"],
   [/^\/financeiro\/saques/, "Abrir Saques"],
   [/^\/(?:financeiro\/)?taxas/, "Ver taxas e limites"],
   [/^\/financeiro\/config/, "Abrir Dados bancários"],
@@ -250,7 +252,7 @@ export function burstText(b: Burst): BurstText {
   const n = b.items.length;
   const one = b.items[0];
   const single = n === 1;
-  const href = single && one.txId ? `/vendas?venda=${one.txId}` : "/vendas";
+  const href = single && one.txId ? `/pix/cobrancas?venda=${one.txId}` : "/pix/cobrancas";
   if (b.kind === "sale") {
     return {
       title: single ? "Pix recebido" : `${n} Pix recebidos`,

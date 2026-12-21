@@ -4,8 +4,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { SELLER_OFF_ROUTES, SUB_PLACEHOLDERS } from "@/components/seller-shell/navConfig";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { SELLER_MOVED_ROUTES, SELLER_OFF_ROUTES, SUB_PLACEHOLDERS } from "@/components/seller-shell/navConfig";
 import { Suspense, lazy } from "react";
 import { Loader2 } from "lucide-react";
 import Index from "./pages/Index";
@@ -31,9 +31,7 @@ const DocumentacaoPublica = lazy(() => import("./pages/DocumentacaoPublica"));
 const PerfilHub = lazy(() => import("./pages/PerfilHub"));
 const SaquesHub = lazy(() => import("./pages/financeiro/SaquesHub"));
 const ConfigFinanceiro = lazy(() => import("./pages/financeiro/ConfigFinanceiro"));
-const Vendas = lazy(() => import("./pages/vendas/Vendas"));
 const IntegracoesHub = lazy(() => import("./pages/IntegracoesHub"));
-const Disputas = lazy(() => import("./pages/vendas/Disputas"));
 const EmImplantacao = lazy(() => import("./pages/sub/EmImplantacao"));
 const SubExtrato = lazy(() => import("./pages/sub/Extrato"));
 const SubCobrancas = lazy(() => import("./pages/sub/PixCobrancas"));
@@ -58,6 +56,12 @@ const ManagerDashboard = lazy(() => import("./pages/manager/ManagerDashboard"));
 const PartnerPanel = lazy(() => import("./pages/partner/PartnerPanel"));
 const TermosDeUso = lazy(() => import("./pages/TermosDeUso"));
 const PoliticaDePrivacidade = lazy(() => import("./pages/PoliticaDePrivacidade"));
+
+/** Redireciona mantendo `?venda=`, `?search=` e o resto da query. */
+function KeepQueryRedirect({ to }: { to: string }) {
+  const { search, hash } = useLocation();
+  return <Navigate to={`${to}${search}${hash}`} replace />;
+}
 const StatusPage = lazy(() => import("./pages/StatusPage"));
 /** Demonstração do kit do desenho novo: só existe em desenvolvimento (ver DESIGN.md). */
 const KitDemo = import.meta.env.DEV ? lazy(() => import("./pages/KitDemo")) : null;
@@ -153,7 +157,6 @@ const App = () => (
                   <Route path="/financeiro/extrato" element={<Navigate to="/extrato" replace />} />
                   <Route path="/financeiro/saques" element={<SaquesHub />} />
                   <Route path="/financeiro/config" element={<ConfigFinanceiro />} />
-                  <Route path="/vendas" element={<Vendas />} />
                   <Route path="/integracoes" element={<IntegracoesHub />} />
                   <Route path="/integracoes/webhooks" element={<Navigate to="/integracoes?tab=webhooks" replace />} />
                   <Route path="/integracoes/documentacao" element={<Navigate to="/integracoes?tab=api" replace />} />
@@ -166,7 +169,11 @@ const App = () => (
                   ))}
                   <Route path="/vendas/calculadora-lucro" element={<Navigate to="/taxas" replace />} />
                   <Route path="/vendas/central-ajuda" element={<Navigate to="/suporte" replace />} />
-                  <Route path="/vendas/disputas" element={<Disputas />} />
+                  {/* Telas repetidas que viraram uma só (Transações Pix = Cobranças, Contestações = MED): o endereço antigo leva à nova
+                      com a mesma query (os avisos do sino, gravados pelo servidor, usam `/vendas?venda=<id>`). */}
+                  {Object.entries(SELLER_MOVED_ROUTES).map(([path, to]) => (
+                    <Route key={path} path={path} element={<KeepQueryRedirect to={to} />} />
+                  ))}
 
                   {/* A tela antiga de taxas (com cartão e boleto) virou Taxas e limites da Sub. */}
                   <Route path="/financeiro/taxas" element={<Navigate to="/taxas" replace />} />

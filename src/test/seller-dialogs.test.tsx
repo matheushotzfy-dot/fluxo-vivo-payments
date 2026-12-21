@@ -220,7 +220,7 @@ describe("exportar vendas", () => {
   it("guarda o que foi digitado nos filtros", () => {
     const onFilters = vi.fn();
     render(<SalesExportDialog {...base} filters={{ search: "" }} onFilters={onFilters} />);
-    fireEvent.change(screen.getByLabelText("Nome do cliente"), { target: { value: "Marina" } });
+    fireEvent.change(screen.getByLabelText("Nome do pagador"), { target: { value: "Marina" } });
     expect(onFilters).toHaveBeenCalledWith({ search: "", customerName: "Marina" });
   });
 });

@@ -97,7 +97,7 @@ export function GlobalSearchDialog({ open, onOpenChange }: { open: boolean; onOp
             title: who,
             desc: [t.customer_name ? t.customer_email : null, status, whenLabel(t.created_at)].filter(Boolean).join(", "),
             meta: formatBRL(Number(t.amount)),
-            href: `/vendas?search=${encodeURIComponent(t.customer_email || t.customer_name || "")}`,
+            href: `/pix/cobrancas?search=${encodeURIComponent(t.customer_email || t.customer_name || "")}`,
             icon: Receipt,
             tone: "teal" as const,
           };
@@ -131,7 +131,7 @@ export function GlobalSearchDialog({ open, onOpenChange }: { open: boolean; onOp
     const pages = filterPages(SEARCH_PAGES, query, PAGES_WHEN_TYPING).map((p) => asItem(p));
     // Com duas letras ou mais dá para levar o termo direto para as listas, que têm filtros e todas as páginas de resultado.
     const everywhere: Item[] = remoteActive ? [
-      { id: "all:sales", title: `Procurar “${term}” em todas as transações Pix`, href: `/vendas?search=${encodeURIComponent(term)}`, icon: Receipt, tone: "navy" },
+      { id: "all:sales", title: `Procurar “${term}” em todas as transações Pix`, href: `/pix/cobrancas?search=${encodeURIComponent(term)}`, icon: Receipt, tone: "navy" },
     ] : [];
     return [
       { label: "Páginas", items: pages },
