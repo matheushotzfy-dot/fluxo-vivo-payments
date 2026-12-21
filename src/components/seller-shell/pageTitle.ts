@@ -13,7 +13,9 @@ const EXTRA: Array<[string, string]> = [
  * Sem nome conhecido devolve null e o topo mostra a marca.
  */
 export function pageTitleFor(pathname: string, search: string): string | null {
+  // Telas com nome próprio ganham do item do menu que só fica aceso por proximidade (ex.: Sacar acende Transferências).
+  const own = EXTRA.find(([p]) => pathname === p || pathname.startsWith(p + "/"));
+  if (own) return own[1];
   for (const group of SUB_NAV) for (const item of group.items) if (subItemActive(item, pathname, search)) return item.title;
-  const extra = EXTRA.find(([p]) => pathname === p || pathname.startsWith(p + "/"));
-  return extra ? extra[1] : null;
+  return null;
 }

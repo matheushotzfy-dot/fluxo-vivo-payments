@@ -1511,6 +1511,11 @@ html :is([data-cn="seller"], [data-cn="seller"] *, [data-cn="site"], [data-cn="s
 :is([data-cn="seller"], [data-cn="site"]) .cn-st[data-tone="ok"] { background: rgb(61 214 140 / .12); }
 :is([data-cn="seller"], [data-cn="site"]) .cn-st[data-tone="warn"] { background: rgb(242 181 68 / .12); }
 :is([data-cn="seller"], [data-cn="site"]) .cn-st[data-tone="bad"] { background: rgb(255 97 102 / .12); }
+/* Texto do chip de situação na cor do estado (o bloco acima repintava o texto de cinza). */
+:is([data-cn="seller"], [data-cn="site"]) .cn-st[data-tone="ok"] { color: rgb(var(--cn-ok)); }
+:is([data-cn="seller"], [data-cn="site"]) .cn-st[data-tone="warn"] { color: rgb(var(--cn-warn)); }
+:is([data-cn="seller"], [data-cn="site"]) .cn-st[data-tone="bad"] { color: rgb(var(--cn-bad)); }
+:is([data-cn="seller"], [data-cn="site"]) .cn-st[data-tone="run"] { color: rgb(var(--cn-run, 122 167 255)); }
 :is([data-cn="seller"], [data-cn="site"]) .cn-st[data-tone="run"] { background: rgb(122 167 255 / .12); }
 :is([data-cn="seller"], [data-cn="site"]) .cn-st[data-plain]::before { display: none; }
 :is([data-cn="seller"], [data-cn="site"]) .cn-label-tag { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 7px; box-shadow: 0 0 0 1px var(--cn-hair-2) inset; font-size: 12px; font-weight: 500; color: rgb(var(--cn-ink-2)); white-space: nowrap; }
