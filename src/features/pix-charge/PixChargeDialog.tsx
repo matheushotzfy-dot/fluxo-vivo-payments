@@ -107,7 +107,7 @@ export function PixChargeDialog({ open, onOpenChange }: { open: boolean; onOpenC
   const shareText = charge ? `Pix de ${formatBRL(charge.amount)}${description.trim() ? ` (${description.trim()})` : ""}. Copie o código abaixo e pague no app do seu banco, em Pix Copia e Cola:\n\n${charge.code}` : "";
   const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
   const share = async () => { try { await navigator.share({ text: shareText }); } catch { /* a pessoa fechou a folha de compartilhar */ } };
-  const hint = step === "amount" ? "Digite o valor e gere o QR Code para o cliente pagar." : step === "qr" ? "Peça para o cliente ler o código no app do banco." : step === "paid" ? "O valor já entrou nas suas vendas." : "O prazo para pagar este código acabou.";
+  const hint = step === "amount" ? "Digite o valor e gere o QR Code para o cliente pagar." : step === "qr" ? "Peça para o cliente ler o código no app do banco." : step === "paid" ? "O valor já entrou no saldo e aparece em Cobranças." : "O prazo para pagar este código acabou.";
   const track = step === "paid" ? 3 : step === "qr" ? 1 : 0;
 
   return (

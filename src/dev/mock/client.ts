@@ -4,6 +4,8 @@
  * Leia src/dev/mock/LEIA-ME.md.
  */
 import "./fonts";
+// Cobrar via Pix do vitrine: QR de exemplo que vira "Pix recebido" em alguns segundos.
+import "./pixCharge";
 import { ago, delay, me, persona, personOf, sampleImage, setPersona, warn, type PersonaId } from "./core";
 import { Query } from "./query";
 import { callRpc } from "./rpcs";

@@ -46,17 +46,8 @@ export const unavailablePixCharge: PixChargeProcessor = {
   async status() { return "unknown"; },
 };
 
-/** Só no modo vitrine (`VITE_MOCK=1`) com `?pixdemo=1`: um processador de mentira para fotografar o QR Code. */
-const demoPixCharge: PixChargeProcessor = {
-  available: true,
-  async create({ amount }) {
-    return { status: "created", charge: { id: "demo", amount, code: "00020126580014br.gov.bcb.pix0136demo-coinpag-vitrine520400005303986540510.005802BR5913ANA RIBEIRO6009SAO PAULO62070503***6304ABCD", expiresAt: new Date(Date.now() + 15 * 60_000).toISOString() } };
-  },
-  async status() { return "pending"; },
-};
-const demo = import.meta.env.VITE_MOCK === "1" && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("pixdemo") === "1";
-
-let current: PixChargeProcessor = demo ? demoPixCharge : unavailablePixCharge;
+/** No modo vitrine, `src/dev/mock/pixCharge.ts` troca por um processador de exemplo (QR que "é pago" em segundos). */
+let current: PixChargeProcessor = unavailablePixCharge;
 export const getPixChargeProcessor = () => current;
 /** Troca o processador (a função do servidor, quando existir; os testes e a prévia local usam um de mentira). */
 export const setPixChargeProcessor = (p: PixChargeProcessor) => { current = p; };
