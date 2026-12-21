@@ -9,7 +9,7 @@
 [data-cn] .dp-row[data-open] + .dp-row { border-top-color: transparent; }
 [data-cn] .dp-main { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 [data-cn] .dp-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-[data-cn] .dp-title h3 { font-family: var(--cn-font-display); font-weight: 800; font-size: 16px; letter-spacing: -.02em; color: rgb(var(--cn-ink)); }
+[data-cn] .dp-title h3 { font-family: var(--cn-font-display); font-weight: 650; font-size: 16px; letter-spacing: -.02em; color: rgb(var(--cn-ink)); }
 [data-cn] .dp-meta { font-size: 13px; color: rgb(var(--cn-ink-3)); line-height: 1.5; }
 [data-cn] .dp-quote { position: relative; padding: 10px 14px; border-radius: 16px; background: rgb(var(--cn-surface-2)); font-size: 13.5px; line-height: 1.5; color: rgb(var(--cn-ink)); overflow-wrap: anywhere; }
 /* sem fio lateral (desenho recusado): a defesa enviada se distingue pelo fundo azul suave */
@@ -20,9 +20,9 @@
 [data-cn] .dp-deadline { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; width: 190px; max-width: 100%; }
 [data-cn] .dp-deadline > span { font-size: 12px; font-weight: 650; color: rgb(var(--cn-ink-2)); text-align: right; }
 [data-cn] .dp-deadline > i { display: block; width: 100%; height: 6px; border-radius: 99px; background: rgb(var(--cn-surface-2)); overflow: hidden; }
-[data-cn] .dp-deadline > i > b { display: block; height: 100%; border-radius: 99px; background: linear-gradient(100deg, #63CCFF, #2F86FF); }
+[data-cn] .dp-deadline > i > b { display: block; height: 100%; border-radius: 99px; background: var(--cn-grad); }
 [data-cn] .dp-deadline[data-tone="warn"] > span { color: rgb(var(--cn-warn)); }
-[data-cn] .dp-deadline[data-tone="warn"] > i > b { background: linear-gradient(100deg, #FFD27A, #FFB020); }
+[data-cn] .dp-deadline[data-tone="warn"] > i > b { background: linear-gradient(100deg, rgb(var(--cn-warn)), rgb(var(--cn-warn))); }
 [data-cn] .dp-hint { display: flex; justify-content: space-between; gap: 12px; }
 [data-cn] .dp-hint > :last-child { flex: none; }
 [data-cn] .dp-textarea { min-height: 170px; resize: vertical; }

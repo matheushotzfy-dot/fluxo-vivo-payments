@@ -6,15 +6,15 @@ import "./vendas.css";
 export type SalesScreen = "vendas" | "disputas";
 
 const ITEMS = [
-  { value: "vendas", label: <><span className="vd-lg-only">Todas as vendas</span><span className="vd-sm-only">Vendas</span></>, to: "/vendas", icon: <Receipt aria-hidden /> },
-  { value: "disputas", label: "Disputas", to: "/vendas/disputas", icon: <Scale aria-hidden /> },
+  { value: "vendas", label: "Transações Pix", to: "/vendas", icon: <Receipt aria-hidden /> },
+  { value: "disputas", label: "Contestações", to: "/vendas/disputas", icon: <Scale aria-hidden /> },
 ];
 
 /** As telas da seção Vendas em pílulas no topo da página (guia, seção 5.2). */
 export function SalesNav({ value, className, style }: { value: SalesScreen; className?: string; style?: CSSProperties }) {
   return (
     <div className={className ? `vd-nav ${className}` : "vd-nav"} style={style}>
-      <PillNav label="Telas de Vendas" value={value} items={ITEMS} />
+      <PillNav label="Telas de Transações Pix" value={value} items={ITEMS} />
     </div>
   );
 }

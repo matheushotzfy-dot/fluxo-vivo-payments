@@ -52,8 +52,8 @@ describe("lista de vendas", () => {
 
   it("segue o padrão das outras listas: filtros, cabeçalho de colunas e uma linha por venda", () => {
     render(<SalesLedger {...base} productOptions={two} />);
-    const table = screen.getByRole("table", { name: "Vendas" });
-    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Cliente", "Forma", "Situação", "Quando", "Valor"]);
+    const table = screen.getByRole("table", { name: "Transações" });
+    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Pagador", "Forma", "Situação", "Quando", "Valor"]);
     const rows = within(table).getAllByRole("row");
     expect(rows).toHaveLength(2);
     expect(text(rows[1])).toContain("Mariana Costa");
@@ -65,7 +65,7 @@ describe("lista de vendas", () => {
 
   it("venda que não foi paga não promete líquido nenhum", () => {
     render(<SalesLedger {...base} items={[tx({ status: "expired", net_amount: 278.42 })]} productOptions={two} />);
-    const row = within(screen.getByRole("table", { name: "Vendas" })).getAllByRole("row")[1];
+    const row = within(screen.getByRole("table", { name: "Transações" })).getAllByRole("row")[1];
     expect(text(row)).toContain("Expirada");
     expect(text(row)).toContain("não entrou");
     expect(within(row).queryByLabelText("R$ 278,42")).toBeNull();
@@ -78,7 +78,7 @@ describe("lista de vendas", () => {
     const group = screen.getByRole("group", { name: "Filtrar por status" });
     const pressed = within(group).getAllByRole("button").filter((b) => b.getAttribute("aria-pressed") === "true");
     expect(pressed.map((b) => b.textContent)).toEqual(["Pagas · 12"]);
-    fireEvent.click(within(group).getByRole("button", { name: /Reembolsos/ }));
+    fireEvent.click(within(group).getByRole("button", { name: /Devoluções/ }));
     expect(calls).toEqual(["refunded"]);
   });
 

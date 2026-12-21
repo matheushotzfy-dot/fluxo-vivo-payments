@@ -42,7 +42,7 @@ function Pulse({ points, unit, live }: { points: PulsePoint[]; unit: SalesOvervi
         {best >= 0 ? <b><small>melhor</small> {points[best]!.label}</b> : <b><small>sem venda paga</small></b>}
       </div>
       <div className="vd-pulse-bars" style={{ "--n": n } as CSSProperties} role="img"
-        aria-label={best >= 0 ? `Faturamento ${UNIT_TITLE[unit].toLowerCase()}: o melhor foi ${points[best]!.full}, com ${formatBRL(max)}` : "Nenhuma venda paga no período"}>
+        aria-label={best >= 0 ? `Recebido ${UNIT_TITLE[unit].toLowerCase()}: o melhor foi ${points[best]!.full}, com ${formatBRL(max)}` : "Nenhum Pix pago no período"}>
         {points.map((p, i) => (
           <i key={i} data-best={i === best || undefined} data-live={live && i === n - 1 ? true : undefined}
             style={{ "--h": `${max > 0 ? Math.max(p.revenue > 0 ? 8 : 4, (p.revenue / max) * 100) : 4}%` } as CSSProperties} title={`${p.full}: ${formatBRL(p.revenue)}`} />
@@ -58,7 +58,7 @@ export function SalesOverview(p: SalesOverviewProps) {
   if (p.error && p.loading === false && p.total === 0 && p.net === 0) {
     return (
       <Card className="vd-overview-error">
-        <ErrorState title="Não foi possível carregar o resumo do período" text="A lista de vendas abaixo continua valendo. Tente de novo em instantes." onRetry={p.onRetry} retrying={p.retrying} />
+        <ErrorState title="Não foi possível carregar o resumo do período" text="A lista de transações abaixo continua valendo. Tente de novo em instantes." onRetry={p.onRetry} retrying={p.retrying} />
       </Card>
     );
   }
@@ -70,12 +70,12 @@ export function SalesOverview(p: SalesOverviewProps) {
       <div className="cn-col-7 cn-rise" style={{ "--d": 0 } as CSSProperties}>
         <BalanceCard
           className="vd-hero"
-          label={<>Faturamento líquido · {p.rangeLabel}</>}
+          label={<>Recebido líquido · {p.rangeLabel}</>}
           amount={p.loading ? <span className="vd-skel-hero" aria-label="Carregando" /> : <Money size="hero" value={p.net} />}
           sub={p.loading ? null : (
             <>
-              <span>Os clientes pagaram <b className="cn-v">{formatBRL(p.gross)}</b></span>
-              {diff > 0 && p.previous > 0 && <BalanceUp>{diff.toLocaleString("pt-BR")} {diff === 1 ? "venda" : "vendas"} a mais que antes</BalanceUp>}
+              <span>Os pagadores pagaram <b className="cn-v">{formatBRL(p.gross)}</b></span>
+              {diff > 0 && p.previous > 0 && <BalanceUp>{diff.toLocaleString("pt-BR")} {diff === 1 ? "transação paga" : "transações pagas"} a mais que antes</BalanceUp>}
             </>
           )}
           actions={p.actions}
@@ -86,12 +86,12 @@ export function SalesOverview(p: SalesOverviewProps) {
 
       <div className="cn-col-5 vd-mosaic">
         <div className="vd-mosaic-tiles">
-          <StatTile className="cn-rise" style={{ "--d": 1 } as CSSProperties} label="Vendas pagas" icon={<Icon name="bag" />} tone="sky" loading={p.loading}
+          <StatTile className="cn-rise" style={{ "--d": 1 } as CSSProperties} label="Transações pagas" icon={<Icon name="pix" />} tone="teal" loading={p.loading}
             value={p.approved.toLocaleString("pt-BR")}
             delta={p.previous > 0 && diff !== 0 ? { dir: diff > 0 ? "up" : "down", text: `${diff > 0 ? "+" : "−"}${Math.abs(diff).toLocaleString("pt-BR")}` } : undefined}
-            foot={p.previous > 0 ? (diff === 0 ? "igual ao período anterior" : "vs. período anterior") : "nenhuma no período anterior"} />
-          <StatTile className="cn-rise" style={{ "--d": 2 } as CSSProperties} label="Ticket médio" icon={<Icon name="tag" />} tone="amber" loading={p.loading}
-            value={<Money size="lg" value={ticket} />} foot="líquido por venda paga" />
+            foot={p.previous > 0 ? (diff === 0 ? "igual ao período anterior" : "vs. período anterior") : "nenhum no período anterior"} />
+          <StatTile className="cn-rise" style={{ "--d": 2 } as CSSProperties} label="Valor médio" icon={<Icon name="tag" />} tone="slate" loading={p.loading}
+            value={<Money size="lg" value={ticket} />} foot="líquido por transação paga" />
         </div>
 
         <Card className="vd-approval cn-rise" style={{ "--d": 3 } as CSSProperties} aria-label="Aprovação por forma de pagamento">

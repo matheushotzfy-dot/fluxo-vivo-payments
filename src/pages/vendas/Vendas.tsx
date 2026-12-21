@@ -85,7 +85,7 @@ export default function Vendas() {
     void supabase.from("transactions").select("*").eq("id", linkedSale).maybeSingle().then(({ data, error }) => {
       if (!alive) return;
       if (data) setDetailTx(data as Tables<"transactions">);
-      else toast.error(error ? "Não foi possível abrir a venda agora." : "Não encontramos essa venda na sua conta.");
+      else toast.error(error ? "Não foi possível abrir a transação agora." : "Não encontramos essa transação na sua conta.");
     });
     return () => { alive = false; };
   }, [linkedSale]);
@@ -136,7 +136,7 @@ export default function Vendas() {
   const buildRows = (source: Tables<"transactions">[]) => source.map((t) => ({
  "ID da Transação": t.id,
  "Data": spDateTime(t.created_at),
- "Cliente": spreadsheetSafe(t.customer_name),
+ "Pagador": spreadsheetSafe(t.customer_name),
  "Email": spreadsheetSafe(t.customer_email),
  "Documento": spreadsheetSafe(t.customer_document),
  "Telefone": spreadsheetSafe(t.customer_phone),
@@ -164,7 +164,7 @@ export default function Vendas() {
     const statusId = exportStatusId(exportFilters.statuses);
     const filteredRows = filterTransactions(rows, { ...exportFilters, statuses: [] }).filter((t) => matchesExportStatus(t, statusId));
     if (!filteredRows.length) {
-      setExportError("Nenhuma venda com esses filtros no período. Tire algum filtro ou escolha outro período.");
+      setExportError("Nenhuma transação com esses filtros no período. Tire algum filtro ou escolha outro período.");
       return null;
     }
     return buildRows(filteredRows);
@@ -243,9 +243,9 @@ export default function Vendas() {
       // A biblioteca de planilha pesa quase 1 MB: só baixa quando a pessoa pede a exportação.
       const { default: ExcelJS } = await import("exceljs");
       const wb = new ExcelJS.Workbook();
-      wb.creator = "CoinPag";
+      wb.creator = "CoinPag Sub";
       wb.created = new Date();
-      const ws = wb.addWorksheet("Vendas");
+      const ws = wb.addWorksheet("Transações");
       ws.columns = headers.map((h) => ({
         header: h,
         key: h,
@@ -292,13 +292,13 @@ export default function Vendas() {
 
   return (
     <CnRoot area="seller" hideValues={privacyHidden}>
-      <Seo title="Vendas | CoinPag" description="Histórico completo de transações, filtros avançados e exportação de relatórios." path="/vendas" noindex />
+      <Seo title="Transações Pix | CoinPag Sub" description="Pix recebidos, filtros e exportação." path="/vendas" noindex />
       <main className="cn-page vd-page">
         <PageHeader
           className="cn-rise"
           stack
-          title="Vendas"
-          subtitle={<>Cada pagamento de <b>{rangeLabel.toLowerCase() === "hoje" ? "hoje" : rangeLabel}</b>, com o caminho, o cliente e o que ficou para você.</>}
+          title="Transações Pix"
+          subtitle={<>Cada Pix de <b>{rangeLabel.toLowerCase() === "hoje" ? "hoje" : rangeLabel}</b>, com o caminho, o pagador e o que entrou na conta.</>}
           actions={(
             <>
               <PeriodPicker
@@ -329,8 +329,8 @@ export default function Vendas() {
           pulseLive={rangeEnd.getTime() >= Date.now()}
           actions={(
             <>
-              <Button variant="white" size="lg" bubble icon={<Icon name="pix" />} onClick={() => navigate(CHARGE_PIX)}><span className="vd-lg-only">Cobrar via Pix</span><span className="vd-sm-only">Cobrar</span></Button>
-              <Button variant="glass" size="lg" bubble icon={<Download aria-hidden />} disabled={exporting || totalRows === 0} onClick={openExport}>Exportar</Button>
+              <Button variant="primary" size="lg" icon={<Icon name="pix" />} onClick={() => navigate(CHARGE_PIX)}><span className="vd-lg-only">Cobrar via Pix</span><span className="vd-sm-only">Cobrar</span></Button>
+              <Button size="lg" icon={<Download aria-hidden />} disabled={exporting || totalRows === 0} onClick={openExport}>Exportar</Button>
             </>
           )}
         />

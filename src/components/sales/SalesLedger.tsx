@@ -46,15 +46,15 @@ export function SalesLedger(p: SalesLedgerProps) {
 
   const columns: Column<Tx>[] = [
     {
-      key: "cliente", header: "Cliente", primary: true,
+      key: "cliente", header: "Pagador", primary: true,
       cell: (t) => {
         const product = t.product_id ? p.products[t.product_id] : undefined;
-        const name = t.customer_name || product || "Cliente";
+        const name = t.customer_name || product || "Pagador";
         return (
           <Cell
             lead={<Avatar name={name} shape="soft" />}
             main={<span className="vd-name">{name}{t.is_simulated && <StatusTag size="sm" tone="info" className="vd-sim">Teste</StatusTag>}</span>}
-            sub={<><span>{product ?? "Venda avulsa"}</span><span className="vd-only-m"> · {whenLabel(t.created_at)}</span></>}
+            sub={<><span>{product ?? "Cobrança Pix"}</span><span className="vd-only-m"> · {whenLabel(t.created_at)}</span></>}
           />
         );
       },
@@ -88,10 +88,10 @@ export function SalesLedger(p: SalesLedgerProps) {
   const statusItems = SALES_STATUS_OPTIONS.map((o) => ({ value: o.value, label: o.label, count: showCount && o.value === p.status ? p.total : undefined }));
 
   return (
-    <Card className="vd-ledger" aria-label="Lista de vendas">
+    <Card className="vd-ledger" aria-label="Lista de transações">
       <CardHead
-        title="Vendas do período"
-        description={p.rangeLabel ? `${p.rangeLabel}. Toque numa venda para ver o caminho dela, o cliente e reembolsar.` : "Toque numa venda para ver o caminho dela, o cliente e reembolsar."}
+        title="Transações do período"
+        description={p.rangeLabel ? `${p.rangeLabel}. Toque numa transação para ver o caminho, o pagador e devolver.` : "Toque numa transação para ver o caminho, o pagador e devolver."}
       />
       <Toolbar
         className="vd-toolbar"
@@ -110,7 +110,7 @@ export function SalesLedger(p: SalesLedgerProps) {
       </Toolbar>
 
       <DataTable
-        caption="Vendas"
+        caption="Transações"
         className="vd-table"
         columns={columns}
         rows={p.items}

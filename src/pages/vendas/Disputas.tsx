@@ -1,5 +1,5 @@
 /**
- * Disputas do seller: MED Pix, chargeback e reembolso contestado abertos pela plataforma sobre vendas dele.
+ * Contestações (antes "Disputas"): MED Pix, chargeback e reembolso contestado abertos pela plataforma sobre vendas dele.
  * O valor da venda fica congelado enquanto a análise corre; aqui o seller vê o motivo, o prazo e manda a defesa
  * (`seller_respond_dispute`). Quem decide é a plataforma. Antes desta tela o seller só recebia o aviso e não tinha
  * onde responder.
@@ -58,53 +58,53 @@ export default function Disputas() {
 
   return (
     <CnRoot area="seller">
-      <Seo title="Disputas | CoinPag" description="Contestações das suas vendas e a sua defesa." path="/vendas/disputas" noindex />
+      <Seo title="Contestações | CoinPag Sub" description="MED e contestações dos Pix recebidos, com prazo e defesa." path="/vendas/disputas" noindex />
       <main className="cn-page dp-page">
         <PageHeader
           className="cn-rise"
-          title="Disputas"
-          subtitle={<>Quando um comprador contesta uma venda, o valor fica <b>congelado até a análise</b>. Aqui você vê o motivo, o prazo e manda a sua defesa.</>}
+          title="Contestações"
+          subtitle={<>Quando um pagamento é contestado (MED Pix ou outra contestação), o valor fica <b>bloqueado até a análise</b>. Aqui você vê o motivo, o prazo e manda a defesa.</>}
         />
         <SalesNav value="disputas" className="cn-rise" style={{ "--d": 1 } as CSSProperties} />
 
         {q.isError ? (
-          <Card><ErrorState title="Não foi possível carregar as disputas" onRetry={() => void q.refetch()} retrying={q.isFetching} /></Card>
+          <Card><ErrorState title="Não foi possível carregar as contestações" onRetry={() => void q.refetch()} retrying={q.isFetching} /></Card>
         ) : (
           <>
             {urgent && (
-              <Notice tone="warn" className="cn-rise" title={sum.waiting === 1 ? "Uma disputa espera a sua defesa" : `${sum.waiting} disputas esperam a sua defesa`}
-                actions={<Button size="sm" variant="ink" onClick={() => setTarget(urgent)}>Responder a mais urgente</Button>}>
+              <Notice tone="warn" className="cn-rise" title={sum.waiting === 1 ? "Uma contestação espera a sua defesa" : `${sum.waiting} contestações esperam a sua defesa`}
+                actions={<Button size="sm" variant="primary" onClick={() => setTarget(urgent)}>Responder a mais urgente</Button>}>
                 {typeLabel(urgent.type)} de <b className="cn-num">{urgent.amount.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</b>
-                {urgent.deadline ? `, prazo até ${day(urgent.deadline)}` : ""}. Sem defesa, a decisão sai só com o que o comprador contou.
+                {urgent.deadline ? `, prazo até ${day(urgent.deadline)}` : ""}. Sem defesa, a decisão sai só com o que o pagador contou.
               </Notice>
             )}
 
             <MetricStrip
               className="cn-rise"
-              label="Resumo das disputas"
+              label="Resumo das contestações"
               columns={4}
               items={[
-                { label: "Valor em disputa", icon: <Icon name="shield" />, tone: "coral", loading: q.isLoading, value: <Money size="lg" value={sum.held} />, foot: sum.open > 0 ? "congelado até a decisão" : "nada congelado" },
+                { label: "Valor bloqueado", icon: <Icon name="shield" />, tone: "coral", loading: q.isLoading, value: <Money size="lg" value={sum.held} />, foot: sum.open > 0 ? "bloqueado até a decisão" : "nada bloqueado" },
                 { label: "Em aberto", icon: <Icon name="bell" />, tone: "amber", loading: q.isLoading, value: sum.open.toLocaleString("pt-BR"), foot: sum.waiting > 0 ? `${sum.waiting} ${sum.waiting === 1 ? "espera" : "esperam"} a sua defesa` : sum.open > 0 ? "todas com defesa enviada" : "nenhuma contestação aberta" },
                 { label: "Próximo prazo", icon: <Icon name="calendar" />, tone: "blue", loading: q.isLoading, value: sum.nextDeadline ? day(sum.nextDeadline).slice(0, 5) : "—", foot: sum.nextDeadline ? `para mandar a defesa (${day(sum.nextDeadline)})` : "sem defesa pendente" },
-                { label: "Encerradas", icon: <Icon name="check" />, tone: "teal", loading: q.isLoading, value: (sum.won + sum.lost).toLocaleString("pt-BR"), foot: sum.won + sum.lost === 0 ? "nenhuma até agora" : `${sum.won} a seu favor, ${sum.lost} a favor do cliente` },
+                { label: "Encerradas", icon: <Icon name="check" />, tone: "teal", loading: q.isLoading, value: (sum.won + sum.lost).toLocaleString("pt-BR"), foot: sum.won + sum.lost === 0 ? "nenhuma até agora" : `${sum.won} a seu favor, ${sum.lost} a favor do pagador` },
               ]}
             />
 
-            <Card className="dp-board cn-rise" style={{ "--d": 3 } as CSSProperties} aria-label="Disputas">
+            <Card className="dp-board cn-rise" style={{ "--d": 3 } as CSSProperties} aria-label="Contestações">
               <Toolbar>
-                <Segmented<DisputeFilter> key={q.isLoading ? "carregando" : `${sum.open}-${sum.won}-${sum.lost}-${list.length}`} label="Filtrar disputas por situação" value={filter} onChange={setFilter}
+                <Segmented<DisputeFilter> key={q.isLoading ? "carregando" : `${sum.open}-${sum.won}-${sum.lost}-${list.length}`} label="Filtrar contestações por situação" value={filter} onChange={setFilter}
                   items={[
                     { value: "open", label: "Em aberto", count: q.isLoading ? undefined : sum.open },
                     { value: "won", label: "A seu favor", count: q.isLoading ? undefined : sum.won },
-                    { value: "lost", label: "A favor do cliente", count: q.isLoading ? undefined : sum.lost },
+                    { value: "lost", label: "A favor do pagador", count: q.isLoading ? undefined : sum.lost },
                     { value: "all", label: "Todas", count: q.isLoading ? undefined : list.length },
                   ]} />
               </Toolbar>
               {q.isLoading ? <SkeletonRows rows={3} className="dp-skel" /> : shown.length === 0 ? (
                 <EmptyState
-                  title={list.length === 0 ? "Nenhuma disputa até agora" : "Nada nesta lista"}
-                  text={list.length === 0 ? "Se um comprador contestar uma venda, ela aparece aqui com o prazo para você responder." : "Troque o filtro para ver as outras disputas."}
+                  title={list.length === 0 ? "Nenhuma contestação até agora" : "Nada nesta lista"}
+                  text={list.length === 0 ? "Se um pagamento for contestado, ele aparece aqui com o prazo para você responder." : "Troque o filtro para ver as outras contestações."}
                   actions={list.length > 0 && filter !== "all" ? <Button variant="soft" onClick={() => setFilter("all")}>Ver todas</Button> : undefined}
                 />
               ) : (
@@ -117,7 +117,7 @@ export default function Disputas() {
                         <div className="dp-main">
                           <div className="dp-title"><h3>{typeLabel(d.type)}</h3><StatusTag size="sm" tone={KIT[st.tone]} live={st.tone === "warning"}>{st.label}</StatusTag></div>
                           <p className="dp-meta">
-                            Aberta em {day(d.createdAt)}{d.buyer ? `, comprador ${d.buyer}` : ""}{d.transactionId ? <>, venda <span className="cn-code">{d.transactionId.slice(0, 8)}</span></> : null}
+                            Aberta em {day(d.createdAt)}{d.buyer ? `, pagador ${d.buyer}` : ""}{d.transactionId ? <>, transação <span className="cn-code">{d.transactionId.slice(0, 8)}</span></> : null}
                             {d.resolvedAt ? `. Encerrada em ${day(d.resolvedAt)}` : ""}.
                           </p>
                           {d.reason && <p className="dp-quote"><span>Motivo informado</span>{d.reason}</p>}
@@ -132,7 +132,7 @@ export default function Disputas() {
                             </div>
                           )}
                           {answer && (
-                            <Button size="sm" variant={d.response ? "soft" : "ink"} onClick={() => setTarget(d)}>{d.response ? "Trocar a defesa" : "Responder"}</Button>
+                            <Button size="sm" variant={d.response ? "soft" : "primary"} onClick={() => setTarget(d)}>{d.response ? "Trocar a defesa" : "Responder"}</Button>
                           )}
                         </div>
                       </li>
@@ -178,11 +178,11 @@ function RespondDialog({ dispute, onClose, onSent }: { dispute: SellerDispute | 
       onOpenChange={(o) => { if (!o) onClose(); }}
       size="md"
       busy={busy}
-      title={d?.response ? "Trocar a defesa" : "Responder disputa"}
+      title={d?.response ? "Trocar a defesa" : "Responder contestação"}
       description={d ? `${typeLabel(d.type)} de ${d.amount.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}${d.deadline ? `, prazo até ${day(d.deadline)}` : ""}` : undefined}
       error={failure}
       onSubmit={(e) => { void submit(e); }}
-      footerLead="A decisão é da equipe da plataforma."
+      footerLead="A decisão é da equipe da CoinPag Sub."
       footer={(
         <>
           <Button variant="ghost" onClick={onClose} disabled={busy}>Cancelar</Button>
@@ -192,13 +192,13 @@ function RespondDialog({ dispute, onClose, onSent }: { dispute: SellerDispute | 
     >
       {d?.reason && <p className="dp-quote"><span>Motivo informado</span>{d.reason}</p>}
       <Field label="Sua defesa" error={touched ? problem : null}
-        hint={<span className="dp-hint"><span>Para comprovantes, cole os links no texto ou envie os arquivos por um chamado no Suporte.</span><span className="cn-num">{text.trim().length}/{MAX_RESPONSE}</span></span>}>
+        hint={<span className="dp-hint"><span>Para comprovantes, cole os links no texto ou envie os arquivos num chamado em "MED e contestações".</span><span className="cn-num">{text.trim().length}/{MAX_RESPONSE}</span></span>}>
         {(c) => (
           <Textarea {...c} rows={8} maxLength={MAX_RESPONSE} value={text} onChange={(e) => setText(e.target.value)} onBlur={() => setTouched(true)}
-            placeholder="Conte o que foi vendido, quando e como o comprador recebeu (acesso liberado, entrega, conversa com ele)." className="dp-textarea" />
+            placeholder="Conte o que o pagador comprou do seller, quando e como recebeu (entrega, acesso liberado, conversa), com o ID da transação." className="dp-textarea" />
         )}
       </Field>
-      <p className="dp-note">Você pode trocar a defesa enquanto a disputa estiver aberta e dentro do prazo.</p>
+      <p className="dp-note">Você pode trocar a defesa enquanto a contestação estiver aberta e dentro do prazo.</p>
     </Dialog>
   );
 }
