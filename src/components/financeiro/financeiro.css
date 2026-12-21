@@ -48,6 +48,8 @@
 
 /* ── Histórico ─────────────────────────────────────────────────────────── */
 [data-cn] .fn-history { padding-bottom: 6px; }
+/* Abaixo de 1440 px o histórico ocupa a linha toda (as cinco colunas não cabiam em 8/12 sem rolar de lado). */
+@media (max-width: 1439px) { [data-cn] .fn-bottom > * { grid-column: 1 / -1; } }
 [data-cn] .fn-history .cn-toolbar { padding-top: 14px; }
 @media (min-width: 1280px) { [data-cn] .fn-history .cn-toolbar { flex-direction: row; align-items: center; justify-content: space-between; } }
 [data-cn] .fn-history .cn-toolbar-end .cn-search { width: min(100%, 260px); }

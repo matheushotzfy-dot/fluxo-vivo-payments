@@ -1336,3 +1336,29 @@ html.vp-noir [data-cn]:not([data-cn-theme="light"]) .cn-notice[data-tone="bad"],
 /* Velocímetro (GaugeArc) no tema da Sub: segmentos acesos em laranja (do claro ao forte), apagados no fio do tema. */
 :is([data-cn="seller"], [data-cn="site"]) .cn-gauge .cn-gauge-on { stroke: color-mix(in srgb, rgb(var(--cn-accent)) calc(55% + var(--mix, 1) * 45%), rgb(var(--cn-accent-2))); }
 :is([data-cn="seller"], [data-cn="site"]) .cn-gauge .cn-gauge-off { stroke: rgb(255 255 255 / .09); }
+
+/* 14.b Sobras do azul antigo em peças fora do kit que também aparecem no lado do cliente (popups do
+   seller-ui, verificação KYB, aviso de cookies, menus e pílulas antigas). Só para seller e site.
+   O `html` na frente vence o CSS próprio de cada peça, que carrega depois deste arquivo. */
+html :is([data-cn="seller"], [data-cn="site"]).sui-dlg,
+html :is([data-cn="seller"], [data-cn="site"]).kp-dialog { box-shadow: var(--cn-shadow-3), 0 0 0 1px var(--cn-hair-2); }
+html :is([data-cn="seller"], [data-cn="seller"] *, [data-cn="site"], [data-cn="site"] *).sui-dlg-ic,
+html :is([data-cn="seller"], [data-cn="seller"] *, [data-cn="site"], [data-cn="site"] *).sui-choice-check,
+html :is([data-cn="seller"], [data-cn="seller"] *, [data-cn="site"], [data-cn="site"] *).sui-choice:is([aria-checked="true"], [aria-pressed="true"]) .sui-choice-ic,
+html :is([data-cn="seller"], [data-cn="seller"] *, [data-cn="site"], [data-cn="site"] *).vp-menu-item[data-highlighted] .vp-menu-chip,
+html :is([data-cn="seller"], [data-cn="site"]) :is(.kd-drop-ic, .kp-badge, .kp-done-badge, .kp-step[data-done] .kp-step-mark, .cc-bubble) {
+  background: var(--cn-grad); color: var(--cn-on-grad); box-shadow: var(--cn-glow);
+}
+html :is([data-cn="seller"], [data-cn="site"]) :is(.kp-badge > svg, .kd-drop-ic > svg, .cc-bubble > svg) { color: var(--cn-on-grad); }
+html :is([data-cn="seller"], [data-cn="seller"] *, [data-cn="site"], [data-cn="site"] *).sui-choice:is([aria-checked="true"], [aria-pressed="true"]) {
+  background: var(--cn-accent-soft); box-shadow: 0 0 0 1.5px rgb(var(--cn-accent) / .7) inset;
+}
+html :is([data-cn="seller"], [data-cn="seller"] *, [data-cn="site"], [data-cn="site"] *):is(.sui-tab[data-state="active"], .sui-pager-n[aria-current="page"], .vp-pill:is([aria-pressed="true"], [aria-current="page"], [data-state="active"])),
+html :is([data-cn="seller"], [data-cn="site"]) .cn-pillnav-item:is([aria-current="page"], [data-active]) { box-shadow: none; }
+html :is([data-cn="seller"], [data-cn="site"]) .kp-rail {
+  background: radial-gradient(320px 260px at 100% 0%, rgb(var(--cn-accent) / .22), transparent 66%), linear-gradient(165deg, #18181B 0%, #121214 60%, #0C0C0E 100%);
+}
+html :is([data-cn="seller"], [data-cn="site"]) .kp-step[aria-current="step"] .kp-step-mark { color: #160A02; }
+html :is([data-cn="seller"], [data-cn="site"]) .kp-meter { background: rgb(255 255 255 / .04); box-shadow: 0 0 0 1px var(--cn-hair-2) inset; }
+html :is([data-cn="seller"], [data-cn="site"]) .kp-step:focus-visible { outline-color: rgb(var(--cn-accent)); }
+html :is([data-cn="seller"], [data-cn="seller"] *, [data-cn="site"], [data-cn="site"] *).vp-cta:not(.vp-cta-danger) { background: var(--cn-grad); color: var(--cn-on-grad); box-shadow: var(--cn-glow); }

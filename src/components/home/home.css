@@ -215,3 +215,9 @@
   [data-cn] .hm-val { font-size: 13.5px; }
   [data-cn] .hm-lq { padding: 16px; }
 }
+/* Celular estreito (360 px): sem o ícone e com o nome em reticências, a tabela não rola de lado. */
+@media (max-width: 400px) {
+  [data-cn] .hm-who .cn-chipic { display: none; }
+  [data-cn] .hm-who > .min-w-0 { max-width: 112px; }
+  [data-cn] .hm-who > .min-w-0 > :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}

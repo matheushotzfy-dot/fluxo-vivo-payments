@@ -18,7 +18,7 @@ export const SUB_SHOWCASE: SubShowcase = {
   counts: { lotes: 2, med: 3, webhooks: 1 },
   balance: {
     available: 1284530.42, dayDelta: 525292.5,
-    toSettle: 312908.15, toSettleNote: "Próxima amanhã às 06:00",
+    toSettle: 345750.85, toSettleNote: "Próxima amanhã às 06:00",
     med: 18420, medOpen: 3,
     success: { rate: 99.62, fails: 63, ops: 16585 },
   },

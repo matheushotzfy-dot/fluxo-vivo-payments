@@ -85,7 +85,9 @@ function useOutflows(from: Date) {
         .order("created_at", { ascending: true })
         .limit(5000);
       if (error) throw error;
-      return (data ?? []).filter((w) => !OUT_BAD.has(String(w.status).toLowerCase())).map((w) => ({ amount: Number(w.amount || 0), at: new Date(w.created_at) }));
+      // Só texto e número: o cache das consultas é salvo no navegador (JSON) e um Date voltaria como texto,
+      // derrubando a Visão geral na volta seguinte ("getHours is not a function").
+      return (data ?? []).filter((w) => !OUT_BAD.has(String(w.status).toLowerCase())).map((w) => ({ amount: Number(w.amount || 0), at: String(w.created_at) }));
     },
   });
 }
@@ -184,7 +186,7 @@ export default function Dashboard() {
   const outToday = useMemo(() => {
     const rows = outTodayQ.data ?? [];
     const byHour = Array.from({ length: 24 }, () => 0);
-    rows.forEach((r) => { if (r.at >= today.s) byHour[r.at.getHours()] += r.amount; });
+    rows.forEach((r) => { const at = new Date(r.at); if (at >= today.s) byHour[at.getHours()] += r.amount; });
     return { amount: rows.reduce((s, r) => s + r.amount, 0), count: rows.length, spark: cumulative(byHour.slice(0, nowH + 1)) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [outTodayQ.data, today, nowH]);
@@ -218,7 +220,7 @@ export default function Dashboard() {
     const series = buildSeries(chartQ.data?.series ?? [], chartWin.s, chartWin.e, chartWin.bucket);
     const hour = chartWin.bucket === "hour";
     const out = new Map<string, number>();
-    (outChartQ.data ?? []).forEach((r) => { const k = localKey(r.at, hour); out.set(k, (out.get(k) ?? 0) + r.amount); });
+    (outChartQ.data ?? []).forEach((r) => { const k = localKey(new Date(r.at), hour); out.set(k, (out.get(k) ?? 0) + r.amount); });
     return series.map((pt) => {
       const d = new Date(pt.key);
       const label = hour ? pt.label : `${WEEKDAY.format(d).replace(".", "")} ${DAYNUM.format(d)}`;

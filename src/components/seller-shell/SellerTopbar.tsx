@@ -60,7 +60,7 @@ export const SellerTopbar = forwardRef<HTMLDivElement, SellerTopbarProps>(functi
         <SearchPill placeholder="Buscar transação, subconta ou ID" className="sh-only-wide" onClick={p.onOpenSearch} aria-keyshortcuts="Control+K Meta+K" />
         <IconButton label="Buscar (Ctrl K)" size="md" className="sh-only-rail" onClick={p.onOpenSearch}><Icon name="search" /></IconButton>
         <span className="sh-only-desk ss-segs">
-          <Seg label="Ambiente" on="Produção" off="Teste" dot why="O ambiente de teste (sandbox) ainda não existe: por enquanto tudo acontece em produção." />
+          <Seg label="Ambiente" on="Produção" off="Teste" dot why="A troca de ambiente pelo topo ainda não existe. O ambiente de teste fica em Configurações, Ambiente de teste." />
           <Seg label="Moeda" on="BRL" off="USD" why="A conta opera só em reais por enquanto." />
         </span>
         {!p.hideEye && (

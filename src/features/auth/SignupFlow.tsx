@@ -353,8 +353,7 @@ export function SignupFlow({ onStepChange, onCreated, onSuccess, onLogin, onReco
           {step === 4 && (
             <>
               <p className="en-lead">
-                Inclua todos os sócios do contrato social e toda pessoa que tenha, direta ou indiretamente, 25% ou mais da empresa.
-                Sócio que é outra empresa é informado na análise, com os documentos.
+                Vale também quem tem 25% ou mais de forma indireta. Sócio que é outra empresa é informado na análise, com os documentos.
               </p>
               {canAddRep && (
                 <div className="en-rep-hint">

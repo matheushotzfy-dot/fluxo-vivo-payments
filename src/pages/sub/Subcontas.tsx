@@ -102,7 +102,7 @@ export default function Subcontas() {
             ]} />
             <FilterChips label="KYC" value={kyc} onChange={setKyc} items={[{ value: "pendente", label: "Documento pendente" }]} />
           </Toolbar>
-          <DataTable caption="Subcontas" columns={columns} rows={rows} rowKey={(s) => s.id} loading={!list} skeletonRows={8}
+          <DataTable className="op-tw-subs" caption="Subcontas" columns={columns} rows={rows} rowKey={(s) => s.id} loading={!list} skeletonRows={8}
             onRowClick={(s) => setOpenId(s.id)} selectedKey={openId}
             empty={all.length === 0
               ? { title: "Nenhuma subconta", text: "Crie uma para cada seller da sua gateway.", actions: <Button variant="primary" icon={<Plus />} onClick={() => setCreating(true)}>Nova subconta</Button> }

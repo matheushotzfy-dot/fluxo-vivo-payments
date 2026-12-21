@@ -11,6 +11,17 @@
   [data-cn] .op-grid--2r { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
   [data-cn] .op-grid--half { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* Tabelas largas no tablet e no notebook pequeno (761 a 1279 px): some a coluna menos útil, em vez de a tabela
+   rolar de lado dentro do cartão. No celular a tabela vira fichas e no computador grande cabe tudo. */
+@media (min-width: 761px) and (max-width: 1279px) {
+  [data-cn] .op-tw-logs .cn-table :is(th, td):is(:nth-child(5), :nth-child(7)) { display: none; }
+  [data-cn] .op-tw-team .cn-table :is(th, td):nth-child(5) { display: none; }
+}
+@media (min-width: 761px) and (max-width: 1023px) {
+  [data-cn] .op-tw-subs .cn-table :is(th, td):is(:nth-child(3), :nth-child(6)) { display: none; }
+  [data-cn] .op-tw-team .cn-table :is(th, td):nth-child(4) { display: none; }
+  [data-cn] .cn-table .op-cell-lead :is(b, small) { max-width: 200px; }
+}
 /* Relatórios: o formulário e a fila só ficam lado a lado quando a tabela cabe inteira (sem rolar de lado). */
 @media (min-width: 1440px) { [data-cn] .op-grid--rp { grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); } }
 [data-cn] .oprp-file { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; white-space: nowrap; }

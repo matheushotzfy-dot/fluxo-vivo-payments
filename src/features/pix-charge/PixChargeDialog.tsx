@@ -175,8 +175,8 @@ export function PixChargeDialog({ open, onOpenChange }: { open: boolean; onOpenC
 
                   <div className="cn-field pxc-desc">
                     <label htmlFor="pix-desc" className="cn-label">Do que é a cobrança <span className="cn-label-opt">(opcional)</span></label>
-                    <Input id="pix-desc" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={PIX_CHARGE_DESC_MAX} placeholder="Ex.: Corte e barba" autoComplete="off" disabled={blocked || busy} />
-                    <p className="cn-hint">Só você vê. Ajuda a reconhecer a cobrança depois, nas vendas.</p>
+                    <Input id="pix-desc" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={PIX_CHARGE_DESC_MAX} placeholder="Ex.: Pedido 1234" autoComplete="off" disabled={blocked || busy} />
+                    <p className="cn-hint">Só você vê. Ajuda a reconhecer a cobrança depois, nas transações.</p>
                   </div>
 
                   {error && <p id="pix-amount-error" role="alert" className="pxc-error">{error}</p>}

@@ -103,3 +103,14 @@
 :is([data-cn], [data-cn] *).pd-sheet-foot .cn-btn { height: 52px; }
 
 @media (prefers-reduced-motion: reduce) { :is([data-cn], [data-cn] *).pd-btn, :is([data-cn], [data-cn] *).pd-preset, :is([data-cn], [data-cn] *).pd-nav { transition: none; } }
+
+/* CoinPag Sub (seller e site, tema laranja): sem o azul antigo nos dias escolhidos, nos atalhos e no contorno.
+   O admin (data-cn="admin") continua como estava. */
+[data-cn="seller"].pd-pop, [data-cn="site"].pd-pop { box-shadow: var(--cn-shadow-3), 0 0 0 1px var(--cn-hair-2, rgb(255 255 255 / .11)); }
+:is([data-cn="seller"], [data-cn="seller"] *, [data-cn="site"], [data-cn="site"] *).pd-preset[aria-pressed="true"] { color: var(--cn-on-grad); background: var(--cn-grad); box-shadow: var(--cn-glow); }
+:is([data-cn="seller"], [data-cn="seller"] *, [data-cn="site"], [data-cn="site"] *).pd-btn[aria-pressed="true"] {
+  color: var(--cn-on-grad); background: var(--cn-grad); box-shadow: 0 0 0 3px rgb(var(--cn-surface)), var(--cn-glow);
+}
+:is([data-cn="seller"], [data-cn="seller"] *, [data-cn="site"], [data-cn="site"] *).pd-day[data-rail] .pd-btn[aria-pressed="true"] { box-shadow: var(--cn-glow); }
+:is([data-cn="seller"], [data-cn="seller"] *, [data-cn="site"], [data-cn="site"] *).pd-nav:hover:not(:disabled) { color: var(--cn-on-grad); box-shadow: none; }
+:is([data-cn="seller"], [data-cn="seller"] *, [data-cn="site"], [data-cn="site"] *).pd-body[data-mobile] .pd-preset[aria-pressed="true"] { background: var(--cn-grad); box-shadow: var(--cn-glow); }

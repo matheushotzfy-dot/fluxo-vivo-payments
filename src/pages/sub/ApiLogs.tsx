@@ -104,7 +104,7 @@ export default function ApiLogs() {
               { value: "5xx", label: "5xx", count: data ? counts.c5 : undefined },
             ]} />
           </Toolbar>
-          <DataTable caption="Requisições à API" columns={columns} rows={shown.slice((page - 1) * PAGE, page * PAGE)} rowKey={(l) => l.id} loading={!data} skeletonRows={10}
+          <DataTable className="op-tw-logs" caption="Requisições à API" columns={columns} rows={shown.slice((page - 1) * PAGE, page * PAGE)} rowKey={(l) => l.id} loading={!data} skeletonRows={10}
             onRowClick={(l) => setOpenId(l.id)} selectedKey={openId}
             empty={all.length === 0 ? { title: "Nenhuma requisição", text: "Quando a sua integração chamar a API, cada chamada aparece aqui." } : { title: "Nada com esses filtros", text: "Troque os filtros ou limpe a busca." }} />
           {shown.length > PAGE && <Pagination page={page} pageSize={PAGE} total={shown.length} onPageChange={setPage} noun="requisições" />}

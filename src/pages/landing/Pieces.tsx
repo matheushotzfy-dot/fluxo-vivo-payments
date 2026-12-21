@@ -39,9 +39,9 @@ export function HeroPanel() {
           <span className="lp-fbtn">Saque em lote</span>
         </div>
         <div className="lp-hp-trio">
-          <div><small>A liquidar</small><Amount value={312908.15} size="sm" /></div>
+          <div><small>A liquidar</small><Amount value={345750.85} size="sm" /></div>
           <div><small>Bloqueado por MED</small><Amount value={18420} size="sm" /></div>
-          <div><small>Subcontas ativas</small><b>214</b></div>
+          <div><small>Subcontas ativas</small><b>193</b></div>
         </div>
       </div>
       <div className="lp-hp-feed">
