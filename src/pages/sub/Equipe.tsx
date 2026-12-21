@@ -5,8 +5,11 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { KeyRound, MailPlus, RotateCw, ShieldCheck, UserCheck, UserX, UsersRound } from "lucide-react";
-import { Avatar, Button, Card, CnRoot, DataTable, Dialog, Field, Icon, Input, MetricStrip, Money, Notice, PageHeader, Select, type Column } from "@/components/kit";
+import { Check, Info, KeyRound, Mail, MoreHorizontal, RotateCw, Send, ShieldAlert, UserCheck, UserPlus, UserX, UsersRound, X } from "lucide-react";
+import {
+  Avatar, Button, Card, CardHead, ChoiceCard, CnRoot, DataTable, Dialog, Field, FilterBar, Grid, IconButton, Initials, Input, Note, Notice, PageHeader, SearchInput, Select, StatusChip, Who, type Column,
+} from "@/components/kit";
+import { Pills } from "@/components/integrations/devParts";
 import { Seo } from "@/components/Seo";
 import { useSensitiveConfirm } from "@/features/admin-finance/useSensitiveConfirm";
 import { useOpsShowcase } from "@/features/sub/ops/useOpsShowcase";
@@ -14,11 +17,23 @@ import type { TeamMember, TeamRole } from "@/features/sub/ops/opsTypes";
 import { ROLES, ROLE_ORDER, canDeactivate, inviteErrors, inviteLeft, type InviteErrors } from "@/features/sub/ops/teamModel";
 import { fmtAgo, fmtDateTime, parseMoney } from "@/features/sub/ops/opsFormat";
 import { KeyRows, PanelBlock, SidePanel } from "@/features/sub/ops/SidePanel";
-import { NotYet, St, rise } from "@/features/sub/ops/OpsParts";
+import { NotYet, St } from "@/features/sub/ops/OpsParts";
 import "@/features/sub/ops/ops.css";
+import "./equipe.css";
 
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const displayName = (m: TeamMember) => m.name || m.email.split("@")[0]!;
+type View = "todos" | "dinheiro" | "tfa";
+/** O que cada papel pode, em linhas de sim ou não (painel do convite). */
+const CAN_ROWS: Array<[string, (r: TeamRole) => boolean]> = [
+  ["Ver saldo, extrato e relatórios", (r) => r !== "dev"],
+  ["Criar transferências e lotes", (r) => r === "admin" || r === "financeiro" || r === "operador"],
+  ["Devolver um Pix recebido", (r) => r === "admin" || r === "financeiro"],
+  ["Aprovar envios na sua alçada", (r) => ROLES[r].approves],
+  ["Ver chaves de API e webhooks", (r) => r === "admin" || r === "dev"],
+  ["Mudar equipe e alçadas", (r) => r === "admin"],
+];
+const SHORT: Record<TeamRole, string> = { admin: "Tudo, menos remover o dono", financeiro: "Envios, lotes e devoluções", operador: "Cobranças, subcontas e MED", dev: "API, webhooks e logs", leitura: "Só consulta" };
 
 export default function Equipe() {
   const { data, loading } = useOpsShowcase();
@@ -26,6 +41,9 @@ export default function Equipe() {
   useEffect(() => { if (data && !team) setTeam(data.team.members); }, [data, team]);
   const [openId, setOpenId] = useState<string | null>(null);
   const [inviting, setInviting] = useState(false);
+  const [view, setView] = useState<View>("todos");
+  const [q, setQ] = useState("");
+  const [showRoles, setShowRoles] = useState(false);
   const sensitive = useSensitiveConfirm("Confirme sua senha");
 
   const list = team ?? [];
@@ -50,59 +68,104 @@ export default function Equipe() {
     );
   }
 
+  const ownerTfa = active.some((m) => m.owner && m.twoFactor);
+  const moneyRoles = (m: TeamMember) => ROLES[m.role].approves || m.role === "financeiro" || m.role === "operador";
+  const people = rows.filter((m) => m.status !== "convidado");
+  const viewCounts = { todos: people.length, dinheiro: people.filter((m) => m.status === "ativo" && moneyRoles(m)).length, tfa: active.filter((m) => !m.twoFactor).length };
+  const term = q.trim().toLowerCase();
+  const shownPeople = people.filter((m) => (view === "todos" || (view === "dinheiro" ? m.status === "ativo" && moneyRoles(m) : m.status === "ativo" && !m.twoFactor))
+    && (!term || m.name.toLowerCase().includes(term) || m.email.toLowerCase().includes(term)));
+  const rule = data?.team.rule ?? { one: 0, two: 0 };
+
   const columns: Column<TeamMember>[] = [
     { key: "who", header: "Pessoa", primary: true, cell: (m) => (
-      <span className="op-cell-lead"><Avatar name={displayName(m)} size="sm" />
-        <span><b>{m.name || "Convite enviado"}{m.owner ? <span className="op-tag" data-tone="brand" style={{ marginLeft: 6 }}>Dono</span> : null}</b><small>{m.email}</small></span></span>
+      <Who lead={<Initials name={displayName(m)} tone={m.owner ? "or" : undefined} />} title={<>{m.name}{m.owner ? <span className="cn-mut" style={{ fontWeight: 400 }}> (dono)</span> : null}</>} sub={m.email} />
     ) },
-    { key: "role", header: "Papel", mobileEnd: true, cell: (m) => <span className="op-tag">{ROLES[m.role].label}</span> },
-    { key: "limit", header: "Alçada", align: "end", cell: (m) => m.owner ? <span className="op-muted">Sem limite</span> : m.approvalLimit == null ? <span className="op-muted">Não aprova</span> : <Money value={m.approvalLimit} /> },
-    { key: "2fa", header: "2FA", hideOnMobile: true, cell: (m) => m.status === "convidado" ? <span className="op-muted">—</span> : <St tone={m.twoFactor ? "ok" : "warn"}>{m.twoFactor ? "Ativo" : "Pendente"}</St> },
-    { key: "last", header: "Último acesso", hideOnMobile: true, cell: (m) => <span className="op-muted">{m.status === "convidado" ? inviteLeft(m.expiresAt) : fmtAgo(m.lastAccess)}</span> },
-    { key: "status", header: "Situação", cell: (m) => <St tone={m.status === "ativo" ? "ok" : m.status === "convidado" ? "run" : "neutral"}>{m.status === "ativo" ? "Ativo" : m.status === "convidado" ? "Convidado" : "Desativado"}</St> },
+    { key: "role", header: "Papel", cell: (m) => m.owner ? <StatusChip tone="or" plain>Dono</StatusChip> : <StatusChip plain>{ROLES[m.role].label}</StatusChip> },
+    { key: "limit", header: "Aprova sozinha", cell: (m) => (
+      <span className="eq-two"><b>{m.owner ? "Sem limite" : m.approvalLimit == null ? "Não aprova" : `Até ${brl(m.approvalLimit)}`}</b><small>{SHORT[m.role].toLowerCase()}</small></span>
+    ) },
+    { key: "status", header: "Situação", cell: (m) => (
+      <span className="eq-two">
+        <St tone={m.status === "ativo" ? "ok" : "neutral"}>{m.status === "ativo" ? "Ativo" : "Desativado"}</St>
+        <small>{m.twoFactor ? "2FA ativo" : <span className="cn-tone-warn">2FA pendente</span>}{m.lastAccess ? `, ${fmtAgo(m.lastAccess)}` : ""}</small>
+      </span>
+    ) },
+    { key: "act", header: <span className="cn-sr">Ações</span>, align: "end", cell: (m) => <IconButton label={`Abrir ${displayName(m)}`} size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); setOpenId(m.id); }}><MoreHorizontal aria-hidden /></IconButton> },
   ];
 
   return (
     <CnRoot area="seller">
       <Seo title="Equipe e permissões | CoinPag Sub" description="Quem acessa e o que pode fazer." path="/equipe" noindex />
       <main className="cn-page op-page">
-        <PageHeader className="cn-rise" stack title="Equipe e permissões" subtitle="Cada pessoa só com o que precisa, e dinheiro saindo só com a aprovação certa."
-          actions={<Button variant="primary" icon={<MailPlus />} onClick={() => setInviting(true)} disabled={!team}>Convidar pessoa</Button>} />
+        <PageHeader className="cn-rise" title="Equipe e permissões" subtitle="Cada pessoa só com o que precisa, e dinheiro saindo só com a aprovação certa."
+          actions={<Button variant="primary" icon={<UserPlus aria-hidden />} onClick={() => setInviting(true)} disabled={!team}>Convidar pessoa</Button>} />
 
         {active.some((m) => !m.twoFactor) && (
-          <Notice tone="warn" className="cn-rise" title="2FA é obrigatório">
-            {active.filter((m) => !m.twoFactor).map((m) => m.name).join(", ")} ainda não {active.filter((m) => !m.twoFactor).length === 1 ? "ativou" : "ativaram"} a verificação em duas etapas. Sem ela, a pessoa só vê; não envia nem aprova.
-          </Notice>
+          <Note tone="warn" icon={ShieldAlert} className="cn-rise">
+            <b>2FA é obrigatório.</b> {active.filter((m) => !m.twoFactor).map((m) => m.name).join(", ")} ainda não {active.filter((m) => !m.twoFactor).length === 1 ? "ativou" : "ativaram"} a verificação em duas etapas. Sem ela, a pessoa só vê; não envia nem aprova.
+          </Note>
         )}
 
-        <MetricStrip className="cn-rise" label="Resumo da equipe" columns={4} items={[
-          { label: "Pessoas ativas", icon: <UsersRound />, tone: "blue", loading: !team, value: String(active.length), foot: ((n) => n === 0 ? "nenhuma desativada" : n === 1 ? "1 desativada" : `${n} desativadas`)(list.filter((m) => m.status === "desativado").length) },
-          { label: "Convites abertos", icon: <MailPlus />, tone: "sky", loading: !team, value: String(invites.length), foot: "valem 72 horas" },
-          { label: "2FA ativo", icon: <ShieldCheck />, tone: "teal", loading: !team, value: <>{tfa}<sub> de {active.length}</sub></>, foot: "obrigatório para todos" },
-          { label: "Aprovação dupla", icon: <Icon name="shield" />, tone: "amber", loading: !team, value: <Money size="lg" value={data?.team.rule.two ?? 0} />, foot: `acima disso, 2 aprovações; acima de ${brl(data?.team.rule.one ?? 0)}, 1` },
-        ]} />
+        <Grid cols="main" className="cn-rise">
+          <Card aria-label="Pessoas" className="eq-card">
+            <FilterBar search={<SearchInput label="Buscar pessoa" placeholder="Nome ou e-mail" value={q} onChange={(e) => setQ(e.target.value)} />}>
+              <Pills<View> label="Filtrar pessoas" value={view} onChange={setView} items={[
+                { value: "todos", label: "Todos", count: viewCounts.todos },
+                { value: "dinheiro", label: "Podem mover dinheiro", count: viewCounts.dinheiro },
+                { value: "tfa", label: "2FA pendente", count: viewCounts.tfa },
+              ]} />
+            </FilterBar>
+            <DataTable className="eq-tbl" caption="Pessoas da equipe" columns={columns} rows={shownPeople} rowKey={(m) => m.id} loading={!team} skeletonRows={6} onRowClick={(m) => setOpenId(m.id)} selectedKey={openId}
+              mobileRow={(m) => ({ lead: <Initials name={displayName(m)} tone={m.owner ? "or" : undefined} />, title: m.name, sub: `${m.owner ? "Dono" : ROLES[m.role].label}, ${m.owner ? "sem limite" : m.approvalLimit == null ? "não aprova" : `aprova até ${brl(m.approvalLimit)}`}`,
+                value: <St tone={m.status === "ativo" ? (m.twoFactor ? "ok" : "warn") : "neutral"}>{m.status !== "ativo" ? "Desativado" : m.twoFactor ? "Ativo" : "2FA pendente"}</St> })}
+              empty={people.length === 0
+                ? { title: "Só você por aqui", text: "Convide sua equipe para dividir o trabalho e ligar a aprovação dupla.", actions: <Button variant="primary" icon={<UserPlus />} onClick={() => setInviting(true)}>Convidar pessoa</Button> }
+                : { title: "Ninguém com esse filtro", text: "Troque o filtro ou limpe a busca." }} />
+            <div className="cn-card-foot">
+              <span>{people.length} {people.length === 1 ? "pessoa" : "pessoas"}{ownerTfa ? ", sempre pelo menos 1 dono com 2FA ativo" : ""}</span>
+              <button type="button" className="cn-link" onClick={() => setShowRoles((v) => !v)}>{showRoles ? "Esconder os papéis" : "Ver o que cada papel pode"}</button>
+            </div>
+          </Card>
 
-        <Card className="cn-rise" style={rise(3)} aria-label="Pessoas">
-            <div className="op-card-h"><div><h2>Pessoas</h2><p>Toque numa pessoa para mudar papel, alçada ou desativar.</p></div></div>
-            <DataTable className="op-tw-team" caption="Pessoas da equipe" columns={columns} rows={rows} rowKey={(m) => m.id} loading={!team} skeletonRows={6} onRowClick={(m) => setOpenId(m.id)} selectedKey={openId}
-              empty={{ title: "Só você por aqui", text: "Convide sua equipe para dividir o trabalho e ligar a aprovação dupla.", actions: <Button variant="primary" icon={<MailPlus />} onClick={() => setInviting(true)}>Convidar pessoa</Button> }} />
-        </Card>
-        <div className="op-grid op-grid--2">
-            <Card className="cn-rise" style={rise(4)} aria-label="Papéis">
-              <div className="op-card-h"><div><h2>Papéis</h2><p>O que cada papel pode fazer.</p></div></div>
-              <ul className="opeq-roles">
-                {ROLE_ORDER.map((r) => <li key={r}><b>{ROLES[r].label}</b><span className="op-small">{list.filter((m) => m.role === r && m.status !== "desativado").length} {list.filter((m) => m.role === r && m.status !== "desativado").length === 1 ? "pessoa" : "pessoas"}</span><p>{ROLES[r].can}</p></li>)}
-              </ul>
-            </Card>
-            <Card className="cn-rise" style={rise(5)} aria-label="Regra de aprovação">
-              <div className="op-card-h"><div><h2>Regra de aprovação</h2><p>Quem cria um envio não aprova o mesmo envio.</p></div></div>
-              <div className="op-card-b opeq-rule">
-                <div><span>Até {brl(data?.team.rule.one ?? 0)}</span><b className="op-strong">Sai direto</b></div>
-                <div><span>Acima de {brl(data?.team.rule.one ?? 0)}</span><b className="op-strong">1 aprovação</b></div>
-                <div><span>Acima de {brl(data?.team.rule.two ?? 0)}</span><b className="op-strong">2 aprovações</b></div>
+          <aside className="eq-side" aria-label="Regras e convites">
+            <Card aria-label="Aprovação de envios">
+              <CardHead title="Aprovação de envios" description="Vale para transferências e lotes" />
+              <div className="cn-card-body">
+                <ol className="eq-rule">
+                  <li><b>0</b><span><strong>Até {brl(rule.one)}</strong><small>Sai direto, sem aprovação</small></span></li>
+                  <li><b>1</b><span><strong>Acima de {brl(rule.one)}</strong><small>Precisa de 1 aprovador</small></span></li>
+                  <li><b>2</b><span><strong>Acima de {brl(rule.two)}</strong><small>Precisa de 2 aprovadores</small></span></li>
+                </ol>
+                <Note icon={Info}>Quem cria o envio nunca aprova o próprio envio.</Note>
               </div>
             </Card>
-        </div>
+            <Card aria-label="Convites pendentes">
+              <CardHead title="Convites pendentes" description="Cada convite vale 72 horas" />
+              <div className="cn-card-body">
+                {invites.length === 0 ? <p className="cn-small cn-mut">Nenhum convite aberto.</p> : invites.map((m) => (
+                  <div key={m.id} className="eq-inv">
+                    <span className="cn-av" data-shape="sq" aria-hidden><Mail /></span>
+                    <span className="eq-two min-w-0 flex-1"><b className="truncate">{m.email}</b><small>{ROLES[m.role].label}, {inviteLeft(m.expiresAt).toLowerCase()}</small></span>
+                    <Button size="sm" onClick={() => setOpenId(m.id)}>Abrir</Button>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </aside>
+        </Grid>
+
+        {showRoles && (
+          <Card className="cn-rise" aria-label="Papéis">
+            <CardHead title="O que cada papel pode" description="O papel define o que a pessoa vê e faz. A alçada define até quanto ela aprova." />
+            <div className="eq-matrix" role="table" aria-label="Permissões por papel">
+              <div role="row" className="eq-mx-h"><span role="columnheader" /> {ROLE_ORDER.map((r) => <span role="columnheader" key={r}>{ROLES[r].label}</span>)}</div>
+              {CAN_ROWS.map(([label, fn]) => (
+                <div role="row" key={label}><span role="rowheader">{label}</span>{ROLE_ORDER.map((r) => <span role="cell" key={r} data-on={fn(r) || undefined}>{fn(r) ? <Check aria-label="Pode" /> : <X aria-label="Não pode" />}</span>)}</div>
+              ))}
+            </div>
+          </Card>
+        )}
       </main>
 
       <MemberPanel m={open} team={list} onClose={() => setOpenId(null)}
@@ -175,33 +238,43 @@ function InviteDialog({ open, onOpenChange, team, onInvite }: { open: boolean; o
   const [role, setRole] = useState<TeamRole | "">("");
   const [raw, setRaw] = useState("");
   const [errors, setErrors] = useState<InviteErrors>({});
-  useEffect(() => { if (open) { setEmail(""); setRole(""); setRaw(""); setErrors({}); } }, [open]);
+  useEffect(() => { if (open) { setEmail(""); setRole("financeiro"); setRaw(""); setErrors({}); } }, [open]);
+  const shown: TeamRole = role || "financeiro";
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} size="md" title="Convidar pessoa" description="O convite vale por 72 horas. A pessoa ativa o 2FA ao entrar."
+    <Dialog open={open} onOpenChange={onOpenChange} size="xl" title="Convidar pessoa" description="Ela recebe um e-mail, cria a senha e liga o 2FA antes do primeiro acesso."
       onSubmit={(e) => {
         e.preventDefault();
-        const approvalLimit = parseMoney(raw);
+        const approvalLimit = role && ROLES[role].approves ? parseMoney(raw) : null;
         const errs = inviteErrors({ email, role, approvalLimit }, team);
         setErrors(errs);
         if (Object.keys(errs).length || !role) return;
         onInvite({ id: `tm_${Date.now()}`, name: "", email: email.trim().toLowerCase(), role, approvalLimit: ROLES[role].approves ? approvalLimit : null, twoFactor: false, lastAccess: null, status: "convidado",
           invitedAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 72 * 3_600_000).toISOString() });
       }}
-      footerLead="Pede a sua senha."
-      footer={<><Button variant="ghost" onClick={() => onOpenChange(false)}>Cancelar</Button><Button type="submit" variant="primary" icon={<MailPlus />}>Enviar convite</Button></>}>
-      <Field label="E-mail" error={errors.email}>{(c) => <Input {...c} type="email" autoComplete="off" value={email} onChange={(e) => { setEmail(e.target.value); setErrors((x) => ({ ...x, email: undefined })); }} placeholder="nome@suaempresa.com.br" />}</Field>
-      <Field label="Papel" error={errors.role}>
-        {() => (
-          <div className="op-choice" role="group" aria-label="Papel" style={{ gridTemplateColumns: "minmax(0, 1fr)" }}>
-            {ROLE_ORDER.map((r) => <button key={r} type="button" aria-pressed={role === r} onClick={() => { setRole(r); setErrors((x) => ({ ...x, role: undefined })); }}>{ROLES[r].label}<small>{ROLES[r].can}</small></button>)}
-          </div>
-        )}
-      </Field>
-      {role && ROLES[role].approves && (
-        <Field label="Alçada de aprovação" error={errors.approvalLimit} hint="Valor máximo que a pessoa aprova sozinha. R$ 0,00 = cria envios mas não aprova.">
-          {(c) => <Input {...c} money prefix="R$" inputMode="decimal" value={raw} onChange={(e) => { setRaw(e.target.value.replace(/[^\d.,]/g, "")); setErrors((x) => ({ ...x, approvalLimit: undefined })); }} />}
-        </Field>
-      )}
+      footerLead="O convite vale 72 horas e pede a sua senha"
+      footer={<><Button variant="ghost" onClick={() => onOpenChange(false)}>Cancelar</Button><Button type="submit" variant="primary" icon={<Send aria-hidden />}>Enviar convite</Button></>}>
+      <div className="eq-inv-grid">
+        <div className="eq-inv-form">
+          <Field label="E-mail de trabalho" error={errors.email}>{(c) => <Input {...c} type="email" autoComplete="off" value={email} onChange={(e) => { setEmail(e.target.value); setErrors((x) => ({ ...x, email: undefined })); }} placeholder="nome@suaempresa.com.br" />}</Field>
+          <Field label="Papel" error={errors.role}>
+            {() => (
+              <div className="eq-roles" role="radiogroup" aria-label="Papel">
+                {ROLE_ORDER.map((r) => <ChoiceCard key={r} title={ROLES[r].label} sub={SHORT[r]} checked={role === r} onSelect={() => { setRole(r); setErrors((x) => ({ ...x, role: undefined })); }} />)}
+              </div>
+            )}
+          </Field>
+          {role && ROLES[role].approves ? (
+            <Field label="Pode aprovar sozinha até" error={errors.approvalLimit} hint="Acima disso, o envio pede outra aprovação. R$ 0,00 = cria envios mas não aprova.">
+              {(c) => <Input {...c} money prefix="R$" inputMode="decimal" value={raw} onChange={(e) => { setRaw(e.target.value.replace(/[^\d.,]/g, "")); setErrors((x) => ({ ...x, approvalLimit: undefined })); }} />}
+            </Field>
+          ) : role ? <p className="cn-small cn-mut">{ROLES[role].label} não aprova envios.</p> : null}
+        </div>
+        <div className="eq-can" aria-live="polite">
+          <b>O que {/^[AEIOU]/.test(ROLES[shown].label) ? "o" : "o"} {ROLES[shown].label} pode</b>
+          <ul>{CAN_ROWS.map(([label, fn]) => <li key={label} data-on={fn(shown) || undefined}>{fn(shown) ? <Check aria-hidden /> : <X aria-hidden />}{label}</li>)}</ul>
+          <p>{ROLES[shown].can}.</p>
+        </div>
+      </div>
     </Dialog>
   );
 }
