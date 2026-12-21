@@ -74,8 +74,8 @@
 @media (max-width: 760px) {
   [data-cn] .pf-kyb-h { flex-direction: column; gap: 6px; padding: 16px 16px 4px; }
   [data-cn] .pf-kyb ul, [data-cn] .pf-cdata dl { padding-left: 16px; padding-right: 16px; }
-  [data-cn] .pf-kyb li { flex-wrap: wrap; }
-  [data-cn] .pf-kyb li > .cn-st { margin-left: 48px; }
+  [data-cn] .pf-kyb li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; row-gap: 8px; }
+  [data-cn] .pf-kyb li > .cn-st { grid-column: 2; justify-self: start; }
   [data-cn] .pf-cdata-foot { padding: 6px 16px 10px; }
 }
 

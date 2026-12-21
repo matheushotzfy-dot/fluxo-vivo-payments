@@ -49,8 +49,8 @@ export function WithdrawDialog(p: WithdrawDialogProps) {
       open={p.open}
       onOpenChange={p.onOpenChange}
       size="xl"
-      title="Solicitar saque"
-      description="O dinheiro sai do seu saldo disponível, por Pix, para a chave que você escolher."
+      title="Sacar para a conta da empresa"
+      description="O dinheiro sai do saldo disponível, por Pix, para a chave da empresa que você escolher."
       busy={p.busy}
       error={p.error}
       onSubmit={p.onSubmit}

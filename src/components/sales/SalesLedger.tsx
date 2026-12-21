@@ -101,7 +101,7 @@ export function SalesLedger(p: SalesLedgerProps) {
               <Select aria-label="Filtrar por produto" className="vd-product" value={p.productId || ALL} onValueChange={(v) => p.onProduct(v === ALL ? "" : v)}
                 options={[{ value: ALL, label: "Todos os produtos" }, ...p.productOptions.map((o) => ({ value: o.id, label: o.name }))]} />
             )}
-            <SearchInput label="Buscar vendas" placeholder="Cliente, e-mail ou ID" value={p.search} onChange={(e) => p.onSearch(e.target.value)} className="vd-search" />
+            <SearchInput label="Buscar transações" placeholder="Pagador, e-mail ou ID" value={p.search} onChange={(e) => p.onSearch(e.target.value)} className="vd-search" />
           </>
         )}
       >

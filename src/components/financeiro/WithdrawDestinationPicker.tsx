@@ -74,7 +74,7 @@ export function WithdrawDestinationPicker({ pixKeys, pickedKey, onPickKey, copyP
         label="Tipo de destino"
         value={isCopyPaste ? "code" : "keys"}
         onChange={selectMode}
-        items={[{ value: "keys", label: "Minhas chaves", count: pixKeys.length || undefined }, { value: "code", label: "Copia e Cola" }]}
+        items={[{ value: "keys", label: "Chaves da empresa", count: pixKeys.length || undefined }, { value: "code", label: "Copia e Cola" }]}
         className="fn-dest-seg"
       />
 
