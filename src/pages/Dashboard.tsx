@@ -118,7 +118,9 @@ export default function Dashboard() {
   const kyc = useKycStatus();
   const privacy = usePrivacyMode();
   const dayKey = useSpDay();
-  const showcase = useSubShowcase();
+  // Vitrine: os números da gateway de exemplo só para a conta aprovada; a conta nova (persona seller-novo) mostra os estados vazios.
+  const rawShowcase = useSubShowcase();
+  const showcase = rawShowcase && (!kyc.resolved || kyc.approved) ? rawShowcase : null;
   // Vitrine: a agenda de liquidação e o volume por dia vêm dos mesmos dados das telas Liquidação e Relatórios.
   const vitrine = useVitrine();
   const ops = useOpsShowcase().data;

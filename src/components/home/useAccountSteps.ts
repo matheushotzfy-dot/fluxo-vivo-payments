@@ -48,9 +48,9 @@ export function useAccountSteps(): AccountStep[] | null {
     const profileDone = Boolean(profile.full_name && (profile.phone || profile.document_number || profile.document_number_masked));
     const inReview = profile.account_status === "pending_review";
     return [
-      { id: "perfil", label: "Perfil e contato", desc: "Nome, telefone e documento", to: "/perfil", done: profileDone },
-      { id: "kyc", label: "Identidade", desc: kyc.rejected ? "Reprovada: corrija e envie de novo" : "Documento com foto e selfie", to: "/perfil?tab=identidade&scrollTo=kyc", done: (hasDocs || inReview) && !kyc.rejected },
-      { id: "payout", label: "Recebimento", desc: "Conta bancária ou chave Pix", to: "/financeiro/config", done: hasPayout },
+      { id: "perfil", label: "Dados da empresa", desc: "Responsável, contato e endereço", to: "/perfil", done: profileDone },
+      { id: "kyc", label: "Verificação da empresa", desc: kyc.rejected ? "Reprovada: corrija e envie de novo" : "Documentos da empresa e do responsável", to: "/perfil?tab=identidade&scrollTo=kyc", done: (hasDocs || inReview) && !kyc.rejected },
+      { id: "payout", label: "Conta para saque", desc: "Chave Pix ou conta bancária da empresa", to: "/financeiro/config", done: hasPayout },
       { id: "ativacao", label: "Liberação final", desc: inReview ? "Em análise pela equipe" : "Aprovação da equipe CoinPag", to: "/perfil?tab=identidade", done: false },
     ];
   }, [kyc.resolved, kyc.showOnboarding, kyc.rejected, approved, profile, hasDocs, hasPayout]);
