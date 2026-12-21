@@ -112,3 +112,19 @@
 @media (prefers-reduced-motion: reduce) { [data-cn].pxc-dialog { animation: none; } [data-cn] .pxc-wait-dot { animation: none; } }
 [data-cn] .pxc-ticket[data-step="qr"] { --notch: 102px; }
 [data-cn] .pxc-qr { margin-top: 36px; }
+
+/* Tema da CoinPag Sub (seller/site, escuro com laranja): troca o azul da marca antiga pelas cores do tema. */
+:is([data-cn="seller"], [data-cn="site"]).pxc-dialog { box-shadow: var(--cn-shadow-3), 0 0 0 1px var(--cn-hair-2, rgb(255 255 255 / .11)); }
+:is([data-cn="seller"], [data-cn="site"]) .pxc-badge { background: var(--cn-grad); color: var(--cn-on-grad); box-shadow: var(--cn-glow); }
+:is([data-cn="seller"], [data-cn="site"]) .pxc-badge .cn-icon-f { fill: rgb(22 10 2 / .18); }
+:is([data-cn="seller"], [data-cn="site"]) .pxc-amount:focus-within { box-shadow: 0 0 0 3px rgb(var(--cn-accent) / .3); }
+:is([data-cn="seller"], [data-cn="site"]) .pxc-track li[data-state="now"] > span { background: var(--cn-grad); color: var(--cn-on-grad); box-shadow: 0 0 0 5px rgb(var(--cn-accent) / .18); }
+:is([data-cn="seller"], [data-cn="site"]) .pxc-stage {
+  background: radial-gradient(420px 300px at 85% 8%, rgb(255 122 26 / .28), transparent 70%), radial-gradient(360px 260px at 10% 100%, rgb(255 154 77 / .1), transparent 70%), linear-gradient(160deg, #1A1A1E 0%, #121214 55%, #0C0C0E 100%);
+  box-shadow: inset 1px 0 0 var(--cn-hair, rgb(255 255 255 / .07));
+}
+:is([data-cn="seller"], [data-cn="site"]) .pxc-deco { opacity: .35; }
+:is([data-cn="seller"], [data-cn="site"]) .pxc-ticket-wrap { filter: drop-shadow(0 26px 30px rgb(0 0 0 / .5)) drop-shadow(0 3px 6px rgb(0 0 0 / .3)); }
+:is([data-cn="seller"], [data-cn="site"]) .pxc-ticket { background: rgb(var(--cn-surface-2)); box-shadow: inset 0 0 0 1px var(--cn-hair-2, rgb(255 255 255 / .11)); }
+:is([data-cn="seller"], [data-cn="site"]) .pxc-ticket::after { border-top-color: rgb(255 255 255 / .14); }
+:is([data-cn="seller"], [data-cn="site"]) .pxc-done { background: linear-gradient(135deg, #5BE3A3, #2FBF78); color: #04140B; box-shadow: 0 0 0 10px rgb(61 214 140 / .14), 0 16px 30px -10px rgb(61 214 140 / .5); }

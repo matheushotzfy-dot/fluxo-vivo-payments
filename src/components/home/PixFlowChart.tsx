@@ -29,14 +29,40 @@ function niceMax(max: number): { top: number; step: number } {
   const step = (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * mag;
   return { top: step * 4, step };
 }
-function curve(pts: Array<[number, number]>): string {
-  if (pts.length === 0) return "";
-  let d = `M${pts[0]![0].toFixed(1)} ${pts[0]![1].toFixed(1)}`;
-  for (let i = 1; i < pts.length; i++) {
-    const a = pts[i - 1]!, b = pts[i]!, mx = (a[0] + b[0]) / 2;
-    d += ` C${mx.toFixed(1)} ${a[1].toFixed(1)} ${mx.toFixed(1)} ${b[1].toFixed(1)} ${b[0].toFixed(1)} ${b[1].toFixed(1)}`;
+/**
+ * Curva monótona (Fritsch–Carlson): passa por todos os pontos sem passar do maior nem do menor vizinho,
+ * então nunca desenha vale abaixo de zero nem pico acima do valor real.
+ */
+export function curve(pts: Array<[number, number]>): string {
+  const n = pts.length;
+  if (n === 0) return "";
+  const f = (v: number) => v.toFixed(1);
+  let d = `M${f(pts[0]![0])} ${f(pts[0]![1])}`;
+  if (n === 1) return d;
+  if (n === 2) return `${d} L${f(pts[1]![0])} ${f(pts[1]![1])}`;
+  const dx: number[] = [], m: number[] = [];
+  for (let i = 0; i < n - 1; i++) { dx.push(pts[i + 1]![0] - pts[i]![0]); m.push(dx[i] === 0 ? 0 : (pts[i + 1]![1] - pts[i]![1]) / dx[i]!); }
+  const t: number[] = [m[0]!];
+  for (let i = 1; i < n - 1; i++) t.push(m[i - 1]! * m[i]! <= 0 ? 0 : (m[i - 1]! + m[i]!) / 2);
+  t.push(m[n - 2]!);
+  for (let i = 0; i < n - 1; i++) {
+    if (m[i] === 0) { t[i] = 0; t[i + 1] = 0; continue; }
+    const a = t[i]! / m[i]!, b = t[i + 1]! / m[i]!, h = a * a + b * b;
+    if (h > 9) { const k = 3 / Math.sqrt(h); t[i] = k * a * m[i]!; t[i + 1] = k * b * m[i]!; }
+  }
+  for (let i = 0; i < n - 1; i++) {
+    const [x0, y0] = pts[i]!, [x1, y1] = pts[i + 1]!, h = dx[i]! / 3;
+    d += ` C${f(x0 + h)} ${f(y0 + t[i]! * h)} ${f(x1 - h)} ${f(y1 - t[i + 1]! * h)} ${f(x1)} ${f(y1)}`;
   }
   return d;
+}
+
+/** Poucos pontos com valor (dados reais esparsos): barras em vez de curva, para não inventar um caminho entre eles. */
+export function preferBars(points: Array<{ in: number; out: number }>): boolean {
+  const n = points.length;
+  if (n === 0) return false;
+  const filled = points.filter((p) => p.in > 0 || p.out > 0).length;
+  return filled > 0 && (filled <= 3 || filled / n < 0.6);
 }
 
 export interface PixFlowChartProps {
@@ -70,8 +96,10 @@ export function PixFlowChart(p: PixFlowChartProps) {
   const totalIn = p.points.reduce((s, x) => s + x.in, 0);
   const totalOut = p.points.reduce((s, x) => s + x.out, 0);
   const { top, step } = niceMax(Math.max(0, ...p.points.map((x) => Math.max(x.in, x.out))));
-  const X = (i: number) => L + (n <= 1 ? 0 : (i / (n - 1)) * (w - L - R));
-  const Y = (v: number) => T + (1 - v / top) * (H - T - B);
+  const bars = preferBars(p.points);
+  const band = (w - L - R) / Math.max(1, n);
+  const X = (i: number) => (bars ? L + band * (i + 0.5) : L + (n <= 1 ? 0 : (i / (n - 1)) * (w - L - R)));
+  const Y = (v: number) => T + (1 - Math.max(0, v) / top) * (H - T - B);
   const inPts = p.points.map((x, i) => [X(i), Y(x.in)] as [number, number]);
   const outPts = p.points.map((x, i) => [X(i), Y(x.out)] as [number, number]);
   const lineIn = curve(inPts);
@@ -81,10 +109,11 @@ export function PixFlowChart(p: PixFlowChartProps) {
   const mask = (v: number) => (p.hidden ? "R$ ••••" : formatBRL(v));
 
   const onMove = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (n < 2) return;
+    if (n < 1 || (!bars && n < 2)) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const x = ((e.clientX - rect.left) / rect.width) * w;
-    setHover(Math.max(0, Math.min(n - 1, Math.round(((x - L) / (w - L - R)) * (n - 1)))));
+    const at = bars ? Math.floor((x - L) / band) : Math.round(((x - L) / (w - L - R)) * (n - 1));
+    setHover(Math.max(0, Math.min(n - 1, at)));
   };
 
   return (
@@ -123,7 +152,16 @@ export function PixFlowChart(p: PixFlowChartProps) {
                   <text x={L - 8} y={Y(step * k) + 4} textAnchor="end" className="hm-ch-ax">{p.hidden && k > 0 ? "•••" : axisLabel(step * k)}</text>
                 </g>
               ))}
-              {n > 1 && !empty && (
+              {bars && !empty && p.points.map((x, i) => {
+                const bw = Math.max(3, Math.min(14, band * 0.28));
+                return (
+                  <g key={`b${i}`}>
+                    {x.in > 0 && <rect x={X(i) - bw - 1} y={Y(x.in)} width={bw} height={Math.max(2, Y(0) - Y(x.in))} rx={Math.min(4, bw / 2)} className="hm-ch-bar-in" />}
+                    {x.out > 0 && <rect x={X(i) + 1} y={Y(x.out)} width={bw} height={Math.max(2, Y(0) - Y(x.out))} rx={Math.min(4, bw / 2)} className="hm-ch-bar-out" />}
+                  </g>
+                );
+              })}
+              {!bars && n > 1 && !empty && (
                 <>
                   <path d={`${lineIn} L${X(n - 1).toFixed(1)} ${Y(0)} L${L} ${Y(0)} Z`} fill={`url(#${id}-g)`} />
                   <path d={curve(outPts)} className="hm-ch-out" />
@@ -136,11 +174,11 @@ export function PixFlowChart(p: PixFlowChartProps) {
               {hv && hover !== null && (
                 <g className="hm-ch-hover">
                   <line x1={X(hover)} x2={X(hover)} y1={T} y2={H - B} />
-                  <circle cx={X(hover)} cy={inPts[hover]![1]} r="4" className="hm-ch-dot-in" />
+                  {!bars && <circle cx={X(hover)} cy={inPts[hover]![1]} r="4" className="hm-ch-dot-in" />}
                 </g>
               )}
               {p.points.map((x, i) => (i % every === 0 || i === n - 1) && (i === n - 1 || n - 1 - i >= every) ? (
-                <text key={i} x={X(i)} y={H - 8} textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"} className={i === n - 1 ? "hm-ch-ax hm-ch-ax-on" : "hm-ch-ax"}>{x.label}</text>
+                <text key={i} x={X(i)} y={H - 8} textAnchor={bars ? "middle" : i === 0 ? "start" : i === n - 1 ? "end" : "middle"} className={i === n - 1 ? "hm-ch-ax hm-ch-ax-on" : "hm-ch-ax"}>{x.label}</text>
               ) : null)}
             </svg>
             {empty && <p className="hm-ch-empty">Nenhuma entrada ou saída no período.</p>}

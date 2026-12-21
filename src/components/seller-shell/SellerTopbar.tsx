@@ -38,14 +38,14 @@ function Seg({ label, on, off, dot }: { label: string; on: string; off: string; 
 
 /**
  * Topo do painel (não é uma barra: as peças ficam à direita do título da página): busca (Ctrl K),
- * Produção/Teste, BRL/USD, ocultar valores, sino e a conta. No celular ficam só o sino e a conta.
+ * Produção/Teste, BRL/USD, ocultar valores, sino e a conta. No celular: a marca à esquerda, o sino e a conta à direita.
  */
 export const SellerTopbar = forwardRef<HTMLDivElement, SellerTopbarProps>(function SellerTopbar(p, ref) {
   const who = p.name?.trim() || firstNameOf(p.name);
 
   return (
     <div className="sh-bar" ref={ref}>
-      <Link to="/dashboard" className="cn-brand-tile sh-bar-tile" aria-label="CoinPag Sub, visão geral"><BrandLogo size={26} /></Link>
+      <Link to="/dashboard" className="sh-bar-tile" aria-label="CoinPag Sub, visão geral"><BrandLogo size={30} withWordmark /></Link>
 
       {p.banner && (
         <Link to={p.banner.to} className="sh-kyc" data-tone={p.banner.tone}>

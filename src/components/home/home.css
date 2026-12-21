@@ -90,6 +90,8 @@
 [data-cn] .hm-ch-ax-on { fill: rgb(var(--cn-ink)); font-weight: 650; }
 [data-cn] .hm-ch-in { fill: none; stroke: rgb(var(--cn-accent)); stroke-width: 2.5; stroke-linecap: round; }
 [data-cn] .hm-ch-out { fill: none; stroke: #8B8B93; stroke-width: 1.75; stroke-dasharray: 5 5; }
+[data-cn] .hm-ch-bar-in { fill: rgb(var(--cn-accent)); }
+[data-cn] .hm-ch-bar-out { fill: #6E6E77; }
 [data-cn] .hm-ch-now { stroke: rgb(255 122 26 / .5); stroke-width: 1; stroke-dasharray: 2 4; }
 [data-cn] .hm-ch-dot-in { fill: rgb(var(--cn-accent)); stroke: rgb(var(--cn-surface)); stroke-width: 3; }
 [data-cn] .hm-ch-dot-out { fill: rgb(var(--cn-surface)); stroke: #B4B4BC; stroke-width: 2; }
