@@ -129,6 +129,7 @@ export const handlers: Record<string, Handler> = {
   get_platform_fees: () => FEES,
   get_platform_pauses: () => ({ payments: false, withdrawals: false }),
   get_my_card_release_days: () => 30,
+  get_my_max_ticket: () => 5000,
   get_card_release_days: () => 30,
   get_my_lifetime_revenue: lifetime,
   get_seller_dashboard_stats: sellerStats,

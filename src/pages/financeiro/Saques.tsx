@@ -1,6 +1,6 @@
 import { useMemo, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Clock, FileText, Landmark, MapPin, PauseCircle, Zap } from "lucide-react";
+import { ArrowUpRight, Building2, Clock, Eye, EyeOff, FileText, Hourglass, Landmark, MapPin, PauseCircle, Percent, Send, ShieldCheck, Wallet, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -9,8 +9,8 @@ import { useProfile } from "@/hooks/useProfile";
 import { usePrivacyMode } from "@/hooks/usePrivacyMode";
 import { useLedgerBalance, usePixKeys, useWithdrawals } from "@/hooks/useQueryData";
 import {
-  BalanceCard, Button, Card, CardHead, Cell, CnRoot, DataTable, ErrorState, Icon, IconButton, IconChip, MetricStrip, Money, Notice, PageHeader,
-  Pagination, RowList, SearchInput, Segmented, Skeleton, StatusTag, Toolbar, formatBRL, type Column,
+  Button, Card, Cell, CnRoot, DataTable, ErrorState, IconButton, Money, Notice, PageHeader,
+  Pagination, SearchInput, Segmented, Skeleton, StatusTag, Toolbar, formatBRL, type Column,
 } from "@/components/kit";
 import type { Tables } from "@/integrations/supabase/types";
 import AutoWithdrawalSettings from "@/components/financeiro/AutoWithdrawalSettings";
@@ -26,6 +26,7 @@ import { friendlyError } from "@/lib/friendlyError";
 import { functionErrorMessage } from "@/lib/functionError";
 import { openExternal } from "@/lib/safeUrl";
 import "@/components/financeiro/financeiro.css";
+import "./transferir.css";
 
 const PAGE_SIZE = 8;
 type Withdrawal = Tables<"withdrawals">;
@@ -34,21 +35,11 @@ type Filter = Exclude<WithdrawStatusKey, "other"> | "all";
 const when = (iso: string) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).replace(",", " às");
 const rise = (d: number) => ({ "--d": d }) as CSSProperties;
 
-/** "A liberar" em vidro, para os estados que a `BalanceAgenda` não cobre (carregando, falha, nada retido). */
-function AgendaShell({ total, children }: { total?: ReactNode; children: ReactNode }) {
-  return (
-    <div className="cn-glass cn-agenda fn-agenda-state">
-      <div className="cn-agenda-h"><span>A liberar</span>{total && <b className="cn-v">{total}</b>}</div>
-      {children}
-    </div>
-  );
-}
-
 /** `tabs`: a troca entre Pix e cripto, que o `SaquesHub` só entrega para conta com saque em cripto liberado. */
 export default function Saques({ tabs }: { tabs?: ReactNode } = {}) {
   const { user } = useAuth();
   const { profile, loading: profileLoading } = useProfile();
-  const { hidden } = usePrivacyMode();
+  const { hidden, toggle: toggleHidden } = usePrivacyMode();
   const navigate = useNavigate();
   const pauses = usePlatformPauses();
   const balanceQ = useLedgerBalance();
@@ -76,7 +67,7 @@ export default function Saques({ tabs }: { tabs?: ReactNode } = {}) {
   const hasAddress = !!profile?.zip_code && !!profile?.street && !!profile?.street_number && !!profile?.city && !!profile?.state;
 
   const review = useMemo(() => sumInReview(withdrawals), [withdrawals]);
-  const release = useMemo(() => releaseSlots(retainedQ.data?.items ?? []), [retainedQ.data]);
+  const release = useMemo(() => releaseSlots(retainedQ.data?.items ?? [], new Date(), 4), [retainedQ.data]);
   const counts = useMemo(() => {
     const c: Record<Filter, number> = { all: withdrawals.length, approved: 0, pending: 0, rejected: 0 };
     for (const w of withdrawals) { const k = withdrawStatusKey(w.status); if (k !== "other") c[k] += 1; }
@@ -157,7 +148,7 @@ export default function Saques({ tabs }: { tabs?: ReactNode } = {}) {
         const auto = w.origin === "auto";
         return (
           <Cell
-            lead={<IconChip tone={w.withdrawal_type === "crypto" ? "amber" : auto ? "sky" : "teal"}>{w.withdrawal_type === "crypto" ? <Icon name="withdraw" /> : auto ? <Zap aria-hidden /> : <Icon name="pix" />}</IconChip>}
+            lead={<span className="cn-chipic" data-round data-tone="neutral">{w.withdrawal_type === "crypto" ? <ArrowUpRight aria-hidden /> : auto ? <Zap aria-hidden /> : <ArrowUpRight aria-hidden />}</span>}
             main={d.title}
             sub={<>{d.sub && <span className="cn-code fn-mask">{d.sub}</span>}{auto && <span className="fn-auto">Automático</span>}</>}
           />
@@ -195,130 +186,129 @@ export default function Saques({ tabs }: { tabs?: ReactNode } = {}) {
   ];
 
   const balanceError = balanceQ.isError && balance == null;
-  const agenda = retainedQ.isPending ? (
-    <AgendaShell><div className="fn-agenda-skel"><Skeleton height={30} /><Skeleton height={30} /><Skeleton height={30} /></div></AgendaShell>
-  ) : retainedQ.isError ? (
-    <AgendaShell><p className="fn-agenda-msg">Não deu para ler o que vai liberar.</p><Button size="sm" variant="glass" onClick={() => void retainedQ.refetch()}>Tentar de novo</Button></AgendaShell>
-  ) : release.slots.length === 0 ? (
-    <AgendaShell total={formatBRL(0)}><p className="fn-agenda-msg">Vendas aprovadas que ainda vão cair no saldo aparecem aqui, com o dia de cada parte.</p></AgendaShell>
-  ) : (
-    <div className="cn-glass cn-agenda">
-      <div className="cn-agenda-h"><span>A liberar</span><b className="cn-v">{formatBRL(release.total)}</b></div>
-      <ul>{release.slots.map((s) => <li key={s.key} title={s.title}><em>{s.weekday}<b>{s.day}</b></em><span>{s.label}</span><strong className="cn-v">{formatBRL(s.amount)}</strong></li>)}</ul>
-    </div>
-  );
+  const firstKey = pixKeys[0];
+  const nextSlot = release.slots[0];
 
   return (
     <CnRoot area="seller">
-      <main className="cn-page fn-page">
+      <main className="cn-page fn-page tf-page">
         <PageHeader
           className="cn-rise"
           stack
-          title="Saldo e saques"
-          subtitle={<>O que já é seu, o que <b>ainda vai liberar</b> e cada saque que você pediu.</>}
+          title="Transferir"
+          subtitle="Saque do saldo disponível para a conta bancária da empresa, por Pix."
           actions={tabs}
         />
         <SectionTabs section="money" className="flex min-w-0 cn-rise" />
 
         {pauses.withdrawals && (
           <Notice tone="warn" icon={<PauseCircle aria-hidden />} title="Os saques estão pausados no momento">
-            Não dá para pedir novos saques agora. Seu saldo continua seguro e os pedidos que já estão na fila seguem o fluxo normal. Assim que a equipe liberar, o botão volta a funcionar.
+            Não dá para pedir novos saques agora. O saldo continua seguro e os pedidos que já estão na fila seguem o fluxo normal. Assim que a equipe liberar, o botão volta a funcionar.
           </Notice>
         )}
         {!profileLoading && profile && !hasAddress && (
-          <Notice tone="warn" icon={<MapPin aria-hidden />} title="Falta o seu endereço para sacar"
+          <Notice tone="warn" icon={<MapPin aria-hidden />} title="Falta o endereço da empresa para sacar"
             actions={<Button size="sm" asChild><Link to="/perfil?focus=address">Completar endereço</Link></Button>}>
-            Preencha o endereço no perfil para liberar os saques.
+            Preencha o endereço na conta da empresa para liberar os saques.
           </Notice>
         )}
 
-        <div className="cn-grid fn-top">
-          <div className="cn-col-8 cn-rise" style={rise(1)}>
-            <BalanceCard
-              className="fn-bal"
-              label="Disponível para saque"
-              amount={balanceQ.isPending ? <span className="fn-bal-skel" aria-label="Carregando saldo" /> : balanceError ? (
-                <div className="fn-bal-err" role="alert">
-                  <p>Não conseguimos ler o seu saldo agora.</p>
-                  <Button size="sm" variant="glass" busy={balanceQ.isFetching} onClick={() => void balanceQ.refetch()}>Tentar de novo</Button>
+        <div className="cn-grid tf-top">
+          <section className="cn-card tf-hero cn-col-8 cn-rise" style={rise(1)} aria-labelledby="tf-bal-h">
+            <div className="tf-hero-top">
+              <Wallet aria-hidden className="tf-hero-ic" />
+              <h2 id="tf-bal-h">Saldo disponível</h2>
+              <button type="button" className="tf-eye" onClick={toggleHidden} aria-pressed={hidden} aria-label={hidden ? "Mostrar valores" : "Ocultar valores"}>
+                {hidden ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
+              </button>
+              <span className="tf-pill">
+                {fee == null
+                  ? (feeQ.isError ? <>Taxa indisponível <button type="button" className="tf-pill-link" onClick={() => void feeQ.refetch()}>tentar de novo</button></> : "Lendo a taxa…")
+                  : <>Taxa por saque <b className="cn-v">{formatBRL(fee)}</b></>}
+              </span>
+            </div>
+
+            <div className="tf-amount">
+              {balanceQ.isPending ? <Skeleton width={320} height={56} /> : balanceError ? (
+                <div className="tf-bal-err" role="alert">
+                  <p>Não conseguimos ler o saldo agora.</p>
+                  <Button size="sm" busy={balanceQ.isFetching} onClick={() => void balanceQ.refetch()}>Tentar de novo</Button>
                 </div>
-              ) : <Money size="hero" value={balance ?? 0} />}
-              sub={(
-                <>
-                  {balance != null && balance < 0 && <span className="fn-bal-neg">Saldo negativo. <Link to="/suporte">Fale com o suporte</Link> se não souber o motivo.</span>}
-                  <span>{fee == null ? (feeQ.isError ? <>Taxa de saque indisponível <button type="button" className="fn-bal-link" onClick={() => void feeQ.refetch()}>tentar de novo</button></> : "Lendo a taxa de saque…") : <>Cada saque custa <b className="cn-v">{formatBRL(fee)}</b></>}</span>
-                </>
-              )}
-              notch={{ label: "Ver taxas e prazos", as: Link, to: "/financeiro/taxas" }}
-              actions={(
-                <>
-                  <Button variant="white" size="lg" bubble icon={<Icon name="withdraw" />} onClick={openWithdraw}>Solicitar saque</Button>
-                  <Button variant="glass" size="lg" bubble icon={<Landmark aria-hidden />} asChild><Link to="/financeiro/config">Dados bancários</Link></Button>
-                </>
-              )}
-              aside={agenda}
-            />
-          </div>
+              ) : <Money size="hero" value={balance ?? 0} hidden={hidden} />}
+            </div>
+            <p className="tf-sub">
+              {balance != null && balance < 0
+                ? <span className="tf-neg">Saldo negativo. <Link to="/suporte?novo=payouts">Fale com o suporte</Link> se não souber o motivo.</span>
+                : "Livre para transferir para a conta da empresa. A taxa sai do valor pedido."}
+            </p>
+
+            <div className="tf-acts">
+              <Button variant="primary" size="lg" icon={<Send aria-hidden />} onClick={openWithdraw}>Sacar para a conta da empresa</Button>
+              <Button size="lg" icon={<Landmark aria-hidden />} asChild><Link to="/financeiro/config">Dados bancários</Link></Button>
+              <Button size="lg" icon={<Percent aria-hidden />} asChild className="tf-x"><Link to="/financeiro/taxas">Taxas</Link></Button>
+            </div>
+
+            <div className="tf-trio">
+              <div>
+                <span className="tf-lbl"><Clock aria-hidden />A liberar</span>
+                {retainedQ.isPending ? <Skeleton width={120} height={24} /> : retainedQ.isError
+                  ? <strong className="tf-dash">—</strong>
+                  : <strong><Money size="md" value={release.total} hidden={hidden} /></strong>}
+                <em>{retainedQ.isError ? "não carregou" : nextSlot ? `próxima parte: ${nextSlot.label.toLowerCase()}` : "nada retido agora"}</em>
+              </div>
+              <div>
+                <span className="tf-lbl"><Hourglass aria-hidden />Saques em análise</span>
+                {withdrawalsQ.isPending ? <Skeleton width={120} height={24} /> : withdrawalsQ.isError
+                  ? <strong className="tf-dash">—</strong>
+                  : <strong><Money size="md" value={review.total} hidden={hidden} /></strong>}
+                <em className={review.count > 0 ? "tf-warn" : undefined}>{withdrawalsQ.isError ? "não carregou" : review.count === 0 ? "nenhum pedido" : review.count === 1 ? "1 pedido na fila" : `${review.count} pedidos na fila`}</em>
+              </div>
+              <div>
+                <span className="tf-lbl"><Building2 aria-hidden />Conta de destino</span>
+                <strong className="tf-dest">{firstKey ? `Chave ${getPixKeyMeta(firstKey.key_type).label}` : "Nenhuma chave"}</strong>
+                <em>{firstKey ? <span className="cn-code">{getPixKeyLabel(firstKey)}</span> : <Link to="/financeiro/config" className="cn-link">Cadastrar chave Pix</Link>}</em>
+              </div>
+            </div>
+          </section>
 
           <div className="cn-col-4 fn-side">
-            <MetricStrip
-              className="cn-rise"
-              label="Resumo dos saques"
-              columns={2}
-              items={[
-                {
-                  label: "Em análise", icon: <Clock aria-hidden />, tone: "amber", loading: withdrawalsQ.isPending,
-                  value: withdrawalsQ.isError ? <span className="fn-dash">—</span> : <Money size="lg" value={review.total} />,
-                  foot: withdrawalsQ.isError ? "não carregou" : review.count === 0 ? "nenhum pedido" : review.count === 1 ? "1 pedido" : `${review.count} pedidos`,
-                },
-                {
-                  label: "Taxa", icon: <Icon name="tag" />, tone: "blue", loading: feeQ.isPending,
-                  value: fee == null ? <span className="fn-dash">—</span> : <Money size="lg" value={fee} />,
-                  foot: fee == null ? "não carregou" : "por saque, sai do valor",
-                },
-              ]}
-            />
-            <Card className="fn-destcard cn-rise" style={rise(2)}>
-              <CardHead title="Destino dos saques" description="O dinheiro sai por Pix, para uma das suas chaves."
-                action={<Button size="sm" variant="soft" asChild><Link to="/financeiro/config">Gerenciar</Link></Button>} />
-              {pixKeys.length === 0 ? (
-                <div className="fn-destcard-empty">
-                  <p className="cn-small cn-muted">Nenhuma chave Pix cadastrada ainda.</p>
-                  <Button size="sm" asChild><Link to="/financeiro/config">Cadastrar chave Pix</Link></Button>
+            <Card className="tf-rel cn-rise" style={rise(2)} aria-labelledby="tf-rel-h">
+              <div className="tf-card-h">
+                <div>
+                  <h2 id="tf-rel-h" className="cn-sec-title">Próximas liberações</h2>
+                  <p>Quando cada valor retido cai no saldo disponível.</p>
                 </div>
-              ) : (
-                <RowList
-                  className="fn-destlist"
-                  items={pixKeys.slice(0, 1).map((k) => {
-                    const meta = getPixKeyMeta(k.key_type);
-                    const more = pixKeys.length - 1;
-                    return {
-                      key: k.id, lead: <IconChip tone={meta.tone}><meta.icon aria-hidden /></IconChip>, title: `Chave ${meta.label}`,
-                      sub: <span className="cn-code fn-mask">{getPixKeyLabel(k)}</span>,
-                      end: more > 0 ? <span className="fn-more">+{more} {more === 1 ? "chave" : "chaves"}</span> : undefined,
-                    };
-                  })}
-                />
+              </div>
+              {retainedQ.isPending ? <div className="tf-rel-body"><Skeleton height={46} /><Skeleton height={46} /><Skeleton height={46} /></div>
+                : retainedQ.isError ? <ErrorState title="Não deu para ler o que vai liberar" onRetry={() => void retainedQ.refetch()} retrying={retainedQ.isFetching} />
+                : release.slots.length === 0 ? <p className="tf-rel-empty">Nada retido agora. Valores que ainda vão cair no saldo aparecem aqui, com o dia de cada parte.</p>
+                : (
+                  <ul className="tf-rel-list">
+                    {release.slots.map((s: ReleaseSlot) => (
+                      <li key={s.key} title={s.title}>
+                        <span className="tf-day"><b>{s.day}</b><small>{s.weekday}</small></span>
+                        <span className="tf-rel-l"><b>{s.label}</b><small>{s.title}</small></span>
+                        <Money value={s.amount} hidden={hidden} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              {!retainedQ.isPending && !retainedQ.isError && release.slots.length > 0 && (
+                <p className="tf-rel-total"><span>Total a liberar</span><Money value={release.total} hidden={hidden} /></p>
               )}
             </Card>
+
           </div>
         </div>
 
-        {/* No celular o cartão de saldo esconde a agenda de vidro: ela vem aqui, num cartão próprio. */}
-        <Card className="fn-agenda-solo" aria-label="A liberar">
-          <CardHead title="A liberar" description="Vendas aprovadas que ainda vão cair no saldo."
-            action={!retainedQ.isPending && !retainedQ.isError ? <Money size="md" value={release.total} /> : undefined} />
-          {retainedQ.isPending ? <div className="fn-solo-body"><Skeleton height={44} /><Skeleton height={44} /></div>
-            : retainedQ.isError ? <ErrorState title="Não deu para ler o que vai liberar" onRetry={() => void retainedQ.refetch()} retrying={retainedQ.isFetching} />
-            : release.slots.length === 0 ? <p className="fn-solo-body cn-small cn-muted">Nada retido agora.</p>
-            : <ul className="fn-solo-list">{release.slots.map((s: ReleaseSlot) => (
-              <li key={s.key}><span className="fn-day"><small>{s.weekday}</small><b>{s.day}</b></span><span className="fn-solo-l"><b>{s.label}</b><small>{s.title}</small></span><Money value={s.amount} /></li>
-            ))}</ul>}
-        </Card>
-
         <div className="cn-grid fn-bottom">
-          <Card className="cn-col-8 fn-history cn-rise" style={rise(3)} aria-label="Histórico de saques">
-            <CardHead title="Histórico de saques" description="Cada pedido, com o destino, a taxa e quanto chegou." />
+          <Card className="cn-col-8 fn-history cn-rise" style={rise(4)} aria-label="Histórico de saques">
+            <div className="tf-card-h tf-card-h--table">
+              <div>
+                <h2 className="cn-sec-title">Histórico de saques</h2>
+                <p>Cada pedido, com o destino, a taxa e quanto chegou na conta.</p>
+              </div>
+            </div>
             <Toolbar end={<SearchInput label="Buscar saque" placeholder="Buscar por ID ou valor" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />}>
               <Segmented
                 label="Filtrar por situação"
@@ -339,9 +329,9 @@ export default function Saques({ tabs }: { tabs?: ReactNode } = {}) {
               rowKey={(w) => w.id}
               loading={withdrawalsQ.isPending}
               skeletonRows={4}
-              error={withdrawalsQ.isError ? { title: "Não deu para carregar o histórico", text: "Confira sua conexão e tente de novo. Seus saques continuam seguros.", onRetry: () => void withdrawalsQ.refetch(), retrying: withdrawalsQ.isFetching } : null}
+              error={withdrawalsQ.isError ? { title: "Não deu para carregar o histórico", text: "Confira sua conexão e tente de novo. Os saques continuam seguros.", onRetry: () => void withdrawalsQ.refetch(), retrying: withdrawalsQ.isFetching } : null}
               empty={withdrawals.length === 0
-                ? { title: "Nenhum saque ainda", text: "Quando você pedir o primeiro saque, ele aparece aqui com a situação e o valor que chegou.", actions: <Button variant="primary" icon={<Icon name="withdraw" />} onClick={openWithdraw}>Solicitar saque</Button> }
+                ? { title: "Nenhum saque ainda", text: "Quando você pedir o primeiro saque, ele aparece aqui com a situação e o valor que chegou.", actions: <Button variant="primary" icon={<Send aria-hidden />} onClick={openWithdraw}>Sacar para a conta da empresa</Button> }
                 : { title: "Nada com esse filtro", text: "Tente outra situação ou apague a busca.", actions: <Button variant="soft" onClick={() => { setSearch(""); setFilter("all"); setPage(1); }}>Limpar filtros</Button> }}
             />
             {!withdrawalsQ.isPending && !withdrawalsQ.isError && filtered.length > 0 && (
@@ -349,15 +339,43 @@ export default function Saques({ tabs }: { tabs?: ReactNode } = {}) {
             )}
           </Card>
 
-          <div className="cn-col-4 fn-side cn-rise" style={rise(4)}>
+          <div className="cn-col-4 fn-side cn-rise" style={rise(5)}>
             <AutoWithdrawalSettings available={balance} />
-            <Card pad className="fn-rules" aria-label="Regras do saque">
-              <h2 className="cn-h3">Como o saque funciona</h2>
-              <RowList items={[
-                { key: "fee", lead: <IconChip tone="blue" size="sm"><Icon name="tag" /></IconChip>, title: "A taxa sai do valor pedido", sub: "Você vê quanto chega antes de confirmar." },
-                { key: "pw", lead: <IconChip tone="teal" size="sm"><Icon name="shield" /></IconChip>, title: "Todo pedido pede a sua senha", sub: "Ninguém saca só com o painel aberto." },
-                { key: "rev", lead: <IconChip tone="amber" size="sm"><Clock aria-hidden /></IconChip>, title: "Pedidos passam por análise", sub: "Recusado, o valor volta inteiro para o saldo." },
-              ]} />
+            <Card className="tf-keys" aria-labelledby="tf-keys-h">
+              <div className="tf-card-h">
+                <div>
+                  <h2 id="tf-keys-h" className="cn-sec-title">Chaves da empresa</h2>
+                  <p>O saque sai por Pix para uma destas chaves.</p>
+                </div>
+                <Link to="/financeiro/config" className="cn-sec-link">Gerenciar</Link>
+              </div>
+              {pixKeys.length === 0 ? (
+                <div className="tf-keys-empty">
+                  <p>Nenhuma chave Pix cadastrada ainda.</p>
+                  <Button size="sm" variant="soft" asChild><Link to="/financeiro/config">Cadastrar chave Pix</Link></Button>
+                </div>
+              ) : (
+                <ul className="tf-keylist">
+                  {pixKeys.slice(0, 3).map((k) => {
+                    const meta = getPixKeyMeta(k.key_type);
+                    return (
+                      <li key={k.id}>
+                        <span className="cn-chipic" data-tone="neutral"><meta.icon aria-hidden /></span>
+                        <span className="tf-key-t"><b>Chave {meta.label}</b><small className="cn-code">{getPixKeyLabel(k)}</small></span>
+                      </li>
+                    );
+                  })}
+                  {pixKeys.length > 3 && <li className="tf-more">+{pixKeys.length - 3} {pixKeys.length - 3 === 1 ? "chave" : "chaves"}</li>}
+                </ul>
+              )}
+            </Card>
+            <Card className="tf-rules" aria-labelledby="tf-rules-h">
+              <div className="tf-card-h"><h2 id="tf-rules-h" className="cn-sec-title">Como o saque funciona</h2></div>
+              <ul className="tf-rule-list">
+                <li><span className="cn-chipic" data-size="sm"><Percent aria-hidden /></span><span><b>A taxa sai do valor pedido</b><small>Você vê quanto chega antes de confirmar.</small></span></li>
+                <li><span className="cn-chipic" data-size="sm" data-tone="ok"><ShieldCheck aria-hidden /></span><span><b>Todo pedido pede a sua senha</b><small>Ninguém saca só com o painel aberto.</small></span></li>
+                <li><span className="cn-chipic" data-size="sm" data-tone="warn"><Hourglass aria-hidden /></span><span><b>Pedidos passam por análise</b><small>Recusado, o valor volta inteiro para o saldo.</small></span></li>
+              </ul>
             </Card>
           </div>
         </div>

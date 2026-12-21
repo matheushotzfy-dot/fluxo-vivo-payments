@@ -1,0 +1,46 @@
+/* Taxas e limites, prefixo tx-. Três cartões de número (o do Pix recebido com o brilho laranja) e duas listas com fio. */
+
+[data-cn] .tx-cards, [data-cn] .tx-bottom { align-items: stretch; }
+[data-cn] .tx-card { display: flex; flex-direction: column; padding: 22px 24px; min-height: 270px; }
+[data-cn] .tx-card--main { background: var(--cn-tint); }
+[data-cn] .tx-card-h { display: flex; align-items: center; gap: 12px; }
+[data-cn] .tx-card-h h2 { font-size: 15px; font-weight: 620; letter-spacing: -.01em; color: rgb(var(--cn-ink)); }
+[data-cn] .tx-card-h p { font-size: 12.5px; color: rgb(var(--cn-ink-3)); margin-top: 1px; }
+[data-cn] .tx-big { margin-top: 30px; font-size: 52px; font-weight: 650; letter-spacing: -.045em; line-height: 1; color: rgb(var(--cn-ink)); font-variant-numeric: tabular-nums; }
+[data-cn] .tx-big > span { font-size: .5em; letter-spacing: -.02em; color: rgb(var(--cn-ink-2)); }
+[data-cn] .tx-big--money { font-size: inherit; letter-spacing: 0; }
+[data-cn] .tx-big--money .cn-money { font-size: 46px; }
+[data-cn] .tx-big--text { font-size: 32px; letter-spacing: -.03em; }
+[data-cn] .tx-big--muted { color: rgb(var(--cn-ink-4)); }
+[data-cn] .tx-plus { margin-top: 12px; align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 11px; border-radius: 9px; background: var(--cn-glass); box-shadow: 0 0 0 1px var(--cn-hair) inset; font-size: 12.5px; font-weight: 550; color: rgb(var(--cn-ink-2)); }
+[data-cn] .tx-card--main .tx-plus { background: var(--cn-accent-soft); color: rgb(var(--cn-accent-2)); box-shadow: 0 0 0 1px rgb(255 122 26 / .22) inset; }
+[data-cn] .tx-plus .cn-money { font-weight: 650; color: inherit; }
+[data-cn] .tx-foot { margin-top: auto; padding-top: 18px; font-size: 12.5px; line-height: 1.45; color: rgb(var(--cn-ink-3)); }
+
+[data-cn] .tx-list { display: flex; flex-direction: column; padding-bottom: 8px; }
+[data-cn] .tx-list-h { display: flex; align-items: flex-start; gap: 12px; padding: 20px 22px 4px; }
+[data-cn] .tx-list-h > div { flex: 1; min-width: 0; }
+[data-cn] .tx-list-h p { margin-top: 3px; font-size: 12.5px; color: rgb(var(--cn-ink-3)); }
+[data-cn] .tx-list-h .cn-sec-link { white-space: nowrap; margin-top: 2px; }
+[data-cn] .tx-list ul { list-style: none; margin: 0; padding: 4px 22px 6px; }
+[data-cn] .tx-line { display: flex; align-items: center; gap: 12px; padding: 13px 0; }
+[data-cn] .tx-line + .tx-line { box-shadow: 0 -1px 0 var(--cn-hair); }
+[data-cn] .tx-line-t { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+[data-cn] .tx-line-t b { font-size: 13.5px; font-weight: 600; color: rgb(var(--cn-ink)); }
+[data-cn] .tx-line-t small { font-size: 12px; color: rgb(var(--cn-ink-3)); }
+[data-cn] .tx-line-v { flex: none; text-align: right; font-size: 14px; color: rgb(var(--cn-ink)); }
+[data-cn] .tx-line-v b, [data-cn] .tx-line-v .cn-money { font-weight: 620; }
+[data-cn] .tx-muted { color: rgb(var(--cn-ink-4)); }
+[data-cn] .tx-note { margin: auto 22px 14px; padding-top: 6px; font-size: 13px; color: rgb(var(--cn-ink-3)); }
+
+@media (max-width: 760px) {
+  [data-cn] .tx-card { min-height: 0; padding: 18px; }
+  [data-cn] .tx-big { margin-top: 20px; font-size: 42px; }
+  [data-cn] .tx-big--money .cn-money { font-size: 38px; }
+  [data-cn] .tx-list-h { flex-direction: column; gap: 6px; padding: 16px 16px 2px; }
+  [data-cn] .tx-list ul { padding: 2px 16px 4px; }
+  [data-cn] .tx-line { align-items: flex-start; }
+  [data-cn] .tx-line-v { max-width: 48%; }
+  [data-cn] .tx-line-v .cn-st { white-space: normal; height: auto; padding: 4px 9px; text-align: left; }
+  [data-cn] .tx-note { margin: 4px 16px 12px; }
+}

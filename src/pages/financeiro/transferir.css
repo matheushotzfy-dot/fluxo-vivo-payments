@@ -1,0 +1,96 @@
+/* Transferir (saque para a conta da empresa), prefixo tf-. Desenho da referência da sub: cartão de saldo com
+   brilho laranja no canto, três números embaixo separados por fio, listas de cartão com fio entre linhas. */
+
+[data-cn] .tf-top { align-items: stretch; }
+
+/* ── Cartão do saldo ── */
+[data-cn] .tf-hero { position: relative; overflow: hidden; padding: 24px 26px 22px; background: var(--cn-tint); display: flex; flex-direction: column; }
+[data-cn] .tf-hero::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(135deg, rgb(255 255 255 / .06), transparent 30%); }
+[data-cn] .tf-hero > * { position: relative; z-index: 1; }
+[data-cn] .tf-hero-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+[data-cn] .tf-hero-ic { width: 17px; height: 17px; color: rgb(var(--cn-ink-2)); flex: none; }
+[data-cn] .tf-hero-top h2 { font-size: 13.5px; font-weight: 500; color: rgb(var(--cn-ink-2)); white-space: nowrap; }
+[data-cn] .tf-eye { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; flex: none; background: var(--cn-glass); color: rgb(var(--cn-ink-2)); transition: background .15s, color .15s; }
+[data-cn] .tf-eye:hover { background: rgb(255 255 255 / .1); color: rgb(var(--cn-ink)); }
+[data-cn] .tf-eye:focus-visible { outline: none; box-shadow: 0 0 0 3px rgb(var(--cn-accent) / .4); }
+[data-cn] .tf-eye svg { width: 16px; height: 16px; }
+[data-cn] .tf-pill { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 16px; background: rgb(0 0 0 / .35); box-shadow: 0 0 0 1px var(--cn-hair-2) inset; font-size: 12.5px; color: rgb(var(--cn-ink-2)); white-space: nowrap; min-width: 0; }
+[data-cn] .tf-pill b { color: rgb(var(--cn-ink)); font-weight: 600; }
+[data-cn] .tf-pill-link { color: rgb(var(--cn-accent-2)); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+[data-cn] .tf-amount { margin-top: 16px; min-height: 56px; display: flex; align-items: flex-end; }
+[data-cn] .tf-bal-err { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+[data-cn] .tf-bal-err p { font-size: 20px; font-weight: 620; letter-spacing: -.02em; color: rgb(var(--cn-ink)); }
+[data-cn] .tf-sub { margin-top: 10px; font-size: 12.5px; color: rgb(var(--cn-ink-3)); }
+[data-cn] .tf-neg { color: rgb(var(--cn-bad)); font-weight: 600; }
+[data-cn] .tf-neg a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+[data-cn] .tf-acts { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0; }
+[data-cn] .tf-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: auto; padding-top: 18px; box-shadow: 0 -1px 0 var(--cn-hair); }
+[data-cn] .tf-trio > div { display: flex; flex-direction: column; gap: 6px; padding: 0 20px; min-width: 0; box-shadow: -1px 0 0 var(--cn-hair); }
+[data-cn] .tf-trio > div:first-child { padding-left: 0; box-shadow: none; }
+[data-cn] .tf-lbl { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 500; color: rgb(var(--cn-ink-3)); }
+[data-cn] .tf-lbl svg { width: 14px; height: 14px; flex: none; }
+[data-cn] .tf-trio strong { font-size: 20px; font-weight: 620; letter-spacing: -.02em; color: rgb(var(--cn-ink)); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-cn] .tf-trio strong .cn-money { font-size: 20px; }
+[data-cn] .tf-trio strong.tf-dest { font-size: 15px; font-weight: 600; letter-spacing: -.01em; padding: 3px 0 2px; }
+[data-cn] .tf-trio em { font-style: normal; font-size: 12px; color: rgb(var(--cn-ink-3)); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-cn] .tf-trio em .cn-code { font-size: 12px; color: rgb(var(--cn-ink-3)); }
+[data-cn] .tf-trio em.tf-warn { color: rgb(var(--cn-warn)); }
+[data-cn] .tf-dash { color: rgb(var(--cn-ink-4)) !important; }
+
+/* ── Cartões da lateral ── */
+[data-cn] .tf-card-h { display: flex; align-items: flex-start; gap: 12px; padding: 20px 22px 6px; }
+[data-cn] .tf-card-h > div { min-width: 0; flex: 1; }
+[data-cn] .tf-card-h p { margin-top: 3px; font-size: 12.5px; color: rgb(var(--cn-ink-3)); }
+[data-cn] .tf-card-h .cn-sec-link { margin-top: 2px; white-space: nowrap; }
+[data-cn] .tf-card-h--table { padding-bottom: 0; }
+
+[data-cn] .tf-rel { display: flex; flex-direction: column; }
+[data-cn] .tf-rel-body { display: grid; gap: 10px; padding: 12px 22px 20px; }
+[data-cn] .tf-rel-empty { padding: 10px 22px 22px; font-size: 13px; line-height: 1.5; color: rgb(var(--cn-ink-3)); }
+[data-cn] .tf-rel-list { list-style: none; margin: 0; padding: 4px 22px 0; }
+[data-cn] .tf-rel-list li { display: flex; align-items: center; gap: 12px; padding: 12px 0; }
+[data-cn] .tf-rel-list li + li { box-shadow: 0 -1px 0 var(--cn-hair); }
+[data-cn] .tf-day { width: 44px; height: 46px; border-radius: 12px; flex: none; display: grid; place-content: center; text-align: center; line-height: 1.05; background: rgb(var(--cn-surface-2)); box-shadow: 0 0 0 1px var(--cn-hair) inset; }
+[data-cn] .tf-day b { font-size: 16px; font-weight: 650; color: rgb(var(--cn-ink)); }
+[data-cn] .tf-day small { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: rgb(var(--cn-ink-3)); }
+[data-cn] .tf-rel-l { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+[data-cn] .tf-rel-l b { font-size: 13.5px; font-weight: 600; color: rgb(var(--cn-ink)); }
+[data-cn] .tf-rel-l small { font-size: 12px; color: rgb(var(--cn-ink-3)); }
+[data-cn] .tf-rel-list .cn-money { font-weight: 620; font-size: 14px; color: rgb(var(--cn-ink)); white-space: nowrap; }
+[data-cn] .tf-rel-total { margin: auto 22px 18px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-radius: 12px; background: rgb(var(--cn-surface-2)); box-shadow: 0 0 0 1px var(--cn-hair) inset; font-size: 12.5px; color: rgb(var(--cn-ink-3)); }
+[data-cn] .tf-rel-total .cn-money { font-weight: 620; color: rgb(var(--cn-ink)); }
+
+[data-cn] .tf-keys-empty { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 22px 20px; font-size: 13px; color: rgb(var(--cn-ink-3)); }
+[data-cn] .tf-keylist { list-style: none; margin: 0; padding: 4px 22px 14px; }
+[data-cn] .tf-keylist li { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+[data-cn] .tf-keylist li + li { box-shadow: 0 -1px 0 var(--cn-hair); }
+[data-cn] .tf-key-t { display: flex; flex-direction: column; min-width: 0; }
+[data-cn] .tf-key-t b { font-size: 13.5px; font-weight: 600; color: rgb(var(--cn-ink)); }
+[data-cn] .tf-key-t small { font-size: 12px; color: rgb(var(--cn-ink-3)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-cn] .tf-keylist .tf-more { font-size: 12.5px; font-weight: 600; color: rgb(var(--cn-accent-2)); }
+
+[data-cn] .tf-rules { padding-bottom: 8px; }
+[data-cn] .tf-rule-list { list-style: none; margin: 0; padding: 4px 22px 10px; }
+[data-cn] .tf-rule-list li { display: flex; align-items: flex-start; gap: 12px; padding: 11px 0; }
+[data-cn] .tf-rule-list li + li { box-shadow: 0 -1px 0 var(--cn-hair); }
+[data-cn] .tf-rule-list li > span:last-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+[data-cn] .tf-rule-list b { font-size: 13.5px; font-weight: 600; color: rgb(var(--cn-ink)); }
+[data-cn] .tf-rule-list small { font-size: 12.5px; color: rgb(var(--cn-ink-3)); line-height: 1.4; }
+
+/* ── Celular ── */
+@media (max-width: 760px) {
+  [data-cn] .tf-hero { padding: 18px 18px 16px; }
+  [data-cn] .tf-pill { display: none; }
+  [data-cn] .tf-amount { margin-top: 12px; min-height: 40px; }
+  [data-cn] .tf-hero .cn-money[data-size="hero"] { font-size: 38px; }
+  [data-cn] .tf-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  [data-cn] .tf-acts > :first-child { grid-column: 1 / -1; }
+  [data-cn] .tf-acts .cn-btn { width: 100%; justify-content: center; }
+  [data-cn] .tf-trio { grid-template-columns: 1fr 1fr; row-gap: 14px; }
+  [data-cn] .tf-trio > div { padding: 0 0 0 14px; }
+  [data-cn] .tf-trio > div:nth-child(3) { grid-column: span 2; padding: 14px 0 0; box-shadow: 0 -1px 0 var(--cn-hair); }
+  [data-cn] .tf-trio strong, [data-cn] .tf-trio strong .cn-money { font-size: 17px; }
+  [data-cn] .tf-card-h { padding: 16px 16px 4px; }
+  [data-cn] .tf-rel-list, [data-cn] .tf-keylist, [data-cn] .tf-rule-list { padding-left: 16px; padding-right: 16px; }
+  [data-cn] .tf-rel-total { margin: 4px 16px 14px; }
+}

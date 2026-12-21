@@ -1,13 +1,15 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { ArrowDownLeft, ArrowUpRight, Barcode, CalendarClock, CreditCard, Gauge, ShieldCheck } from "lucide-react";
 import { useMyReserve } from "@/features/admin-reserve/useMyReserve";
-import { fmtDays, fmtPct, sellerHold, type ReserveMethod } from "@/features/admin-reserve/reserveModel";
+import { fmtDays, fmtPct, sellerHold } from "@/features/admin-reserve/reserveModel";
 import { useFees } from "@/hooks/useQueryData";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import { Button, Card, CnRoot, FeatureCard, Icon, IconChip, Money, Notice, PageHeader, RowList, Skeleton, StatusTag, formatBRL, type ChipTone, type IconName } from "@/components/kit";
+import { Button, Card, CnRoot, Money, Notice, PageHeader, Skeleton, StatusTag } from "@/components/kit";
 import { SectionTabs } from "@/components/seller-ui/SectionTabs";
 import "@/components/financeiro/financeiro.css";
+import "./taxas.css";
 
 type CustomFees = {
   pix_percentage: number | null;
@@ -16,21 +18,8 @@ type CustomFees = {
   card_fixed: number | null;
   boleto_percentage: number | null;
   boleto_fixed: number | null;
-  transaction_percentage: number | null;
-  transaction_fixed: number | null;
   withdrawal_fee: number | null;
 };
-
-interface Method {
-  key: ReserveMethod;
-  label: string;
-  sub: string;
-  icon: IconName;
-  tone: ChipTone;
-  percent: number;
-  fixed: number;
-  release: { value: string | null; note: string };
-}
 
 const pctParts = (v: number) => {
   const [int, dec] = v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).split(",");
@@ -38,20 +27,23 @@ const pctParts = (v: number) => {
 };
 const rise = (d: number) => ({ "--d": d }) as CSSProperties;
 
-/** Linha "rótulo → valor" de dentro do cartão de cada forma de pagamento. */
-function FeeRow({ icon, label, value, note, loading }: { icon: ReactNode; label: string; value: ReactNode; note?: ReactNode; loading?: boolean }) {
+/** Linha "rótulo → valor" com fio entre as linhas (lista de limites e regras). */
+function Line({ icon, label, note, value, loading }: { icon: ReactNode; label: string; note?: ReactNode; value: ReactNode; loading?: boolean }) {
   return (
-    <div className="fn-fee-row">
-      <span className="fn-fee-row-ic" aria-hidden>{icon}</span>
-      <div className="min-w-0 flex-1">
-        <p className="fn-fee-row-l">{label}</p>
-        {loading ? <Skeleton width={90} height={18} style={{ marginTop: 4 }} /> : <p className="fn-fee-row-v">{value}</p>}
-        {note && !loading && <p className="fn-fee-row-n">{note}</p>}
-      </div>
-    </div>
+    <li className="tx-line">
+      <span className="cn-chipic" data-tone="neutral">{icon}</span>
+      <span className="tx-line-t"><b>{label}</b>{note && <small>{note}</small>}</span>
+      <span className="tx-line-v">{loading ? <Skeleton width={90} height={18} /> : value}</span>
+    </li>
   );
 }
 
+/**
+ * Taxas e limites da conta. A CoinPag Sub é só Pix: aqui aparecem a taxa do Pix recebido, a do saque (o único Pix
+ * enviado que existe hoje), a reserva e o limite por cobrança. Cartão e boleto ainda têm linha no banco (herança da
+ * gateway), então aparecem só como "Não disponível nesta conta", sem número.
+ * A taxa de saque mostrada é a mesma que o gatilho do banco cobra (a combinada com a conta vence a da plataforma).
+ */
 export default function Taxas() {
   const { user } = useAuth();
   const { data: fees = [], isLoading: feesLoading, isError: feesError, refetch: refetchFees } = useFees();
@@ -61,7 +53,7 @@ export default function Taxas() {
   const [reloadKey, setReloadKey] = useState(0);
   const reserve = useMyReserve(user?.id);
   // undefined = carregando, null = não deu para ler
-  const [cardDays, setCardDays] = useState<number | null | undefined>(undefined);
+  const [maxTicket, setMaxTicket] = useState<number | null | undefined>(undefined);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -70,7 +62,7 @@ export default function Taxas() {
     setCustomLoading(true);
     supabase
       .from("custom_user_fees")
-      .select("pix_percentage, pix_fixed, card_percentage, card_fixed, boleto_percentage, boleto_fixed, transaction_percentage, transaction_fixed, withdrawal_fee")
+      .select("pix_percentage, pix_fixed, card_percentage, card_fixed, boleto_percentage, boleto_fixed, withdrawal_fee")
       .eq("user_id", user.id)
       .maybeSingle()
       .then(({ data, error }) => {
@@ -82,14 +74,14 @@ export default function Taxas() {
     return () => { ignore = true; };
   }, [user?.id, reloadKey]);
 
-  // Prazo do cartão: o que vale para a sua conta (ajuste individual, senão o da plataforma).
+  // Valor máximo por cobrança: o limite da conta (individual, senão o da plataforma).
   useEffect(() => {
     if (!user?.id) return;
     let ignore = false;
-    setCardDays(undefined);
-    supabase.rpc("get_my_card_release_days" as never).then(({ data, error }) => {
+    setMaxTicket(undefined);
+    supabase.rpc("get_my_max_ticket" as never).then(({ data, error }) => {
       if (ignore) return;
-      setCardDays(!error && typeof data === "number" ? data : null);
+      setMaxTicket(!error && typeof data === "number" && data > 0 ? data : null);
     });
     return () => { ignore = true; };
   }, [user?.id, reloadKey]);
@@ -99,101 +91,98 @@ export default function Taxas() {
     return f ? Number(f.value) : def;
   };
 
-  const methods: Method[] = [
-    { key: "pix", label: "Pix", sub: "O cliente paga na hora", icon: "pix", tone: "teal", percent: custom?.pix_percentage ?? platformFee("Taxa PIX", 0), fixed: custom?.pix_fixed ?? platformFee("Taxa Fixa PIX", 0), release: { value: "Na hora", note: "Assim que o pagamento é aprovado" } },
-    {
-      key: "card", label: "Cartão", sub: "Crédito em até 12x", icon: "card", tone: "blue",
-      percent: custom?.card_percentage ?? platformFee("Taxa Cartão", 0), fixed: custom?.card_fixed ?? platformFee("Taxa Fixa Cartão", 0),
-      release: { value: cardDays ? `D+${cardDays}` : null, note: cardDays === null ? "Não foi possível carregar o prazo" : "Contado a partir da venda" },
-    },
-    {
-      key: "boleto", label: "Boleto", sub: "Compensa em até 3 dias úteis", icon: "boleto", tone: "amber",
-      percent: custom?.boleto_percentage ?? platformFee("Taxa Boleto Percentual", 0), fixed: custom?.boleto_fixed ?? platformFee("Taxa Fixa Boleto", platformFee("Taxa Boleto", 0)),
-      release: { value: "D+1", note: "Depois da compensação" },
-    },
-  ];
+  const pixPct = custom?.pix_percentage ?? platformFee("Taxa PIX", 0);
+  const pixFixed = custom?.pix_fixed ?? platformFee("Taxa Fixa PIX", 0);
   const withdrawFee = custom?.withdrawal_fee ?? platformFee("Taxa de Saque", 5);
+  const pixHold = reserve.data ? sellerHold(reserve.data, "pix") : null;
 
   const loading = feesLoading || customLoading;
   const failed = customError || feesError;
   const personalized = Boolean(custom);
+  const p = pctParts(pixPct);
 
   return (
     <CnRoot area="seller">
-      <main className="cn-page fn-page">
+      <main className="cn-page fn-page tx-page">
         <PageHeader
           className="cn-rise"
           stack
-          title="Taxas e prazos"
-          subtitle={<>O que você paga em cada venda, quando o dinheiro fica disponível e <b>quanto custa sacar</b>.</>}
-          status={!loading && !failed ? <StatusTag tone={personalized ? "ok" : "neutral"}>{personalized ? "Taxas da sua conta" : "Padrão da plataforma"}</StatusTag> : undefined}
+          title="Taxas e limites"
+          subtitle="Quanto custa cada Pix que entra, cada saque para a conta da empresa e até quanto a conta pode cobrar."
+          status={!loading && !failed ? <StatusTag tone={personalized ? "ok" : "neutral"}>{personalized ? "Condição da sua conta" : "Padrão da plataforma"}</StatusTag> : undefined}
         />
         <SectionTabs section="money" className="flex min-w-0 cn-rise" />
 
         {failed && (
           <Notice tone="bad" title={customError ? "Não conseguimos carregar as taxas da sua conta" : "Não conseguimos carregar as taxas da plataforma"}
             actions={<Button size="sm" onClick={() => { setReloadKey((k) => k + 1); void refetchFees(); }}>Tentar de novo</Button>}>
-            {customError ? "Os valores abaixo podem não ser os que você paga." : "Os valores abaixo podem estar incompletos."}
+            {customError ? "Os valores abaixo podem não ser os que a sua conta paga." : "Os valores abaixo podem estar incompletos."}
           </Notice>
         )}
 
-        <section className="cn-grid fn-fees" aria-label="Taxas por forma de pagamento">
-          {methods.map((m, i) => {
-            const p = pctParts(m.percent);
-            const hold = reserve.data ? sellerHold(reserve.data, m.key) : null;
-            return (
-              <Card as="article" key={m.key} className="cn-col-4 fn-fee cn-rise" data-tone={m.tone} style={rise(i + 1)} aria-labelledby={`fn-fee-${m.key}`}>
-                <span className="fn-fee-mark" aria-hidden><Icon name={m.icon} size={160} /></span>
-                <header className="fn-fee-head">
-                  <IconChip tone={m.tone} size="lg"><Icon name={m.icon} /></IconChip>
-                  <div className="min-w-0">
-                    <h2 id={`fn-fee-${m.key}`} className="cn-h2">{m.label}</h2>
-                    <p className="cn-small cn-muted">{m.sub}</p>
-                  </div>
-                </header>
+        <section className="cn-grid tx-cards" aria-label="Taxas da conta">
+          <Card as="article" className="cn-col-4 tx-card tx-card--main cn-rise" style={rise(1)} aria-labelledby="tx-in">
+            <header className="tx-card-h">
+              <span className="cn-chipic" data-size="lg"><ArrowDownLeft aria-hidden /></span>
+              <div><h2 id="tx-in">Pix recebido</h2><p>Por cobrança paga</p></div>
+            </header>
+            {loading ? <Skeleton width={160} height={56} /> : (
+              <p className="tx-big" aria-label={`${fmtPct(pixPct)} por cobrança paga`}>{p.int}<span>,{p.dec}%</span></p>
+            )}
+            {!loading && <p className="tx-plus">{pixFixed > 0 ? <>+ <Money value={pixFixed} /> fixo por cobrança</> : "sem valor fixo por cobrança"}</p>}
+            <p className="tx-foot">Sai do valor recebido, antes de entrar no saldo.</p>
+          </Card>
 
-                <div className="fn-fee-n">
-                  {loading ? <Skeleton width={150} height={54} /> : (
-                    <p className="fn-fee-pct" aria-label={`${fmtPct(m.percent)} por venda`}>{p.int}<span>,{p.dec}%</span></p>
-                  )}
-                  {!loading && <p className="fn-fee-plus">{m.fixed > 0 ? <>+ <Money value={m.fixed} /> por venda</> : "sem taxa fixa por venda"}</p>}
-                </div>
+          <Card as="article" className="cn-col-4 tx-card cn-rise" style={rise(2)} aria-labelledby="tx-out">
+            <header className="tx-card-h">
+              <span className="cn-chipic" data-size="lg" data-tone="neutral"><ArrowUpRight aria-hidden /></span>
+              <div><h2 id="tx-out">Saque (Pix enviado)</h2><p>Para a conta da empresa</p></div>
+            </header>
+            {loading ? <Skeleton width={160} height={56} /> : <p className="tx-big tx-big--money"><Money size="xl" value={withdrawFee} /></p>}
+            {!loading && <p className="tx-plus">{personalized && custom?.withdrawal_fee != null ? "valor combinado com a sua conta" : "valor padrão da plataforma"}</p>}
+            <p className="tx-foot">Fixo por pedido. Sai do valor pedido: você vê quanto chega antes de confirmar.</p>
+          </Card>
 
-                <div className="fn-fee-rows">
-                  <FeeRow icon={<Icon name="calendar" size={18} />} label="Dinheiro disponível" loading={m.key === "card" && cardDays === undefined}
-                    value={m.release.value ?? "—"} note={m.release.note} />
-                  <FeeRow icon={<Icon name="shield" size={18} />} label="Retenção" loading={reserve.isLoading}
-                    value={!hold ? "—" : hold.active ? <>{fmtPct(hold.pct)} <small>por {fmtDays(hold.days)}</small></> : "Sem retenção"}
-                    note={!hold ? "Não foi possível carregar a retenção" : hold.active ? "Essa parte de cada venda cai no saldo depois do prazo" : "Nada fica guardado além do prazo acima"} />
-                </div>
-              </Card>
-            );
-          })}
+          <Card as="article" className="cn-col-4 tx-card cn-rise" style={rise(3)} aria-labelledby="tx-res">
+            <header className="tx-card-h">
+              <span className="cn-chipic" data-size="lg" data-tone="neutral"><ShieldCheck aria-hidden /></span>
+              <div><h2 id="tx-res">Reserva de risco</h2><p>Parte do Pix recebido</p></div>
+            </header>
+            {reserve.isLoading ? <Skeleton width={160} height={56} /> : !pixHold ? (
+              <p className="tx-big tx-big--muted">—</p>
+            ) : pixHold.active ? (
+              <p className="tx-big">{pctParts(pixHold.pct).int}<span>,{pctParts(pixHold.pct).dec}%</span></p>
+            ) : <p className="tx-big tx-big--text">Sem reserva</p>}
+            {!reserve.isLoading && <p className="tx-plus">{!pixHold ? "não foi possível carregar" : pixHold.active ? `guardado por ${fmtDays(pixHold.days)}` : "nada fica guardado"}</p>}
+            <p className="tx-foot">{pixHold?.active ? "Não é taxa: cai inteira no saldo quando o prazo termina." : "Se a equipe definir uma reserva, ela aparece aqui antes de valer."}</p>
+          </Card>
         </section>
 
-        <div className="cn-grid fn-fees-foot">
-          <FeatureCard
-            className="cn-col-5 fn-fee-wd cn-rise"
-            title="Taxa de saque"
-            description="Valor fixo de cada pedido de saque por Pix. Sai do valor que você pede."
-            action={<Button size="sm" variant="soft" asChild><Link to="/financeiro/saques">Ir para saques</Link></Button>}
-          >
-            <div className="fn-fee-wd-n">
-              {loading ? <Skeleton width={140} height={46} style={{ opacity: .3 }} /> : <Money size="xl" value={withdrawFee} />}
-              <span><b>por saque</b>{personalized && custom?.withdrawal_fee != null ? "taxa combinada com a sua conta" : "taxa padrão da plataforma"}</span>
+        <div className="cn-grid tx-bottom">
+          <Card className="cn-col-7 tx-list cn-rise" style={rise(4)} aria-labelledby="tx-lim">
+            <div className="tx-list-h">
+              <div><h2 id="tx-lim" className="cn-sec-title">Limites e prazos</h2><p>O que vale hoje para a sua conta.</p></div>
+              <Link to="/suporte?novo=payouts" className="cn-sec-link">Pedir aumento de limite</Link>
             </div>
-          </FeatureCard>
+            <ul>
+              <Line icon={<Gauge aria-hidden />} label="Valor máximo por cobrança" note="Acima disso a cobrança é recusada."
+                loading={maxTicket === undefined} value={maxTicket ? <Money value={maxTicket} /> : <span className="tx-muted">indisponível</span>} />
+              <Line icon={<CalendarClock aria-hidden />} label="Pix recebido no saldo" note="Assim que o pagamento é confirmado."
+                value={<b>Na hora</b>} />
+              <Line icon={<ShieldCheck aria-hidden />} label="Reserva de risco" note={pixHold?.active ? "Volta ao saldo sozinha no fim do prazo." : "Nenhuma parte fica guardada."}
+                loading={reserve.isLoading} value={!pixHold ? <span className="tx-muted">—</span> : pixHold.active ? <b>{fmtPct(pixHold.pct)} por {fmtDays(pixHold.days)}</b> : <b>Sem reserva</b>} />
+            </ul>
+          </Card>
 
-          <Card pad className="cn-col-7 fn-howto cn-rise" aria-labelledby="fn-howto-h">
-            <h2 id="fn-howto-h" className="cn-h2">Como o custo é calculado</h2>
-            <RowList items={[
-              { key: "pct", lead: <IconChip tone="blue"><Icon name="tag" /></IconChip>, title: "Percentual mais a taxa fixa", sub: "É o que você paga em cada venda, somado." },
-              { key: "rel", lead: <IconChip tone="sky"><Icon name="calendar" /></IconChip>, title: "O prazo conta a partir da venda", sub: "Depois dele o valor aparece em Disponível para saque." },
-              { key: "res", lead: <IconChip tone="teal"><Icon name="shield" /></IconChip>, title: "Retenção é uma parte guardada", sub: "Ela cai no saldo sozinha quando o prazo da retenção termina." },
-            ]} />
-            <p className="fn-howto-foot">
-              Vende mais de {formatBRL(100000)} por mês? <Link to="/suporte" className="cn-link">Fale com o suporte</Link> e peça uma proposta.
-            </p>
+          <Card className="cn-col-5 tx-list cn-rise" style={rise(5)} aria-labelledby="tx-other">
+            <div className="tx-list-h">
+              <div><h2 id="tx-other" className="cn-sec-title">Outras formas de pagamento</h2><p>A CoinPag Sub opera só com Pix.</p></div>
+            </div>
+            <ul>
+              <Line icon={<CreditCard aria-hidden />} label="Cartão de crédito" value={<span className="cn-st">Não disponível nesta conta</span>} />
+              <Line icon={<Barcode aria-hidden />} label="Boleto" value={<span className="cn-st">Não disponível nesta conta</span>} />
+            </ul>
+            <p className="tx-note">Precisa de outra condição? <Link to="/suporte?novo=payouts" className="cn-link">Fale com o seu gerente</Link>.</p>
           </Card>
         </div>
       </main>

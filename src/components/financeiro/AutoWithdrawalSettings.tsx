@@ -1,5 +1,5 @@
 /**
- * Saque automático: cartão marinho de destaque na tela de saques + popup para ligar, escolher o valor alvo e a chave.
+ * Saque automático: cartão de destaque na tela de saques + popup para ligar, escolher o valor alvo e a chave.
  * Salvar continua passando por `sensitive-financial-action` (`configure_auto_withdraw`) com a senha.
  */
 import { useEffect, useMemo, useState } from "react";
@@ -22,23 +22,6 @@ const MIN = 50;
 const MAX = 10000;
 const PRESETS = [500, 1000, 2500, 5000, 10000];
 const short = (v: number) => formatBRL(v).replace(",00", "");
-
-/** Arte do cartão: o losango da marca com o raio do "automático". */
-const Art = () => (
-  <svg viewBox="0 0 160 120" width="150" height="112" aria-hidden>
-    <defs>
-      <linearGradient id="fn-aw-a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#57C7FF" /><stop offset="1" stopColor="#1B5BFF" /></linearGradient>
-      <linearGradient id="fn-aw-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".9" /><stop offset="1" stopColor="#fff" stopOpacity=".55" /></linearGradient>
-    </defs>
-    <ellipse cx="80" cy="108" rx="44" ry="6" fill="#000" opacity=".25" />
-    <g transform="rotate(45 80 56)">
-      <rect x="46" y="22" width="68" height="68" rx="20" fill="url(#fn-aw-a)" />
-      <rect x="52" y="28" width="56" height="56" rx="16" fill="none" stroke="#fff" strokeOpacity=".35" strokeWidth="1.5" />
-    </g>
-    <path d="M86 30 66 62h14l-6 26 22-34H82z" fill="url(#fn-aw-b)" />
-    <circle cx="128" cy="26" r="3" fill="#FFB020" /><circle cx="30" cy="40" r="2" fill="#8BDBFF" /><circle cx="138" cy="74" r="1.6" fill="#fff" opacity=".7" />
-  </svg>
-);
 
 export default function AutoWithdrawalSettings({ available }: { available?: number | null } = {}) {
   const { user } = useAuth();
@@ -137,8 +120,7 @@ export default function AutoWithdrawalSettings({ available }: { available?: numb
     <FeatureCard
       className="fn-aw"
       title="Saque automático"
-      description="Escolha um valor alvo: quando o saldo chegar nele, o saque é pedido sozinho para a sua chave Pix."
-      art={<Art />}
+      description="Escolha um valor alvo: quando o saldo chegar nele, o saque é pedido sozinho para a chave Pix da empresa."
       action={<Button size="sm" variant="soft" onClick={() => setOpen(true)}>Ligar saque automático</Button>}
     />
   );
