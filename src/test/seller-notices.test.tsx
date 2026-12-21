@@ -191,22 +191,22 @@ describe("sino", () => {
   it("fixados em cima, o resto por dia, valor da venda e marcar como lidas sem levar o fixado", async () => {
     rows = [teamRow(), row(), row({ id: "n2", type: "withdrawal", title: "Saque pago", message: "Seu saque de R$ 300,00 foi pago.", meta: null, link_path: null, is_read: true, created_at: ago(60 * 30) })];
     wrap(<NotificationPanel open onClose={() => undefined} />);
-    const dlg = await screen.findByRole("dialog", { name: "Notificações" });
-    expect(await within(dlg).findByText("2 não lidas")).toBeInTheDocument();
+    const dlg = await screen.findByRole("dialog", { name: "Avisos" });
+    expect(await within(dlg).findByText("2 novos")).toBeInTheDocument();
     expect(within(dlg).getByText("Ficam aqui até você confirmar")).toBeInTheDocument();
     expect(within(dlg).getByRole("region", { name: /Manutenção no sábado/ })).toBeInTheDocument();
     expect(await within(dlg).findByText("Hoje")).toBeInTheDocument();
     expect(within(dlg).getByText("Saque pago")).toBeInTheDocument();
     expect(within(dlg).getByLabelText("+R$ 92,15")).toBeInTheDocument();
 
-    fireEvent.click(within(dlg).getByRole("button", { name: /Marcar como lidas/ }));
+    fireEvent.click(within(dlg).getByRole("button", { name: /Marcar todos como lidos/ }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("mark_notifications_read"));
   });
 
   it("filtro de vendas pede só vendas e esconde os fixados", async () => {
     rows = [teamRow(), row()];
     wrap(<NotificationPanel open onClose={() => undefined} />);
-    const dlg = await screen.findByRole("dialog", { name: "Notificações" });
+    const dlg = await screen.findByRole("dialog", { name: "Avisos" });
     fireEvent.click(within(dlg).getByRole("button", { name: "Pix recebido" }));
     await waitFor(() => expect(ops.some((o) => o.chain.some(([n, a]) => n === "in" && a[0] === "type"))).toBe(true));
     await waitFor(() => expect(within(dlg).queryByText("Ficam aqui até você confirmar")).not.toBeInTheDocument());
@@ -214,16 +214,16 @@ describe("sino", () => {
 
   it("lista vazia explica o que aparece ali", async () => {
     wrap(<NotificationPanel open onClose={() => undefined} />);
-    const dlg = await screen.findByRole("dialog", { name: "Notificações" });
+    const dlg = await screen.findByRole("dialog", { name: "Avisos" });
     expect(await within(dlg).findByText("Nada por aqui ainda")).toBeInTheDocument();
     expect(within(dlg).getByText("Tudo lido")).toBeInTheDocument();
   });
 
   it("as escolhas de aviso na tela ficam guardadas", async () => {
     wrap(<NotificationPanel open onClose={() => undefined} />);
-    const dlg = await screen.findByRole("dialog", { name: "Notificações" });
+    const dlg = await screen.findByRole("dialog", { name: "Avisos" });
     expect(within(dlg).queryByRole("switch", { name: "Pix gerado" })).not.toBeInTheDocument();
-    fireEvent.click(within(dlg).getByRole("button", { name: "Avisos na tela" }));
+    fireEvent.click(within(dlg).getByRole("button", { name: "Escolher o que me avisa" }));
     const pix = within(dlg).getByRole("switch", { name: "Pix gerado" });
     expect(pix).toHaveAttribute("aria-checked", "true");
     fireEvent.click(pix);

@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import { Button, CnRoot, Icon } from "@/components/kit";
+import { Button, CnRoot } from "@/components/kit";
 import { cn } from "@/lib/utils";
 import { NoticeGlyph, STATE_TONE } from "./parts";
 import { linkLabel, noticeLook, safeLinkPath, teamLabel, whenLabel, type NoticeRow } from "./noticeModel";
@@ -46,11 +46,11 @@ export function PinnedNotice({ notice, after = 0, busy, error, onAck, onOpen, pr
       <div className="nt-pin-actions">
         {after > 0 && <span className="nt-pin-after">{after === 1 ? "Mais 1 aviso depois deste" : `Mais ${after} avisos depois deste`}</span>}
         {link && (
-          <Button size="sm" iconEnd={<Icon name="arrow-right" size={15} />} onClick={preview ? undefined : () => onOpen?.(link)} {...decorative}>
+          <Button size={compact ? "sm" : "md"} onClick={preview ? undefined : () => onOpen?.(link)} {...decorative}>
             {linkLabel(link)}
           </Button>
         )}
-        <Button variant="ink" size="sm" icon={<Check aria-hidden strokeWidth={2.6} />} busy={busy} onClick={preview ? undefined : onAck} {...decorative}>
+        <Button variant="primary" size={compact ? "sm" : "md"} icon={<Check aria-hidden strokeWidth={2.4} />} busy={busy} onClick={preview ? undefined : onAck} {...decorative}>
           Li e entendi
         </Button>
       </div>

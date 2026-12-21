@@ -30,7 +30,7 @@ export const SALE_TYPES = ["sale_paid", "sale"] as const;
 export const NOTICE_PAGE = 20;
 
 export const FILTERS: { value: NoticeFilter; label: string }[] = [
-  { value: "all", label: "Tudo" },
+  { value: "all", label: "Todos" },
   { value: "sales", label: "Pix recebido" },
   { value: "other", label: "Conta e avisos" },
 ];

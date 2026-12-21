@@ -1,7 +1,7 @@
 import { forwardRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { BellRing, CheckCheck, SlidersHorizontal, X } from "lucide-react";
+import { BellRing, Settings2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button, Icon, IconButton, Money, Segmented, Spinner, Switch, useCnAttrs } from "@/components/kit";
 import { useAuth } from "@/hooks/useAuth";
@@ -96,29 +96,23 @@ const Panel = forwardRef<HTMLDivElement, { attrs: ReturnType<typeof useCnAttrs>;
       <span className="nt-grip" aria-hidden />
       <header className="nt-head">
         <div className="nt-head-row">
-          <div className="min-w-0 flex-1">
-            <DialogPrimitive.Title className="cn-h2">Notificações</DialogPrimitive.Title>
-            <p id="nt-panel-sub" className="nt-head-sub">
-              {unread === 0 ? "Tudo lido" : unread === 1 ? "1 não lida" : `${unread.toLocaleString("pt-BR")} não lidas`}
-            </p>
-          </div>
+          <DialogPrimitive.Title className="nt-title">Avisos</DialogPrimitive.Title>
+          <span id="nt-panel-sub" className="nt-new" data-zero={unread === 0 || undefined}>
+            {unread === 0 ? "Tudo lido" : unread === 1 ? "1 novo" : `${unread.toLocaleString("pt-BR")} novos`}
+          </span>
+          <span className="flex-1" />
           {regularUnread > 0 && (
-            <Button variant="soft" size="sm" icon={<CheckCheck aria-hidden />} busy={marking} onClick={() => void markAll()} className="nt-markall">
-              <span className="nt-markall-t">Marcar como lidas</span>
-            </Button>
+            <button type="button" className="nt-markall" disabled={marking} onClick={() => void markAll()}>{marking ? "Marcando…" : "Marcar todos como lidos"}</button>
           )}
-          <IconButton label="Avisos na tela" variant="soft" size="sm" aria-expanded={showPrefs} aria-controls="nt-live-prefs" aria-pressed={showPrefs} onClick={() => setShowPrefs((v) => !v)}>
-            <SlidersHorizontal aria-hidden />
-          </IconButton>
           <DialogPrimitive.Close asChild>
-            <IconButton label="Fechar notificações" variant="soft" size="sm"><X aria-hidden /></IconButton>
+            <IconButton label="Fechar avisos" variant="soft" size="sm" className="nt-close"><X aria-hidden /></IconButton>
           </DialogPrimitive.Close>
         </div>
-        {showPrefs && <LiveAlertsPrefs uid={user?.id} />}
         <Segmented<NoticeFilter> label="Mostrar" value={filter} onChange={setFilter} items={FILTERS.map((f) => ({ value: f.value, label: f.label }))} className="nt-filter" />
       </header>
 
       <div className="nt-scroll">
+        {showPrefs && <LiveAlertsPrefs uid={user?.id} />}
         {showPinned && (
           <section aria-label="Avisos da equipe" className="nt-pinned">
             <p className="nt-cap">Ficam aqui até você confirmar</p>
@@ -155,16 +149,17 @@ const Panel = forwardRef<HTMLDivElement, { attrs: ReturnType<typeof useCnAttrs>;
                 </ul>
               </section>
             ))}
-            {list.hasNextPage && (
-              <div className="nt-more">
-                <Button size="sm" block busy={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
-                  {list.isFetchingNextPage ? "Carregando…" : "Mostrar mais antigas"}
-                </Button>
-              </div>
-            )}
           </div>
         )}
       </div>
+      <footer className="nt-foot">
+        {list.hasNextPage
+          ? <button type="button" className="nt-foot-more" disabled={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>{list.isFetchingNextPage ? "Carregando…" : "Mostrar mais antigas"}</button>
+          : <span />}
+        <button type="button" className="nt-foot-prefs" aria-expanded={showPrefs} aria-controls="nt-live-prefs" aria-pressed={showPrefs} onClick={() => setShowPrefs((v) => !v)}>
+          <Settings2 aria-hidden />Escolher o que me avisa
+        </button>
+      </footer>
     </DialogPrimitive.Content>
   );
 });
