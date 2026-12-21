@@ -1,13 +1,13 @@
-import { Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { CnRoot, Shell, Spinner } from "@/components/kit";
 import { SellerTopbar } from "@/components/seller-shell/SellerTopbar";
 import { SellerSidebar } from "@/components/seller-shell/SellerSidebar";
+import { pageTitleFor } from "@/components/seller-shell/pageTitle";
 import { NotificationPanel, useNotificationCount } from "@/components/NotificationPanel";
 import { KycOnboardingPopup } from "@/components/KycOnboardingPopup";
 import { PinnedNotices } from "@/features/notifications/PinnedNotices";
-import { usePinnedNotices } from "@/features/notifications/useNotifications";
 import { useNotificationsLive } from "@/features/notifications/useNotificationsLive";
 import { useTheme } from "@/hooks/useTheme";
 import { ProfileProvider, useProfile } from "@/hooks/useProfile";
@@ -59,30 +59,15 @@ function DashboardLayoutInner() {
   const routeKey = pathname === "/suporte" || pathname === "/dashboard" ? pathname : pathname + search;
   const full = pathname === "/suporte";
   const scrollRef = useRef<HTMLDivElement>(null);
-  const barRef = useRef<HTMLDivElement>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
-  const [pillsW, setPillsW] = useState(0);
   const unreadCount = useNotificationCount();
-  const pinned = usePinnedNotices();
   const { hidden: privacyHidden, toggle: togglePrivacy } = usePrivacyMode();
-  // Com faixa (verificação) ou aviso fixado, as pílulas ganham uma linha própria; sem nada, flutuam ao lado do título da página.
-  const flow = Boolean(banner) || (pinned.data?.length ?? 0) > 0;
+  const mobileTitle = pageTitleFor(pathname, search);
 
   useEffect(() => {
     scrollRef.current?.scrollTo?.({ top: 0, left: 0 });
   }, [routeKey]);
-
-  // Largura das pílulas: o título da página reserva esse espaço à direita para nada ficar por baixo.
-  useLayoutEffect(() => {
-    const el = barRef.current?.querySelector<HTMLElement>(".sh-pills");
-    if (!el) return;
-    const measure = () => setPillsW(Math.ceil(el.getBoundingClientRect().width));
-    measure();
-    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
-    ro?.observe(el);
-    return () => ro?.disconnect();
-  }, []);
 
   // Ctrl/Cmd + K abre a busca.
   useEffect(() => {
@@ -109,12 +94,11 @@ function DashboardLayoutInner() {
             ref={scrollRef}
             className="sh-scroll"
             data-full={full || undefined}
-            data-bar={flow ? "flow" : "over"}
-            style={{ "--sh-pills-w": `${pillsW}px` } as CSSProperties}
+            data-mtitle={mobileTitle ? "" : undefined}
           >
             <SellerTopbar
-              ref={barRef}
               {...who}
+              title={mobileTitle}
               banner={banner}
               unread={unreadCount}
               notificationsOpen={notifOpen}
@@ -122,7 +106,6 @@ function DashboardLayoutInner() {
               onOpenSearch={() => setSearchOpen(true)}
               hidden={privacyHidden}
               onToggleHidden={togglePrivacy}
-              hideEye={pathname === "/dashboard"}
             />
             <PinnedNotices className="sh-pinned" />
             <div key={routeKey} className="sh-page">

@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { CloudOff, Inbox, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "./Button";
 import { Icon, type IconName } from "./Icon";
@@ -28,14 +29,20 @@ export interface EmptyStateProps {
   /** Botões. O principal diz a ação ("Criar produto"). */
   actions?: ReactNode;
   center?: boolean;
+  /** Ícone do ladrilho no tema da sub (v2). Padrão: caixa de entrada. */
+  icon?: LucideIcon;
   className?: string;
 }
 
+/** Ladrilho de ícone dos estados no tema da sub (o losango da marca fica só no admin). */
+const StateTile = ({ icon: Glyph }: { icon: LucideIcon }) => <span className="cn-empty-tile" aria-hidden><Glyph /></span>;
+
 /** Lista ou bloco sem nada: o símbolo com um módulo faltando, o que falta e o próximo passo. */
-export function EmptyState({ title, text, actions, center, className }: EmptyStateProps) {
+export function EmptyState({ title, text, actions, center, icon = Inbox, className }: EmptyStateProps) {
   return (
     <div className={cn("cn-empty", className)} data-center={center || undefined}>
       <Mark />
+      <StateTile icon={icon} />
       <p className="cn-empty-title">{title}</p>
       {text && <p className="cn-empty-text">{text}</p>}
       {actions && <div className="cn-empty-actions">{actions}</div>}
@@ -59,6 +66,7 @@ export function ErrorState({ title = "Não foi possível carregar", text = "Conf
   return (
     <div role="alert" className={cn("cn-empty", className)} data-tone="bad">
       <Mark bad />
+      <StateTile icon={CloudOff} />
       <p className="cn-empty-title">{title}</p>
       <p className="cn-empty-text">{text}</p>
       {onRetry && <div className="cn-empty-actions"><Button variant="soft" busy={retrying} onClick={onRetry}>Tentar de novo</Button></div>}

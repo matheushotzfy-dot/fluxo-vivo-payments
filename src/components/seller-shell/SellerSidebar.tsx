@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { Check, ChevronRight, ChevronsUpDown, Headset, Plus } from "lucide-react";
+import { Check, ChevronsUpDown, Headset, MessageCircle, Plus } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { Menu, MenuItem, MenuLabel, MenuSeparator, NavGroup, NavIsland, NavItem } from "@/components/kit";
 import { useSupportUnread } from "@/hooks/useSupportUnread";
@@ -71,9 +71,9 @@ function ManagerCard() {
   const status = showcase?.manager.status ?? (unread > 0 ? `${unread} ${unread === 1 ? "resposta nova" : "respostas novas"}` : "Atendimento pelo suporte");
   return (
     <Link to="/suporte" className="ss-manager" aria-label={`${name}. ${status}. Abrir o suporte`}>
-      <span className="ss-manager-ph" aria-hidden><Headset /></span>
+      <span className="ss-manager-ph" aria-hidden>{showcase ? name.split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase() : <Headset />}</span>
       <span className="ss-manager-text"><b>{name}</b><small>{showcase && <i aria-hidden />}{status}</small></span>
-      <ChevronRight aria-hidden className="ss-manager-go" />
+      <MessageCircle aria-hidden className="ss-manager-go" />
     </Link>
   );
 }

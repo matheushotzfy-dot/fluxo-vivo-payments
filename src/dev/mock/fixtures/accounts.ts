@@ -21,7 +21,7 @@ export const accountTables: Record<string, () => Row[]> = {
   profiles: () => [
     // A conta de vitrine é uma EMPRESA (a gateway cliente da Sub); Ana Ribeiro é a responsável. Dados fictícios.
     profile(ana, {
-      avatar_url: sampleImage("avatar", ana.name), last_login_at: ago(0.01),
+      avatar_url: null, last_login_at: ago(0.01),
       document_type: "cnpj", document_number_masked: "**.482.913/0001-**", seller_type: "pj", pix_key_type: "cnpj", pix_key_masked: "**.482.913/0001-**",
       street: "Avenida das Indústrias", street_number: "1200", neighborhood: "Centro Empresarial", zip_code: "80010-200",
     }),

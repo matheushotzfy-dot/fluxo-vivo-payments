@@ -1,30 +1,31 @@
 /* Casca da CoinPag Sub: menu lateral (troca de empresa, gerente) e peças do topo. Prefixo ss-.
    A ilha, os itens e a barra de baixo já saem no tema pelo bloco 14 de coinpag-base.css. */
-[data-cn] .ss-side .cn-island-brand { height: 34px; padding: 0 8px; }
-[data-cn] .ss-side .cn-nav { margin-top: 16px; }
+[data-cn] .ss-side .cn-island-brand { height: 28px; padding: 0 8px; }
+[data-cn] .ss-side .cn-island-brand .cn-brand-word { font-size: 17px; }
+[data-cn] .ss-side .cn-nav { margin-top: 18px; }
 [data-cn] .ss-group-top { display: flex; flex-direction: column; gap: 1px; margin-bottom: 2px; }
 
 /* troca de empresa */
-[data-cn] .ss-company { display: flex; align-items: center; gap: 10px; width: 100%; flex: none; padding: 10px; margin-bottom: 12px; border-radius: 14px; text-align: left; background: rgb(var(--cn-surface)); box-shadow: 0 0 0 1px var(--cn-hair) inset; transition: background var(--cn-fast); }
+[data-cn] .ss-company { display: flex; align-items: center; gap: 10px; width: 100%; flex: none; padding: 10px 12px; gap: 12px; margin-bottom: 10px; border-radius: 14px; text-align: left; background: rgb(var(--cn-surface)); box-shadow: 0 0 0 1px var(--cn-hair) inset; transition: background var(--cn-fast); }
 [data-cn] .ss-company:hover, [data-cn] .ss-company[data-state="open"] { background: rgb(var(--cn-surface-2)); }
 [data-cn] .ss-company > svg { width: 16px; height: 16px; color: rgb(var(--cn-ink-3)); flex: none; }
-[data-cn] .ss-company-av { width: 32px; height: 32px; border-radius: 9px; flex: none; display: grid; place-items: center; background: rgb(var(--cn-surface-3)); color: rgb(var(--cn-ink-2)); font-size: 12px; font-weight: 650; letter-spacing: .02em; }
+[data-cn] .ss-company-av { width: 36px; height: 36px; border-radius: 10px; box-shadow: 0 0 0 1px var(--cn-hair-2) inset; flex: none; display: grid; place-items: center; background: rgb(var(--cn-surface-3)); color: rgb(var(--cn-ink)); font-size: 12px; font-weight: 600; letter-spacing: .02em; }
 [data-cn] .ss-company-av--sm { width: 28px; height: 28px; border-radius: 8px; font-size: 11px; }
 [data-cn] .ss-company-text { min-width: 0; flex: 1; display: flex; flex-direction: column; }
 [data-cn] .ss-company-text b { font-size: 13px; font-weight: 600; color: rgb(var(--cn-ink)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-[data-cn] .ss-company-text small { font-size: 11.5px; color: rgb(var(--cn-ink-3)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-cn] .ss-company-text small { font-size: 12px; color: rgb(var(--cn-ink-3)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 [data-cn] .ss-company-menu { width: 260px; }
 [data-cn] .ss-company-check { width: 15px; height: 15px; color: rgb(var(--cn-accent)); }
 
 /* gerente da conta, no pé */
-[data-cn] .ss-manager { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 14px; background: rgb(var(--cn-surface)); box-shadow: 0 0 0 1px var(--cn-hair) inset; transition: background var(--cn-fast); }
+[data-cn] .ss-manager { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: rgb(var(--cn-surface)); box-shadow: 0 0 0 1px var(--cn-hair) inset; transition: background var(--cn-fast); }
 [data-cn] .ss-manager:hover { background: rgb(var(--cn-surface-2)); }
-[data-cn] .ss-manager-ph { width: 34px; height: 34px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--cn-accent-soft); color: rgb(var(--cn-accent)); }
+[data-cn] .ss-manager-ph { width: 36px; height: 36px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--cn-accent-soft); color: rgb(var(--cn-accent-2)); box-shadow: 0 0 0 1px rgb(255 122 26 / .25) inset; font-size: 12px; font-weight: 600; letter-spacing: .02em; }
 [data-cn] .ss-manager-ph > svg { width: 17px; height: 17px; }
 [data-cn] .ss-manager-text { min-width: 0; flex: 1; display: flex; flex-direction: column; }
 [data-cn] .ss-manager-text b { font-size: 13px; font-weight: 600; color: rgb(var(--cn-ink)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-[data-cn] .ss-manager-text small { display: flex; align-items: center; gap: 5px; font-size: 11.5px; color: rgb(var(--cn-ink-3)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-[data-cn] .ss-manager-text small i { width: 6px; height: 6px; border-radius: 50%; flex: none; background: rgb(var(--cn-ok)); box-shadow: 0 0 0 3px rgb(61 214 140 / .12); }
+[data-cn] .ss-manager-text small { display: flex; align-items: center; gap: 6px; font-size: 12px; color: rgb(var(--cn-ink-3)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-cn] .ss-manager-text small i { width: 6px; height: 6px; border-radius: 50%; flex: none; background: rgb(var(--cn-ok)); }
 [data-cn] .ss-manager-go { width: 16px; height: 16px; color: rgb(var(--cn-ink-3)); flex: none; }
 
 /* trilho de ícones (761 a 1100 px): empresa e gerente viram só o avatar */
@@ -35,14 +36,36 @@
   [data-cn] .ss-side .cn-island-brand .cn-brand-word { display: none; }
 }
 
-/* topo: alternadores Produção/Teste e BRL/USD */
-[data-cn] .ss-segs { display: inline-flex; gap: 10px; }
-[data-cn] .ss-seg { display: inline-flex; height: 40px; padding: 3px; border-radius: 12px; background: rgb(var(--cn-surface)); box-shadow: 0 0 0 1px var(--cn-hair) inset; }
-[data-cn] .ss-seg-item { display: inline-flex; align-items: center; gap: 7px; padding: 0 12px; border-radius: 9px; font-size: 12.5px; font-weight: 550; color: rgb(var(--cn-ink-3)); }
-[data-cn] .ss-seg-item[aria-pressed="true"] { background: rgb(var(--cn-surface-3)); color: rgb(var(--cn-ink)); }
+/* ── topo (desenho v2): barra de 72px, busca à esquerda ──────────── */
+[data-cn] .ss-top { position: sticky; top: 0; z-index: 20; height: 72px; display: flex; align-items: center; gap: 12px; padding: 0 var(--cn-gutter); background: rgb(9 9 10 / .92); border-bottom: 1px solid var(--cn-hair); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+[data-cn] .ss-sp { flex: 1; }
+[data-cn] .ss-search { flex: 1; max-width: 440px; height: 40px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-radius: 12px; background: rgb(var(--cn-surface)); box-shadow: 0 0 0 1px var(--cn-hair) inset; color: rgb(var(--cn-ink-3)); font-size: 13px; text-align: left; transition: box-shadow var(--cn-fast); }
+[data-cn] .ss-search:hover { box-shadow: 0 0 0 1px var(--cn-hair-2) inset; }
+[data-cn] .ss-search > svg { width: 16px; height: 16px; flex: none; }
+[data-cn] .ss-search > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-cn] .ss-search .cn-kbd { margin-left: auto; font-size: 11px; padding: 1px 6px; border-radius: 6px; box-shadow: 0 0 0 1px var(--cn-hair-2) inset; background: rgb(var(--cn-surface-2)); color: rgb(var(--cn-ink-3)); }
+[data-cn] .ss-seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 12px; background: rgb(var(--cn-surface)); box-shadow: 0 0 0 1px var(--cn-hair) inset; flex: none; }
+[data-cn] .ss-seg-item { height: 32px; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 9px; font-size: 13px; font-weight: 550; color: rgb(var(--cn-ink-3)); white-space: nowrap; }
+[data-cn] .ss-seg-item[aria-pressed="true"] { background: rgb(var(--cn-surface-3)); color: rgb(var(--cn-ink)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .05); }
 [data-cn] .ss-seg-item[aria-disabled="true"] { cursor: not-allowed; }
 [data-cn] .ss-seg-item[aria-disabled="true"]:hover { color: rgb(var(--cn-ink-2)); }
-[data-cn] .ss-seg-dot { width: 6px; height: 6px; border-radius: 50%; background: rgb(var(--cn-ok)); box-shadow: 0 0 0 3px rgb(61 214 140 / .14); }
-[data-cn] .ss-bell { position: relative; }
-[data-cn] .ss-bell-dot { position: absolute; top: 9px; right: 10px; width: 7px; height: 7px; border-radius: 50%; background: rgb(var(--cn-accent)); box-shadow: 0 0 0 2px rgb(var(--cn-surface)); }
-@media (max-width: 1320px) { [data-cn] .ss-segs .ss-seg[aria-label="Moeda"] { display: none; } }
+[data-cn] .ss-seg-dot { width: 6px; height: 6px; border-radius: 50%; background: rgb(var(--cn-ok)); }
+[data-cn] .ss-orb { position: relative; width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 12px; background: rgb(var(--cn-surface)); box-shadow: 0 0 0 1px var(--cn-hair) inset; color: rgb(var(--cn-ink-2)); transition: background var(--cn-fast), color var(--cn-fast); }
+[data-cn] .ss-orb:hover { background: rgb(var(--cn-surface-2)); color: rgb(var(--cn-ink)); }
+[data-cn] .ss-orb > svg { width: 17px; height: 17px; }
+[data-cn] .ss-orb[data-on], [data-cn] .ss-orb[aria-pressed="true"] { background: rgb(var(--cn-surface-3)); box-shadow: 0 0 0 1px var(--cn-hair-2) inset; color: rgb(var(--cn-ink)); }
+[data-cn] .ss-pip { position: absolute; top: 8px; right: 9px; width: 8px; height: 8px; border-radius: 50%; background: rgb(var(--cn-accent)); box-shadow: 0 0 0 2px rgb(var(--cn-surface)); }
+[data-cn] .ss-me { width: 36px; height: 36px; flex: none; border-radius: 50%; display: grid; place-items: center; overflow: hidden; background: rgb(var(--cn-surface-3)); box-shadow: 0 0 0 1px var(--cn-hair-2) inset; font-size: 12px; font-weight: 600; letter-spacing: .02em; color: rgb(var(--cn-ink)); }
+[data-cn] .ss-me > img { width: 100%; height: 100%; object-fit: cover; }
+[data-cn] .ss-me:hover { box-shadow: 0 0 0 1px rgb(255 255 255 / .22) inset; }
+[data-cn] .ss-mtop { display: none; }
+@media (max-width: 1100px) { [data-cn] .ss-search { max-width: 320px; } }
+@media (max-width: 900px) {
+  [data-cn] .ss-top { display: none; }
+  [data-cn] .ss-mtop { display: flex; align-items: center; gap: 8px; padding: 12px 16px 8px; position: sticky; top: 0; z-index: 20; background: rgb(9 9 10 / .94); }
+  [data-cn] .ss-mtop-ti { flex: 1; min-width: 0; }
+  [data-cn] .ss-mtop h1 { font-size: 22px; font-weight: 600; letter-spacing: -.02em; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  [data-cn] .ss-env { display: flex; align-items: center; gap: 6px; font-size: 12px; color: rgb(var(--cn-ink-3)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  [data-cn] .ss-env > i { width: 6px; height: 6px; border-radius: 50%; background: rgb(var(--cn-ok)); flex: none; }
+  [data-cn] .ss-mtop .ss-me { width: 36px; height: 36px; }
+}

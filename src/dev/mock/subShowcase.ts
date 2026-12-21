@@ -19,7 +19,7 @@ const last7 = Array.from({ length: 7 }, (_, i) => dayAgg(6 - i));
 
 export const SUB_SHOWCASE: SubShowcase = {
   company: { name: "Gateway Exemplo Ltda", account: "004829", agency: "0001" },
-  manager: { name: "Helena Duarte", status: "Sua gerente, disponível" },
+  manager: { name: "Helena Duarte", status: "Sua gerente, online" },
   counts: { lotes: 2, med: 3, webhooks: 1 },
   balance: {
     // O "+ hoje" do saldo é o que o saldo andou hoje: entradas − saídas Pix − tarifas − bloqueios de MED.

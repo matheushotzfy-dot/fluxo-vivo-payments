@@ -49,8 +49,17 @@ export interface DataTableProps<T> {
   empty: EmptyStateProps;
   /** Padrão true: até 760px cada linha vira uma ficha. */
   cards?: boolean;
+  /**
+   * Tema da sub (v2): até 900px a tabela dá lugar a uma lista em linhas (ícone, título, apoio e valor à direita).
+   * Devolva `day` para pôr um separador de dia antes da linha.
+   */
+  mobileRow?: (row: T, index: number) => MobileRow;
+  /** Linhas de 56 em vez de 64. */
+  compact?: boolean;
   className?: string;
 }
+
+export interface MobileRow { lead?: ReactNode; title: ReactNode; sub?: ReactNode; value?: ReactNode; valueSub?: ReactNode; day?: ReactNode }
 
 const labelOf = <T,>(column: Column<T>) => column.label ?? (typeof column.header === "string" ? column.header : undefined);
 
@@ -60,7 +69,7 @@ const labelOf = <T,>(column: Column<T>) => column.label ?? (typeof column.header
  * Vai dentro de um `<Card>` sem respiro, depois da `<Toolbar>` e antes da `<Pagination>`.
  */
 export function DataTable<T>({
-  caption, columns, rows, rowKey, onRowClick, selectedKey, sort, onSortChange, loading = false, skeletonRows = 6, error, empty, cards = true, className,
+  caption, columns, rows, rowKey, onRowClick, selectedKey, sort, onSortChange, loading = false, skeletonRows = 6, error, empty, cards = true, mobileRow, compact, className,
 }: DataTableProps<T>) {
   if (error) return <ErrorState {...error} />;
   if (!loading && rows.length === 0) return <EmptyState {...empty} />;
@@ -71,8 +80,8 @@ export function DataTable<T>({
   };
 
   return (
-    <div className={cn("cn-table-wrap", !cards && "overflow-x-auto", className)}>
-      <table className="cn-table" data-cards={cards || undefined} aria-busy={loading || undefined}>
+    <div className={cn("cn-table-wrap", !cards && "overflow-x-auto", className)} data-mlist={mobileRow ? "" : undefined}>
+      <table className="cn-table" data-cards={(cards && !mobileRow) || undefined} data-compact={compact || undefined} aria-busy={loading || undefined}>
         <caption className="cn-sr">{caption}</caption>
         <thead>
           <tr>
@@ -121,6 +130,32 @@ export function DataTable<T>({
               })}
         </tbody>
       </table>
+      {mobileRow && (
+        <div className="cn-mlist" aria-hidden={loading || undefined}>
+          {loading
+            ? Array.from({ length: Math.min(skeletonRows, 5) }, (_, r) => (
+                <div key={r} className="cn-mrow"><Skeleton width={36} height={36} style={{ borderRadius: 11 }} /><div className="cn-mrow-main"><Skeleton width="60%" /><Skeleton width="35%" height={10} style={{ marginTop: 8 }} /></div><Skeleton width={64} /></div>
+              ))
+            : rows.map((row, index) => {
+                const m = mobileRow(row, index);
+                const inner = (
+                  <>
+                    {m.lead}
+                    <div className="cn-mrow-main"><div className="cn-mrow-t">{m.title}</div>{m.sub && <div className="cn-mrow-s">{m.sub}</div>}</div>
+                    {(m.value != null || m.valueSub != null) && <div className="cn-mrow-end">{m.value != null && <div className="cn-mrow-v">{m.value}</div>}{m.valueSub != null && <div className="cn-mrow-s">{m.valueSub}</div>}</div>}
+                  </>
+                );
+                return (
+                  <div key={rowKey(row)} className="contents">
+                    {m.day && <div className="cn-mday">{m.day}</div>}
+                    {onRowClick
+                      ? <button type="button" className="cn-mrow" data-clickable onClick={() => onRowClick(row)}>{inner}</button>
+                      : <div className="cn-mrow">{inner}</div>}
+                  </div>
+                );
+              })}
+        </div>
+      )}
     </div>
   );
 }
