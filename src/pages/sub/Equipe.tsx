@@ -82,13 +82,12 @@ export default function Equipe() {
           { label: "Aprovação dupla", icon: <Icon name="shield" />, tone: "amber", loading: !team, value: <Money size="lg" value={data?.team.rule.two ?? 0} />, foot: `acima disso, 2 aprovações; acima de ${brl(data?.team.rule.one ?? 0)}, 1` },
         ]} />
 
-        <div className="op-grid op-grid--2">
-          <Card className="cn-rise" style={rise(3)} aria-label="Pessoas">
+        <Card className="cn-rise" style={rise(3)} aria-label="Pessoas">
             <div className="op-card-h"><div><h2>Pessoas</h2><p>Toque numa pessoa para mudar papel, alçada ou desativar.</p></div></div>
             <DataTable caption="Pessoas da equipe" columns={columns} rows={rows} rowKey={(m) => m.id} loading={!team} skeletonRows={6} onRowClick={(m) => setOpenId(m.id)} selectedKey={openId}
               empty={{ title: "Só você por aqui", text: "Convide sua equipe para dividir o trabalho e ligar a aprovação dupla.", actions: <Button variant="primary" icon={<MailPlus />} onClick={() => setInviting(true)}>Convidar pessoa</Button> }} />
-          </Card>
-          <div className="op-page">
+        </Card>
+        <div className="op-grid op-grid--2">
             <Card className="cn-rise" style={rise(4)} aria-label="Papéis">
               <div className="op-card-h"><div><h2>Papéis</h2><p>O que cada papel pode fazer.</p></div></div>
               <ul className="opeq-roles">
@@ -103,7 +102,6 @@ export default function Equipe() {
                 <div><span>Acima de {brl(data?.team.rule.two ?? 0)}</span><b className="op-strong">2 aprovações</b></div>
               </div>
             </Card>
-          </div>
         </div>
       </main>
 

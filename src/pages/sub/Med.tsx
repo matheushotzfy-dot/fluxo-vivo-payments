@@ -128,7 +128,7 @@ export default function Med() {
               { label: "Valor bloqueado", icon: <Icon name="shield" />, tone: "amber", loading, value: <Money size="lg" value={sum.blocked} />, foot: sum.blocked ? "até a decisão da instituição" : "nada bloqueado" },
               { label: "Prazo mais curto", icon: <Clock3 />, tone: "blue", loading, value: nextCd ? nextCd.short : "—", foot: sum.next ? `${sum.due48} vencendo em 48 h` : "sem prazo correndo" },
               { label: "Taxa de defesa", icon: <Gavel />, tone: "teal", loading, value: sum.winRate == null ? "—" : <>{sum.winRate.toLocaleString("pt-BR")}<sub>%</sub></>,
-                foot: sum.decided ? `${sum.won} de ${sum.decided} decididas a seu favor${show ? `. Taxa de MED ${fmtPct(show.med.rate30d)} (limite ${fmtPct(show.med.rateLimit, 1)})` : ""}` : "nenhuma decidida ainda" },
+                foot: sum.decided ? `${sum.won} de ${sum.decided} a seu favor${show ? `, taxa de MED ${fmtPct(show.med.rate30d)}` : ""}` : "nenhuma decidida ainda" },
             ]} />
 
             <Card className="cn-rise" style={rise(3)} aria-label="Infrações">

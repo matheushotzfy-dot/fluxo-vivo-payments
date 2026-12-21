@@ -73,7 +73,7 @@ export default function Subcontas() {
       <span className="opsc-kyc"><span className="op-dot" data-tone={s.kycPending.length ? "warn" : s.kyc === "aprovado" ? "ok" : "run"} />{KYC_LABEL[s.kyc]}{s.kycPending.length ? `, falta ${s.kycPending.length}` : ""}</span>
     ) },
     { key: "balance", header: "Saldo", align: "end", cell: (s) => <Money value={s.balance} /> },
-    { key: "volume", header: "Volume 30 dias", align: "end", cell: (s) => <span className="op-cell-lead" style={{ justifyContent: "flex-end" }}><span><Money value={s.volume30d} /><small style={{ textAlign: "right" }}>{fmtInt(s.count30d)} cobranças</small></span></span> },
+    { key: "volume", header: "Volume 30 dias", align: "end", cell: (s) => <span className="op-cell-lead" style={{ justifyContent: "flex-end" }}><span><Money value={s.volume30d} /><small style={{ textAlign: "right" }}>{fmtInt(s.count30d)} {s.count30d === 1 ? "cobrança" : "cobranças"}</small></span></span> },
     { key: "created", header: "Criada em", align: "end", hideOnMobile: true, cell: (s) => <span className="op-muted">{fmtDate(s.createdAt)}</span> },
   ];
 
@@ -92,7 +92,7 @@ export default function Subcontas() {
         ]} />
 
         <Card className="cn-rise" style={rise(3)} aria-label="Lista de subcontas">
-          <Toolbar end={<SearchInput label="Buscar subconta" placeholder="Nome, ID, ID externo ou documento" value={q} onChange={(e) => setQ(e.target.value)} />}>
+          <Toolbar end={<SearchInput label="Buscar subconta" placeholder="Nome, ID ou documento" value={q} onChange={(e) => setQ(e.target.value)} />}>
             <Segmented<SubFilter> label="Filtrar por situação" value={status} onChange={setStatus} items={[
               { value: "todas", label: "Todas", count: list ? sum.total : undefined },
               { value: "ativa", label: "Ativas", count: list ? sum.ativa : undefined },

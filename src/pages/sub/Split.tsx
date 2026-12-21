@@ -267,7 +267,6 @@ function RuleDialog({ value, fee, subcontas, onClose, onSave }: {
               {(c) => <Input {...c} inputMode="decimal" prefix={d.mode === "fixed" ? "R$" : undefined} suffix={d.mode === "pct" ? "%" : undefined} value={d.raw}
                 onChange={(e) => { const raw = e.target.value.replace(/[^\d.,]/g, ""); setDest(i, { raw, value: parseMoney(raw) ?? 0 }); }} />}
             </Field>
-            <span />
           </div>
         ))}
         <div className="opsp-sum">

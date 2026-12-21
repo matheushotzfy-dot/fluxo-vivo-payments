@@ -90,17 +90,19 @@ export default function ApiLogs() {
           { label: "Chaves usadas", icon: <KeyRound />, tone: "amber", loading: !data, value: String(keys.length), foot: keys.map(([, n]) => n).join(", ") },
         ]} />
 
-        <Card className="cn-rise" style={rise(3)} aria-label="Requisições">
-          <Toolbar end={<SearchInput label="Buscar requisição" placeholder="Rota, request_id, IP ou código" value={f.q} onChange={(e) => set({ q: e.target.value })} />}>
+        <Card className="cn-rise op-logs" style={rise(3)} aria-label="Requisições">
+          <Toolbar end={<>
+            <Select size="sm" value={f.method} onValueChange={(v) => set({ method: v as LogFilter["method"] })} options={[{ value: "todos", label: "Métodos" }, ...["GET", "POST", "PUT", "PATCH", "DELETE"].map((m) => ({ value: m, label: m }))]} className="op-sel" />
+            <Select size="sm" value={f.env} onValueChange={(v) => set({ env: v as LogFilter["env"] })} options={[{ value: "todos", label: "Ambientes" }, { value: "producao", label: "Produção" }, { value: "teste", label: "Teste" }]} className="op-sel" />
+            <Select size="sm" value={f.key} onValueChange={(v) => set({ key: v })} options={[{ value: "todas", label: "Chaves" }, ...keys.map(([p, n]) => ({ value: p, label: n }))]} className="op-sel" />
+            <SearchInput label="Buscar requisição" placeholder="Rota, request_id, IP ou código" value={f.q} onChange={(e) => set({ q: e.target.value })} />
+          </>}>
             <Segmented<StatusGroup> label="Filtrar por status" value={f.status} onChange={(v) => set({ status: v })} items={[
               { value: "todos", label: "Todas", count: data ? counts.all : undefined },
               { value: "2xx", label: "Sucesso", count: data ? counts.ok : undefined },
               { value: "4xx", label: "4xx", count: data ? counts.c4 : undefined },
               { value: "5xx", label: "5xx", count: data ? counts.c5 : undefined },
             ]} />
-            <Select size="sm" value={f.method} onValueChange={(v) => set({ method: v as LogFilter["method"] })} options={[{ value: "todos", label: "Todos os métodos" }, ...["GET", "POST", "PUT", "PATCH", "DELETE"].map((m) => ({ value: m, label: m }))]} className="op-sel" />
-            <Select size="sm" value={f.env} onValueChange={(v) => set({ env: v as LogFilter["env"] })} options={[{ value: "todos", label: "Produção e teste" }, { value: "producao", label: "Produção" }, { value: "teste", label: "Teste" }]} className="op-sel" />
-            <Select size="sm" value={f.key} onValueChange={(v) => set({ key: v })} options={[{ value: "todas", label: "Todas as chaves" }, ...keys.map(([p, n]) => ({ value: p, label: n }))]} className="op-sel" />
           </Toolbar>
           <DataTable caption="Requisições à API" columns={columns} rows={shown.slice((page - 1) * PAGE, page * PAGE)} rowKey={(l) => l.id} loading={!data} skeletonRows={10}
             onRowClick={(l) => setOpenId(l.id)} selectedKey={openId}

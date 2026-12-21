@@ -92,9 +92,15 @@ export default function TaxasLimites() {
               <Field label="Se eu receber">{(c) => <Input {...c} size="lg" money prefix="R$" inputMode="decimal" value={raw} onChange={(e) => setRaw(e.target.value.replace(/[^\d.,]/g, ""))} />}</Field>
               {!pixIn ? <Skeleton height={90} /> : (
                 <>
-                  <div className="optx-sim-out"><span>Tarifa do Pix recebido</span><Money value={-fee} tone="muted" /></div>
+                  <div className="optx-sim-out" data-muted><span>Tarifa do Pix recebido</span><Money value={-fee} tone="muted" /></div>
                   <div className="optx-sim-out"><span>Sobra para você</span><Money size="lg" value={Math.max(0, amount - fee)} /></div>
                   {real && rf.pixHold?.active && <p className="op-small">Retenção da conta: {rf.pixHold.text.toLowerCase()}.</p>}
+                  <ul className="optx-ex" aria-label="Outros valores">
+                    {[50, 500, 5_000, 50_000].map((v) => {
+                      const t = chargeFee(v, { pct: pixIn.pct ?? 0, fixed: pixIn.fixed ?? 0, min: pixIn.min, max: pixIn.max });
+                      return <li key={v}><span>Recebendo {brl(v)}</span><span>tarifa {brl(t)}, sobra <b className="cn-v">{brl(v - t)}</b></span></li>;
+                    })}
+                  </ul>
                 </>
               )}
             </div>

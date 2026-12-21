@@ -40,7 +40,7 @@ const slug = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").t
 function statusFor(i: number): SubcontaStatus {
   if ([142, 87, 211, 19].includes(i)) return "ativa";
   if (i % 31 === 0) return "bloqueada";
-  if (i % 17 === 0 || i > 203) return "analise";
+  if (i % 17 === 0 || i === 213 || i === 209) return "analise";
   if (i % 71 === 0) return "encerrada";
   return "ativa";
 }
