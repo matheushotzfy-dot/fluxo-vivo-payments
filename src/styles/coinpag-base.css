@@ -1744,3 +1744,16 @@ html :is([data-cn="seller"], [data-cn="seller"] *, [data-cn="site"], [data-cn="s
 }
 @media (min-width: 901px) { :is([data-cn="seller"], [data-cn="site"]) .cn-only-m { display: none !important; } }
 .cn-mlist { display: none; }
+/* paginação com números (v2); fora do tema da sub continua "N de M" */
+.cn-pager-n, .cn-pager-gap { display: none; }
+:is([data-cn="seller"], [data-cn="site"]) .cn-pager-page[data-only-current] { display: none; }
+:is([data-cn="seller"], [data-cn="site"]) .cn-pager-nav { gap: 4px; }
+:is([data-cn="seller"], [data-cn="site"]) .cn-pager-n { display: grid; place-items: center; min-width: 32px; height: 32px; padding: 0 8px; border-radius: 10px; font-size: 13px; font-weight: 550; color: rgb(var(--cn-ink-2)); font-variant-numeric: tabular-nums; }
+:is([data-cn="seller"], [data-cn="site"]) .cn-pager-n:hover { background: var(--cn-glass); color: rgb(var(--cn-ink)); }
+:is([data-cn="seller"], [data-cn="site"]) .cn-pager-n[aria-current="page"] { background: rgb(var(--cn-surface-3)); color: rgb(var(--cn-ink)); }
+:is([data-cn="seller"], [data-cn="site"]) .cn-pager-gap { display: grid; place-items: center; min-width: 20px; color: rgb(var(--cn-ink-3)); }
+:is([data-cn="seller"], [data-cn="site"]) .cn-pager .cn-btn--icon { background: transparent; box-shadow: none; }
+@media (max-width: 900px) {
+  :is([data-cn="seller"], [data-cn="site"]) .cn-pager { flex-direction: column; align-items: stretch; gap: 8px; }
+  :is([data-cn="seller"], [data-cn="site"]) .cn-pager-nav { justify-content: center; }
+}

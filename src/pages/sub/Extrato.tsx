@@ -1,32 +1,46 @@
 import { useEffect, useState } from "react";
-import { spDayKey } from "@/components/home/time";
 import { Link } from "react-router-dom";
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CircleCheck, CircleDashed, Download, FileText, Hourglass, Landmark, Percent, ScrollText, ShieldAlert, TriangleAlert, Wallet } from "lucide-react";
-import { Button, CnRoot, CopyField, Icon, Menu, MenuItem, Money, PageHeader, Pagination, SearchInput, Select } from "@/components/kit";
-import { PeriodPicker } from "@/components/PeriodPicker";
-import { Seo } from "@/components/Seo";
-import { usePrivacyMode } from "@/hooks/usePrivacyMode";
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Download, FileText, Landmark, Percent, ScrollText, ShieldAlert, Split, Undo2, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
-import { DirIcon, Facts, ImplNote, ListCard, MoList, NUM, qtd, Pills, SidePanel, St, SummaryCards, Timeline, Who, brl, fmtCompleto, fmtDataHora, signed, type MoRow } from "@/components/sub-money/parts";
+import {
+  Button, CnRoot, DataTable, Drawer, IdMask, KvList, LineTabs, Menu, MenuItem, Note, PageHeader, Pagination, SearchInput, Select, TileIcon, Timeline,
+  type Column, type SubTone,
+} from "@/components/kit";
+import { Seo } from "@/components/Seo";
+import { spDayKey } from "@/components/home/time";
+import { usePrivacyMode } from "@/hooks/usePrivacyMode";
+import { NUM, brl, fmtCompleto } from "@/components/sub-money/parts";
+import { ConcLabel, DetailHero, FlowSummary, PeriodBar } from "@/components/sub-money/v2";
 import { usePeriodState } from "@/components/sub-money/usePeriodState";
-import { CONCILIACAO_LABEL, FILTRO_INICIAL, TIPO_LABEL, baixarArquivo, extratoCsv, filtrarExtrato, type ExtratoFiltro } from "@/features/sub/extratoModel";
+import { FILTRO_INICIAL, TIPO_LABEL, baixarArquivo, extratoCsv, filtrarExtrato, type ExtratoFiltro } from "@/features/sub/extratoModel";
 import { useExtrato, useExtratoView, useSubcontas, useVitrine } from "@/features/sub/useSubMoney";
-import type { Conciliacao, Lancamento } from "@/features/sub/moneyTypes";
+import type { Lancamento } from "@/features/sub/moneyTypes";
 
-const PAGE = 50;
-const ICON: Partial<Record<Lancamento["tipo"], typeof ArrowDownLeft>> = { tarifa: Percent, med_bloqueio: ShieldAlert, med_desbloqueio: ShieldAlert, med_devolucao: ShieldAlert, interna_in: ArrowLeftRight, interna_out: ArrowLeftRight };
+const PAGE = 20;
+const TZ = "America/Sao_Paulo";
+const HOUR = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: TZ });
+const DAYHOUR = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: TZ });
+const LONGDAY = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: TZ });
+const WEEKDAY = new Intl.DateTimeFormat("pt-BR", { weekday: "long", timeZone: TZ });
+const DDMM = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", timeZone: TZ });
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-function Conc({ c }: { c: Conciliacao }) {
-  if (!c) return <span className="mo-muted">—</span>;
-  const m = CONCILIACAO_LABEL[c];
-  const Glyph = c === "ok" ? CircleCheck : c === "wait" ? Hourglass : TriangleAlert;
-  return <span className="mo-conc" data-tone={m.tone}><Glyph aria-hidden />{m.label}</span>;
+/** Ícone e cor do lançamento (entrada verde; tarifa, split, devolução e MED com o seu). */
+function look(l: Lancamento): { icon: LucideIcon; tone: SubTone | "neutral" } {
+  if (l.tipo === "tarifa") return { icon: Percent, tone: "neutral" };
+  if (l.tipo.startsWith("med_")) return { icon: ShieldAlert, tone: "bad" };
+  if (l.tipo.startsWith("split_")) return { icon: Split, tone: "run" };
+  if (l.tipo.startsWith("devolucao_")) return { icon: Undo2, tone: "warn" };
+  if (l.tipo.startsWith("interna_")) return { icon: ArrowLeftRight, tone: "neutral" };
+  return l.valor >= 0 ? { icon: ArrowDownLeft, tone: "ok" } : { icon: ArrowUpRight, tone: "neutral" };
 }
+const signedPlain = (v: number, hidden: boolean) => (hidden ? "••••" : `${v >= 0 ? "+" : "−"}\u2009${brl(Math.abs(v), false).replace("R$ ", "")}`);
 
-/** Extrato da CoinPag Sub: tudo que mexeu no saldo no período, com filtros, saldo inicial e final, detalhe e exportação. */
+/** Extrato da CoinPag Sub (desenho v2): período, resumo com saldo no começo e agora, lançamentos com conciliação, detalhe e exportação. */
 export default function Extrato() {
   const { hidden } = usePrivacyMode();
-  const { period, setPeriod, label } = usePeriodState("7d");
+  const { period, setPeriod } = usePeriodState("today");
+  const [tab, setTab] = useState<"lanc" | "conc">("lanc");
   const [f, setF] = useState<ExtratoFiltro>(FILTRO_INICIAL);
   // A busca espera a pessoa parar de digitar (no vitrine são dezenas de milhares de linhas por dia).
   const [busca, setBusca] = useState("");
@@ -34,7 +48,9 @@ export default function Extrato() {
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState<Lancamento | null>(null);
   useEffect(() => { setPage(1); }, [f, period]);
-  const q = useExtratoView({ from: period.from, to: period.to, f, page, pageSize: PAGE });
+  // Aba Conciliação: os lançamentos que ainda não bateram com a instituição (vitrine).
+  const fx: ExtratoFiltro = tab === "conc" ? { ...f, conciliacao: f.conciliacao === "todas" ? "diff" : f.conciliacao } : f;
+  const q = useExtratoView({ from: period.from, to: period.to, f: fx, page, pageSize: PAGE });
   const v = useVitrine();
   const subcontas = useSubcontas();
   const vitrine = q.source === "vitrine";
@@ -44,146 +60,181 @@ export default function Extrato() {
   const totais = data?.totais ?? { saldoInicial: 0, entradas: 0, saidas: 0, saldoFinal: 0 };
   const total = data?.total ?? 0;
   const loading = q.loading || (!data && !q.error);
-  // Site real: o razão do período (a mesma consulta da lista, sem pedir de novo) para exportar todas as linhas filtradas.
   const real = useExtrato(period.from, period.to);
-  const filtrarExtratoTodos = () => (real.data ? filtrarExtrato(real.data.rows, f) : []);
+  const oneDay = spDayKey(period.from) === spDayKey(period.to);
+  const endsToday = spDayKey(period.to) === spDayKey(new Date());
 
   const exportCsv = () => {
     if (!total) { toast.error("Nada para exportar neste filtro."); return; }
     const MAX = 20_000;
-    // Site real: o razão do período já está na tela. Vitrine: as linhas são geradas agora (até 20 mil).
-    const rows = vitrine && v ? v.extratoExport(period.from, period.to, f, MAX).rows : q.data && !vitrine ? filtrarExtratoTodos() : [];
+    const rows = vitrine && v ? v.extratoExport(period.from, period.to, fx, MAX).rows : real.data && !vitrine ? filtrarExtrato(real.data.rows, fx) : [];
     baixarArquivo(`extrato-${spDayKey(period.from)}-a-${spDayKey(period.to)}.csv`, extratoCsv(rows));
     toast.success(total > rows.length
       ? `${NUM.format(rows.length)} lançamentos exportados (os mais recentes; diminua o período para levar todos).`
       : `${NUM.format(rows.length)} ${rows.length === 1 ? "lançamento exportado" : "lançamentos exportados"}.`);
   };
 
-  const listRows: MoRow[] = shown.map((l) => {
-    const dir = l.valor >= 0 ? "in" : "out";
-    return {
-      key: l.id, onOpen: () => setOpen(l), selected: open?.id === l.id,
-      lead: <Who icon={<DirIcon dir={dir} icon={ICON[l.tipo]} />} title={TIPO_LABEL[l.tipo]} sub={<span className="cn-v">{hidden ? "••••" : l.contraparte?.nome ?? l.descricao}</span>} />,
-      mid: [
-        <span key="s">{l.subconta?.id ?? "Principal"}</span>,
-        <span key="e" className="mo-id">{l.e2e ? `${l.e2e.slice(0, 9)}…${l.e2e.slice(-4)}` : "—"}</span>,
-        <span key="c"><Conc c={l.conciliacao} /></span>,
-        <span key="d" className="cn-num">{fmtDataHora(l.at)}</span>,
-      ],
-      status: <St tone={l.status.tone}>{l.status.label}</St>,
-      end: <span className="cn-v" data-in={dir === "in" || undefined}>{signed(l.valor, hidden)}</span>,
-      endSub: l.saldoApos != null ? <span className="cn-v">saldo {hidden ? "••••" : brl(l.saldoApos, false).replace("R$ ", "")}</span> : undefined,
-    };
-  });
+  const subName = (l: Lancamento) => (l.subconta ? l.subconta.nome : "Principal");
+  const counterpart = (l: Lancamento) => (hidden ? "••••" : l.contraparte?.nome ?? l.descricao);
+  const tile = (l: Lancamento) => { const k = look(l); return <TileIcon icon={k.icon} tone={k.tone} />; };
+  const columns: Column<Lancamento>[] = [
+    { key: "l", header: "Lançamento", primary: true, cell: (l) => (
+      <span className="flex min-w-0 items-center gap-3">{tile(l)}<span className="min-w-0"><span className="mv-ttl">{TIPO_LABEL[l.tipo]}</span>
+        <span className="mv-sub cn-v">{counterpart(l)}{!hidden && l.contraparte?.doc && <em>{l.contraparte.doc}</em>}</span></span></span>
+    ) },
+    { key: "s", header: "Subconta", width: "120px", cell: (l) => <span className="truncate">{subName(l)}</span> },
+    { key: "e", header: "ID fim a fim", width: "150px", cell: (l) => (l.e2e ? <IdMask id={l.e2e} label="ID fim a fim" /> : <span className="cn-mut">sem ID</span>) },
+    { key: "h", header: oneDay ? "Hora" : "Data e hora", width: oneDay ? "92px" : "112px", cell: (l) => <span className="cn-num">{(oneDay ? HOUR : DAYHOUR).format(new Date(l.at)).replace(",", "")}</span> },
+    { key: "c", header: "Conciliação", width: "148px", cell: (l) => (vitrine ? <ConcLabel c={l.conciliacao} /> : <span className="cn-mut">Em implantação</span>) },
+    { key: "v", header: "Valor (R$)", align: "end", width: "130px", cell: (l) => <span className={`cn-v ${l.valor > 0 ? "mv-in" : ""}`}>{signedPlain(l.valor, hidden)}</span> },
+    { key: "a", header: "Saldo após", align: "end", width: "130px", hideOnMobile: true, cell: (l) => <span className="mv-after cn-v">{l.saldoApos == null ? "—" : hidden ? "••••" : brl(l.saldoApos, false).replace("R$ ", "")}</span> },
+  ];
+
+  const todayKey = spDayKey(new Date());
+  const dayLabel = (iso: string) => {
+    const d = new Date(iso);
+    const k = spDayKey(d);
+    return `${k === todayKey ? "Hoje, " : ""}${LONGDAY.format(d).replace("-feira", "").replace(",", "")}`;
+  };
+
+  const startLabel = oneDay ? "Saldo no começo do dia" : "Saldo no começo do período";
+  const startFoot = `${cap(WEEKDAY.format(period.from).replace("-feira", ""))}, ${DDMM.format(period.from)} às 00:00`;
+  const yesterday = new Date(Date.now() - 86_400_000);
 
   return (
-    <CnRoot area="seller" as="main" className="cn-page mo-page" hideValues={hidden}>
+    <CnRoot area="seller" as="main" className="cn-page mv-page" hideValues={hidden}>
       <Seo title="Extrato | CoinPag Sub" description="Todas as movimentações da conta, com conciliação e exportação." path="/extrato" noindex />
-      <PageHeader stack
+      <PageHeader
         title="Extrato"
-        subtitle="Tudo que entrou e saiu do saldo, na ordem em que aconteceu."
+        subtitle={vitrine ? "Tudo que entrou e saiu do saldo, na ordem em que aconteceu, conferido com a instituição." : "Tudo que entrou e saiu do saldo, na ordem em que aconteceu."}
         actions={(
-          <div className="mo-head-actions">
-            <PeriodPicker value={period} onChange={setPeriod}
-              trigger={<Button icon={<Icon name="calendar" />} aria-label={`Período: ${label}. Trocar período`}>{label}</Button>} />
-            <Menu label="Exportar" trigger={<Button icon={<Download aria-hidden />}>Exportar</Button>}>
-              <MenuItem icon={<FileText aria-hidden />} hint="Abre no Excel; exporta o filtro atual" onSelect={exportCsv}>CSV</MenuItem>
-              <MenuItem icon={<Landmark aria-hidden />} hint="Em breve" disabled>OFX (sistemas contábeis)</MenuItem>
-              <MenuItem icon={<ScrollText aria-hidden />} hint="Em breve" disabled>PDF assinado</MenuItem>
-            </Menu>
-          </div>
+          <Menu label="Exportar" trigger={<Button icon={<Download aria-hidden />}>Exportar</Button>}>
+            <MenuItem icon={<FileText aria-hidden />} hint="Abre no Excel; exporta o filtro atual" onSelect={exportCsv}>CSV</MenuItem>
+            <MenuItem icon={<Landmark aria-hidden />} hint="Em breve" disabled>OFX (sistemas contábeis)</MenuItem>
+            <MenuItem icon={<ScrollText aria-hidden />} hint="Em breve" disabled>PDF assinado</MenuItem>
+          </Menu>
         )}
       />
 
-      <SummaryCards
-        loading={loading} error={q.error && !q.data} onRetry={q.refetch}
-        items={[
-          { key: "ini", label: "Saldo inicial", icon: Wallet, tone: "neutral", value: <Money size="lg" value={totais.saldoInicial} hidden={hidden} />, foot: label.toLowerCase() === "hoje" ? "No começo de hoje" : "No começo do período" },
-          { key: "in", label: "Entradas", icon: ArrowDownLeft, tone: "ok", value: <Money size="lg" value={totais.entradas} hidden={hidden} />, foot: vitrine ? qtd(counts.entrada, "Pix recebido", "Pix recebidos") : qtd(counts.entrada, "lançamento", "lançamentos") },
-          { key: "out", label: "Saídas", icon: ArrowUpRight, value: <Money size="lg" value={totais.saidas} hidden={hidden} />, foot: `${qtd(counts.saida + counts.taxa + counts.med, "lançamento", "lançamentos")}, com tarifas e MED` },
-          { key: "fim", label: "Saldo final", icon: CircleDashed, tone: "neutral", value: <Money size="lg" value={totais.saldoFinal} hidden={hidden} />, foot: "Inicial + entradas − saídas" },
-        ]}
-      />
+      <LineTabs label="Partes do extrato" value={tab} onChange={(t) => { setTab(t); setPage(1); }} items={[{ value: "lanc", label: "Lançamentos" }, { value: "conc", label: "Conciliação" }]} />
 
-      <ListCard
-        title="Lançamentos"
-        sub={data?.capped ? "Mostrando os 5.000 mais recentes do período. Diminua o período para ver todos." : `${NUM.format(total)} de ${NUM.format(data?.all ?? 0)} no período`}
-        tools={(
-          <>
-            <Pills label="Tipo" value={f.grupo} onChange={(grupo) => setF({ ...f, grupo })} items={[
-              { value: "todos", label: "Todos", count: counts.todos }, { value: "entrada", label: "Entradas", count: counts.entrada },
-              { value: "saida", label: "Saídas", count: counts.saida }, { value: "taxa", label: "Tarifas", count: counts.taxa }, { value: "med", label: "MED", count: counts.med },
-            ]} />
+      <PeriodBar value={period} onChange={setPeriod} />
+
+      {tab === "lanc" && (
+        <FlowSummary
+          loading={loading} error={q.error && !q.data} onRetry={q.refetch}
+          cells={[
+            { key: "ini", label: startLabel, value: totais.saldoInicial, foot: startFoot },
+            { key: "in", label: "Entradas", icon: ArrowDownLeft, value: totais.entradas, tone: "ok", op: "+", foot: `${NUM.format(counts.entrada)} ${counts.entrada === 1 ? "lançamento" : "lançamentos"}` },
+            { key: "out", label: "Saídas", icon: ArrowUpRight, value: totais.saidas, op: "−", foot: `${NUM.format(counts.saida + counts.taxa + counts.med)} lançamentos, com tarifas e MED` },
+            { key: "fim", label: endsToday ? "Saldo agora" : "Saldo no fim do período", value: totais.saldoFinal, op: "=", foot: vitrine ? `Conferido com a instituição até ${DDMM.format(yesterday)}` : "Inicial + entradas − saídas" },
+          ]}
+        />
+      )}
+
+      {tab === "conc" && !vitrine ? (
+        <section className="cn-card">
+          <div className="cn-empty">
+            <span className="cn-empty-tile" aria-hidden><Landmark /></span>
+            <p className="cn-empty-title">Conciliação com a instituição: em implantação</p>
+            <p className="cn-empty-text">Quando a conta estiver ligada à instituição parceira, cada lançamento é conferido no dia seguinte e o que não bater aparece aqui.</p>
+          </div>
+        </section>
+      ) : (
+        <section className="cn-card mv-card">
+          {tab === "conc" && <div className="px-6 pt-5"><Note icon={Landmark} tone="or">Lançamentos que a instituição ainda não confirmou com o mesmo valor. A equipe confere; nada precisa ser feito por você.</Note></div>}
+          <div className="cn-fbar">
+            {tab === "lanc" && (
+              <div className="cn-chips" role="group" aria-label="Tipo">
+                {([["todos", "Todos", counts.todos], ["entrada", "Entradas", counts.entrada], ["saida", "Saídas", counts.saida + counts.taxa + counts.med]] as const).map(([k, t, n]) => (
+                  <button key={k} type="button" className="cn-chip" aria-pressed={f.grupo === k} onClick={() => setF({ ...f, grupo: k })}>{t}<span className="cn-count">{NUM.format(n)}</span></button>
+                ))}
+              </div>
+            )}
+            {tab === "lanc" && (
+              <div className="cn-only-d"><Select aria-label="Tipo de lançamento" size="sm" value={f.grupo === "taxa" || f.grupo === "med" ? f.grupo : "todos"} onValueChange={(g) => setF({ ...f, grupo: g as ExtratoFiltro["grupo"] })}
+                options={[{ value: "todos", label: "Todos os tipos" }, { value: "taxa", label: `Tarifas (${NUM.format(counts.taxa)})` }, { value: "med", label: `MED (${NUM.format(counts.med)})` }]} /></div>
+            )}
+            {tab === "conc" && (
+              <Select aria-label="Conciliação" size="sm" value={fx.conciliacao} onValueChange={(c) => setF({ ...f, conciliacao: c as ExtratoFiltro["conciliacao"] })}
+                options={[{ value: "diff", label: "Em conferência" }, { value: "wait", label: "Aguardando" }, { value: "ok", label: "Conferidos" }]} />
+            )}
             {subcontas.length > 0 && (
-              <div data-mo-select><Select aria-label="Subconta" size="sm" value={f.subconta} onValueChange={(subconta) => setF({ ...f, subconta })}
+              <div className="cn-only-d"><Select aria-label="Subconta" size="sm" value={f.subconta} onValueChange={(subconta) => setF({ ...f, subconta })}
                 options={[{ value: "todas", label: "Todas as subcontas" }, { value: "principal", label: "Conta principal" }, ...subcontas.map((s) => ({ value: s.id, label: `${s.nome} (${s.id})` }))]} /></div>
             )}
-            {vitrine && (
-              <div data-mo-select><Select aria-label="Conciliação" size="sm" value={f.conciliacao} onValueChange={(v) => setF({ ...f, conciliacao: v as ExtratoFiltro["conciliacao"] })}
-                options={[{ value: "todas", label: "Toda conciliação" }, { value: "ok", label: "Conferidos" }, { value: "wait", label: "Aguardando" }, { value: "diff", label: "Divergentes" }]} /></div>
-            )}
-            <SearchInput label="Buscar no extrato" size="sm" placeholder="ID fim a fim, ID externo, nome ou valor" value={busca} onChange={(e) => setBusca(e.target.value)} />
-          </>
-        )}
-        foot={!vitrine ? <p className="cn-small cn-muted">Conciliação diária com a instituição parceira e separação por subconta: em implantação. O saldo após cada linha vem do razão da conta.</p> : undefined}
-      >
-        <MoList
-          caption="Lançamentos do extrato"
-          head={["Lançamento", "Subconta", "ID fim a fim", "Conciliação", "Data e hora", "Status", "Valor (R$)"]}
-          cols="minmax(200px,1.5fr) 92px minmax(120px,1fr) 118px 104px 118px 150px"
-          rows={listRows}
-          loading={loading}
-          error={q.error && !q.data}
-          onRetry={q.refetch}
-          empty={(
-            <>
-              <span className="cn-chipic" data-tone="neutral" aria-hidden><ScrollText /></span>
-              <p><b>{data?.all ? "Nenhum lançamento com esses filtros." : "Nenhum lançamento neste período."}</b></p>
-              <p className="cn-muted">{data?.all ? "Limpe a busca ou escolha outro tipo." : "Troque o período no botão do topo."}</p>
-              {!!data?.all && <div className="mo-state-acts"><Button size="sm" onClick={() => { setBusca(""); setF(FILTRO_INICIAL); }}>Limpar filtros</Button></div>}
-            </>
-          )}
-        />
-        {total > PAGE && <Pagination className="mo-pager" page={page} pageSize={PAGE} total={total} onPageChange={setPage} noun="lançamentos" />}
-      </ListCard>
+            <div className="cn-fbar-search"><SearchInput label="Buscar no extrato" size="sm" placeholder="ID fim a fim, txid, nome ou valor" value={busca} onChange={(e) => setBusca(e.target.value)} /></div>
+          </div>
+          {data?.capped && <div className="px-6 pb-3"><Note icon={ScrollText} tone="warn">Mostrando os 5.000 mais recentes do período. Diminua o período para ver todos.</Note></div>}
+          <DataTable
+            caption="Lançamentos do extrato"
+            columns={columns}
+            rows={shown}
+            rowKey={(l) => l.id}
+            onRowClick={(l) => setOpen(l)}
+            selectedKey={open?.id ?? null}
+            loading={loading}
+            skeletonRows={8}
+            error={q.error && !q.data ? { title: "Não foi possível carregar o extrato", text: "Nada foi alterado. Confira sua conexão e tente de novo.", onRetry: q.refetch } : null}
+            empty={{
+              icon: ScrollText,
+              title: tab === "conc" ? "Nada em conferência neste período" : data?.all ? "Nenhum lançamento com esses filtros" : "Nenhum lançamento neste período",
+              text: tab === "conc" ? "Tudo o que entrou e saiu bateu com a instituição." : data?.all ? "Limpe a busca ou escolha outro tipo." : "Escolha outro período acima.",
+              actions: data?.all && tab === "lanc" ? <Button onClick={() => { setBusca(""); setF(FILTRO_INICIAL); }}>Limpar filtros</Button> : undefined,
+            }}
+            mobileRow={(l, i) => ({
+              day: i === 0 || spDayKey(new Date(shown[i - 1]!.at)) !== spDayKey(new Date(l.at)) ? dayLabel(l.at) : undefined,
+              lead: tile(l), title: TIPO_LABEL[l.tipo], sub: <span className="cn-v">{counterpart(l)}, {subName(l)}</span>,
+              value: <span className={`cn-v ${l.valor > 0 ? "mv-in" : ""}`}>{signedPlain(l.valor, hidden)}</span>, valueSub: HOUR.format(new Date(l.at)).slice(0, 5),
+            })}
+          />
+          {total > PAGE && <Pagination page={page} pageSize={PAGE} total={total} onPageChange={setPage} noun="lançamentos" />}
+          {!vitrine && tab === "lanc" && <p className="px-6 pb-5 text-[12px] cn-mut">Conciliação diária com a instituição parceira e separação por subconta: em implantação. O saldo após cada linha vem do razão da conta.</p>}
+        </section>
+      )}
 
-      <SidePanel open={!!open} onOpenChange={(v) => { if (!v) setOpen(null); }} title={open ? TIPO_LABEL[open.tipo] : ""} description={open ? fmtCompleto(open.at) : undefined}
+      <Drawer open={!!open} onOpenChange={(o) => { if (!o) setOpen(null); }} title={open ? TIPO_LABEL[open.tipo] : ""} description={open ? fmtCompleto(open.at) : undefined}
         footer={open && (
           <>
-            <Button variant="ghost" disabled title="Em breve">Comprovante (PDF) em breve</Button>
-            {open.origem && <Button asChild variant="soft"><Link to={open.origem.to}>{open.origem.label}</Link></Button>}
+            <Button disabled title="Em implantação">Comprovante em breve</Button>
+            {open.origem && <Button asChild variant="primary"><Link to={open.origem.to}>{open.origem.label}</Link></Button>}
           </>
         )}>
         {open && <LancDetalhe l={open} hidden={hidden} vitrine={vitrine} />}
-      </SidePanel>
+      </Drawer>
     </CnRoot>
   );
 }
 
 function LancDetalhe({ l, hidden, vitrine }: { l: Lancamento; hidden: boolean; vitrine: boolean }) {
   const dir = l.valor >= 0;
+  const k = look(l);
+  const sub = l.subconta ? `${l.subconta.nome} (${l.subconta.id})` : "Conta principal";
+  const who = hidden ? "••••" : l.contraparte?.nome;
+  const line = who ? (dir ? `De ${who} para ${sub}` : `De ${sub} para ${who}`) : l.descricao;
   return (
     <>
-      <div className="mo-dhero">
-        <div className="mo-dhero-top"><DirIcon dir={dir ? "in" : "out"} icon={ICON[l.tipo]} /><St tone={l.status.tone}>{l.status.label}</St></div>
-        <span className="mo-dhero-v cn-v" data-in={dir || undefined}>{hidden ? "R$ ••••" : `${dir ? "+" : "−"} ${brl(Math.abs(l.valor), false)}`}</span>
-        <p>{l.descricao}</p>
-      </div>
-      <p className="mo-dsec">Dados</p>
-      <Facts items={[
-        { label: "Subconta", value: l.subconta ? `${l.subconta.nome} (${l.subconta.id})` : "Conta principal" },
-        l.contraparte && { label: dir ? "Quem pagou" : "Para quem", value: hidden ? "••••" : l.contraparte.nome },
-        l.contraparte?.doc && { label: "Documento", value: l.contraparte.doc },
+      <DetailHero icon={k.icon} tone={k.tone === "neutral" ? undefined : k.tone} status={l.status} value={l.valor} sign={dir ? "+" : "−"} line={line} hidden={hidden} />
+      <h5>Dados</h5>
+      <KvList box items={[
+        l.contraparte && { label: dir ? "Quem pagou" : "Para quem", value: <span className="cn-v">{who}{!hidden && l.contraparte.doc && <span className="cn-mut"> {l.contraparte.doc}</span>}</span> },
         l.contraparte?.banco && { label: "Instituição", value: l.contraparte.banco },
-        l.saldoApos != null && { label: "Saldo após", value: brl(l.saldoApos, hidden) },
-        { label: "Conciliação", value: vitrine ? <Conc c={l.conciliacao} /> : "Em implantação" },
-        l.externo && { label: "ID externo", value: l.externo, mono: true },
-        { label: "ID do lançamento", value: l.id, mono: true },
-      ]} />
-      {l.e2e && <CopyField label="ID fim a fim (E2E)" value={l.e2e} />}
-      {l.conciliacao === "diff" && <p className="cn-small" style={{ color: "rgb(var(--cn-bad))" }}>Em conferência pela equipe CoinPag Sub: o valor da instituição não bateu com o nosso. Nada precisa ser feito por você.</p>}
-      {l.linha && (<><p className="mo-dsec">Linha do tempo</p><Timeline steps={l.linha} /></>)}
-      {!vitrine && <ImplNote title="Comprovante e linha do tempo">O comprovante em PDF e o caminho do Pix na instituição aparecem aqui quando a conta da Sub estiver ligada à instituição parceira.</ImplNote>}
+        { label: "Subconta", value: sub },
+        l.e2e && { label: "ID fim a fim", value: <IdMask id={l.e2e} keep={14} label="ID fim a fim" /> },
+        l.origem && { label: "Origem", value: <Link className="cn-link" to={l.origem.to}>{l.origem.label}</Link> },
+        l.externo && { label: "ID externo", value: <IdMask id={l.externo} label="ID externo" /> },
+        l.saldoApos != null && { label: "Saldo após", value: <span className="cn-v">{brl(l.saldoApos, hidden)}</span> },
+        { label: "Conciliação", value: vitrine ? <ConcLabel c={l.conciliacao} /> : <span className="cn-mut">Em implantação</span> },
+        { label: "ID do lançamento", value: <IdMask id={l.id} label="ID do lançamento" /> },
+      ].filter(Boolean) as Array<{ label: string; value: React.ReactNode }>} />
+      {l.conciliacao === "diff" && <Note icon={ShieldAlert} tone="warn">Em conferência pela equipe CoinPag Sub: o valor da instituição não bateu com o nosso. Nada precisa ser feito por você.</Note>}
+      {l.linha && (
+        <>
+          <h5>Linha do tempo</h5>
+          <Timeline items={l.linha.map((s, i) => ({ key: String(i), title: s.label, sub: s.at ? HOUR.format(new Date(s.at)) : "aguardando", state: s.at ? "done" : "todo" }))} />
+        </>
+      )}
+      {!vitrine && <Note icon={ScrollText}>O comprovante em PDF e o caminho do Pix na instituição aparecem aqui quando a conta da Sub estiver ligada à instituição parceira.</Note>}
     </>
   );
 }
