@@ -15,7 +15,7 @@ const ticket = (over: Partial<SupportTicket>): SupportTicket => ({
 
 describe('suporte: regras novas', () => {
   it('sugere a resposta certa enquanto a pessoa escreve, sem depender de todas as palavras', () => {
-    expect(suggestFaq(FAQ_ITEMS, 'Meu saque não caiu', 'payouts')[0].id).toBe('payout-late');
+    expect(suggestFaq(FAQ_ITEMS, 'Meu saque não caiu', 'pix_out')[0].id).toBe('payout-late');
     expect(suggestFaq(FAQ_ITEMS, 'webhook não chega', 'integrations')[0].id).toBe('webhooks');
     expect(suggestFaq(FAQ_ITEMS, 'oi', null)).toEqual([]);
   });
@@ -46,13 +46,13 @@ describe('abrir chamado em dois passos', () => {
     render(<Composer onSubmit={onSubmit} />);
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText('Sobre o que é?')).toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole('button', { name: /Saques e financeiro/ }));
+    fireEvent.click(within(dialog).getByRole('button', { name: /Pix saída e saques/ }));
 
     expect(within(dialog).getByText('Conte o que aconteceu')).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Meu saque não caiu' }));
     expect(within(dialog).getByLabelText('Resuma em uma frase')).toHaveValue('Meu saque não caiu');
     expect(within(dialog).getByRole('region', { name: 'Respostas que podem resolver' })).toHaveTextContent('Meu saque ainda não caiu');
-    expect(within(dialog).getByLabelText(/ID ou valor do saque/)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/ID ou valor do envio/)).toBeInTheDocument();
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Abrir chamado' }));
     expect(onSubmit).not.toHaveBeenCalled();
@@ -64,10 +64,10 @@ describe('abrir chamado em dois passos', () => {
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
-  it('conta e verificação não pede referência, e trocar o assunto volta para a escolha', () => {
+  it('conta e KYB não pede referência, e trocar o assunto volta para a escolha', () => {
     render(<Composer />);
     const dialog = screen.getByRole('dialog');
-    fireEvent.click(within(dialog).getByRole('button', { name: /Conta e verificação/ }));
+    fireEvent.click(within(dialog).getByRole('button', { name: /Conta e KYB/ }));
     expect(within(dialog).queryByLabelText(/opcional/)).toBeNull();
     expect(within(dialog).queryByRole('textbox', { name: /Referência|ID/ })).toBeNull();
     fireEvent.click(within(dialog).getByRole('button', { name: /Trocar assunto/ }));

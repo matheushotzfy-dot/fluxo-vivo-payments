@@ -114,9 +114,11 @@ describe('Unread replies (server count + what this device has seen)', () => {
 
 describe('Ticket text', () => {
   it('puts category and reference on top and splits them back', () => {
-    const body = composeTicketBody({ category: 'payouts', reference: '  saque   9f3a ', message: ' Meu saque não caiu. ' });
-    expect(body).toBe('Categoria: Saques e financeiro\nReferência: saque 9f3a\n\nMeu saque não caiu.');
-    expect(splitTicketBody(body)).toEqual({ category: 'Saques e financeiro', reference: 'saque 9f3a', text: 'Meu saque não caiu.' });
+    const body = composeTicketBody({ category: 'pix_out', reference: '  saque   9f3a ', message: ' Meu saque não caiu. ' });
+    expect(body).toBe('Categoria: Pix saída e saques\nReferência: saque 9f3a\n\nMeu saque não caiu.');
+    expect(splitTicketBody(body)).toEqual({ category: 'Pix saída e saques', reference: 'saque 9f3a', text: 'Meu saque não caiu.' });
+    // Chamado antigo, com o nome de antes da virada para sub: continua reconhecido.
+    expect(splitTicketBody('Categoria: Saques e financeiro\n\nOi')).toEqual({ category: 'Saques e financeiro', reference: null, text: 'Oi' });
   });
   it('adds no header for "Outro assunto" without reference', () => {
     expect(composeTicketBody({ category: 'other', message: 'Oi, tudo bem?' })).toBe('Oi, tudo bem?');

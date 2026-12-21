@@ -134,7 +134,7 @@ export function markSeen(seen: SeenMap, t: Pick<SupportTicket, 'id' | 'replied_a
 
 /* ───────── Assunto do chamado ───────── */
 
-export type CategoryId = 'payouts' | 'sales' | 'products' | 'account' | 'integrations' | 'other';
+export type CategoryId = 'pix_in' | 'pix_out' | 'med' | 'payouts' | 'sales' | 'products' | 'account' | 'integrations' | 'other';
 export interface TicketCategory {
   id: CategoryId; label: string; short: string; subject: string; tip: string;
   /** Exemplos curtos do que cabe no assunto, mostrados no cartão de escolha. */
@@ -145,12 +145,35 @@ export interface TicketCategory {
   ref: { label: string; placeholder: string } | null;
   /** Texto de exemplo da descrição. */
   placeholder: string;
+  /** Nomes que o assunto já teve: chamados antigos guardaram esse texto no cabeçalho e continuam reconhecidos. */
+  legacy?: string[];
 }
 export const CATEGORIES: TicketCategory[] = [
-  { id: 'payouts', label: 'Saques e financeiro', short: 'Saques', subject: 'Dúvida sobre saque', tip: 'Informe o valor, a data e, se tiver, o ID do saque.',
-    examples: 'Saque, taxas, chave Pix', quick: ['Meu saque não caiu', 'Dúvida sobre taxa', 'Trocar chave Pix'],
-    ref: { label: 'ID ou valor do saque', placeholder: 'Ex.: R$ 1.250,00 de ontem' },
-    placeholder: 'Ex.: Pedi um saque de R$ 1.250,00 ontem às 14h e ele ainda aparece como pendente.' },
+  { id: 'pix_in', label: 'Pix entrada (cobranças)', short: 'Pix entrada', subject: 'Dúvida sobre uma cobrança Pix', tip: 'Informe o ID da cobrança ou o ID fim a fim (E2E), o valor e o horário.',
+    examples: 'Cobrança, QR Code, pagamento não caiu', quick: ['Pagador pagou e a cobrança não baixou', 'QR Code não abre', 'Devolução de Pix recebido'],
+    ref: { label: 'ID da cobrança ou E2E', placeholder: 'Ex.: E18236120… ou 9f3a1c2e' },
+    placeholder: 'Ex.: A cobrança de R$ 189,90 das 20h10 foi paga, mas continua como aguardando pagamento.' },
+  { id: 'pix_out', label: 'Pix saída e saques', short: 'Pix saída', subject: 'Dúvida sobre um envio Pix', tip: 'Informe o valor, a data e, se tiver, o ID do saque ou do envio.',
+    examples: 'Saque, transferência, chave Pix', quick: ['Meu saque não caiu', 'Envio recusado', 'Trocar chave Pix de destino'],
+    ref: { label: 'ID ou valor do envio', placeholder: 'Ex.: R$ 12.400,00 de ontem' },
+    placeholder: 'Ex.: Pedi um saque de R$ 12.400,00 ontem às 14h e ele ainda aparece em análise.' },
+  { id: 'med', label: 'MED e contestações', short: 'MED', subject: 'Dúvida sobre um MED', tip: 'Informe o ID da contestação ou da transação e o prazo que aparece na tela.',
+    examples: 'Infração Pix, bloqueio, defesa', quick: ['Valor bloqueado por MED', 'Dúvida sobre o prazo de defesa', 'Enviar comprovantes da defesa'],
+    ref: { label: 'ID da contestação ou da transação', placeholder: 'Ex.: 7c21ab90' },
+    placeholder: 'Ex.: Recebi uma contestação de R$ 3.870,55 e quero enviar os comprovantes de entrega.' },
+  { id: 'integrations', label: 'Integrações e API', short: 'Integração', subject: 'Dúvida sobre integração', tip: 'Diga qual endpoint e inclua a mensagem de erro, sem chaves secretas.',
+    examples: 'Webhooks, credenciais, API', quick: ['Webhook não chega', 'Erro na API', 'Dúvida sobre credenciais'],
+    ref: { label: 'Endereço ou endpoint', placeholder: 'Ex.: https://suagateway.com/webhooks/coinpag' },
+    placeholder: 'Ex.: Cadastrei o webhook ontem e os eventos de hoje não chegaram.' },
+  { id: 'account', label: 'Conta e KYB', short: 'Conta', subject: 'Dúvida sobre a conta da empresa', tip: 'Conte o que a tela mostra. Nunca envie senha, código de verificação ou chave secreta.',
+    examples: 'Documentos da empresa, sócios, acesso', quick: ['Verificação recusada', 'Enviar contrato social', 'Não consigo entrar'],
+    ref: null, legacy: ['Conta e verificação'],
+    placeholder: 'Ex.: Quero enviar o contrato social atualizado da empresa.' },
+  { id: 'payouts', label: 'Financeiro e taxas', short: 'Financeiro', subject: 'Dúvida sobre o financeiro', tip: 'Informe o período e o valor que você quer entender.',
+    examples: 'Saldo, taxas, liquidação', quick: ['Dúvida sobre taxa', 'Saldo diferente do esperado', 'Pedir aumento de limite'],
+    ref: { label: 'Período ou valor', placeholder: 'Ex.: saldo de 18/12' }, legacy: ['Saques e financeiro'],
+    placeholder: 'Ex.: O saldo de ontem fechou R$ 1.250,00 abaixo do que eu esperava.' },
+  // Assuntos de quando a conta era de infoproduto: o seller não escolhe mais, mas os chamados antigos e o admin os reconhecem.
   { id: 'sales', label: 'Vendas e checkout', short: 'Vendas', subject: 'Dúvida sobre uma venda', tip: 'Informe o ID da transação ou o e-mail do cliente e conte o que aconteceu.',
     examples: 'Pagamento, reembolso, MED', quick: ['Cliente pagou e a venda não aparece', 'Pedido de reembolso', 'Dúvida sobre MED'],
     ref: { label: 'ID da venda ou e-mail do cliente', placeholder: 'Ex.: 9f3a1c2e ou cliente@email.com' },
@@ -159,27 +182,23 @@ export const CATEGORIES: TicketCategory[] = [
     examples: 'Análise, cursos, entrega', quick: ['Produto parado em análise', 'Aluno sem acesso ao curso', 'Erro ao salvar o produto'],
     ref: { label: 'Nome do produto', placeholder: 'Ex.: Método Escala 10x' },
     placeholder: 'Ex.: Enviei o produto para análise há três dias e ele continua parado.' },
-  { id: 'account', label: 'Conta e verificação', short: 'Conta', subject: 'Dúvida sobre minha conta', tip: 'Conte o que a tela mostra. Nunca envie senha ou código de verificação.',
-    examples: 'Documentos, acesso, dados', quick: ['Verificação recusada', 'Não consigo entrar', 'Alterar dados da conta'],
-    ref: null,
-    placeholder: 'Ex.: Minha verificação foi recusada e não entendi o motivo.' },
-  { id: 'integrations', label: 'Integrações e API', short: 'Integrações', subject: 'Dúvida sobre integração', tip: 'Diga qual endpoint e inclua a mensagem de erro, sem chaves secretas.',
-    examples: 'Webhooks, chaves, API', quick: ['Webhook não chega', 'Erro na API', 'Dúvida sobre credenciais'],
-    ref: { label: 'Endereço ou endpoint', placeholder: 'Ex.: https://meusite.com/webhook' },
-    placeholder: 'Ex.: Cadastrei o webhook ontem e os eventos de hoje não chegaram.' },
   { id: 'other', label: 'Outro assunto', short: 'Outro', subject: '', tip: 'Conte com detalhes para a equipe resolver mais rápido.',
     examples: 'Sugestões e o que não couber', quick: [],
     ref: { label: 'Referência', placeholder: 'Opcional: um ID, link ou nome' },
     placeholder: 'Conte o que aconteceu, o que você tentou e desde quando.' },
 ];
 export const categoryById = (id: string | null | undefined): TicketCategory | undefined => CATEGORIES.find((c) => c.id === id);
+/** Assunto pelo texto do cabeçalho, contando os nomes antigos. */
+export const categoryByLabel = (label: string | null | undefined): TicketCategory | undefined =>
+  label ? CATEGORIES.find((c) => c.label === label || c.legacy?.includes(label)) : undefined;
 /**
- * Assuntos que o seller escolhe ao abrir chamado. "Produtos e área de membros" saiu do painel da sub (2026-12-20), mas
- * continua em `CATEGORIES` para os chamados antigos e para o admin reconhecerem o cabeçalho.
+ * Assuntos que o cliente escolhe ao abrir chamado (a conta é de uma gateway: Pix entrada, Pix saída, MED, integração,
+ * conta e KYB, financeiro). "Vendas e checkout" e "Produtos e área de membros" saíram com a virada para sub
+ * (2026-12-20), mas continuam em `CATEGORIES` para os chamados antigos e para o admin reconhecerem o cabeçalho.
  */
-export const SELLER_CATEGORIES: TicketCategory[] = CATEGORIES.filter((c) => c.id !== 'products');
+export const SELLER_CATEGORIES: TicketCategory[] = CATEGORIES.filter((c) => c.id !== 'products' && c.id !== 'sales');
 
-const KNOWN_LABELS = CATEGORIES.filter((c) => c.id !== 'other').map((c) => c.label);
+const KNOWN_LABELS = CATEGORIES.filter((c) => c.id !== 'other').flatMap((c) => [c.label, ...(c.legacy ?? [])]);
 
 /** Categoria e referência não têm coluna própria: vão numa linha no começo da mensagem, que a equipe lê
  *  normalmente, e a tela separa de volta (`splitTicketBody`). */
@@ -368,18 +387,20 @@ export function linkify(text: string): TextPart[] {
 
 export interface FaqItem { id: string; category: CategoryId; q: string; a: string; link?: { label: string; to: string } }
 export const FAQ_ITEMS: FaqItem[] = [
-  { id: 'payout-how', category: 'payouts', q: 'Como faço um saque?', a: 'Abra Financeiro › Saldo e saques, informe o valor, escolha o destino e confirme. O pedido aparece no histórico da mesma tela com o andamento.', link: { label: 'Ir para Saldo e saques', to: '/financeiro/saques' } },
-  { id: 'payout-late', category: 'payouts', q: 'Meu saque ainda não caiu. O que fazer?', a: 'Veja o status no histórico de saques. Se ele seguir pendente depois do prazo informado na tela, abra um chamado com o valor, a data e o ID do saque.', link: { label: 'Ver meus saques', to: '/financeiro/saques' } },
-  { id: 'payout-fees', category: 'payouts', q: 'Onde vejo minhas taxas e o prazo de liberação?', a: 'Em Financeiro › Taxas ficam as tarifas do seu plano e o prazo em que cada venda passa a contar como saldo disponível.', link: { label: 'Ver minhas taxas', to: '/financeiro/taxas' } },
-  { id: 'payout-pix', category: 'payouts', q: 'Como cadastro ou troco minha chave Pix?', a: 'Em Financeiro › Dados bancários você cadastra as chaves Pix e as contas usadas nos saques.', link: { label: 'Abrir dados bancários', to: '/financeiro/config' } },
-  { id: 'sales-pix', category: 'sales', q: 'Como gero uma cobrança Pix?', a: 'No Início, toque em "Cobrar via Pix", informe o valor e envie o QR Code ou o copia e cola para quem vai pagar.', link: { label: 'Gerar cobrança Pix', to: '/dashboard?cobrar=pix' } },
-  { id: 'sales-missing', category: 'sales', q: 'O cliente diz que pagou, mas a venda não aparece', a: 'Procure o pedido em Vendas e veja se está pendente ou expirado. Se o cliente pagou mesmo, abra um chamado com o ID da transação e o comprovante.', link: { label: 'Ver minhas vendas', to: '/vendas' } },
-  { id: 'account-verify', category: 'account', q: 'Como verifico minha conta?', a: 'Em Minha conta › Identidade você envia os documentos pedidos e acompanha a análise na mesma tela.', link: { label: 'Abrir verificação', to: '/perfil?tab=identidade' } },
-  { id: 'account-password', category: 'account', q: 'Como troco minha senha?', a: 'Em Minha conta › Segurança você cria uma senha nova e pode sair dos outros aparelhos.', link: { label: 'Abrir segurança', to: '/perfil?tab=seguranca' } },
+  { id: 'pixin-how', category: 'pix_in', q: 'Como gero uma cobrança Pix?', a: 'Na Visão geral, toque em "Cobrar", informe o valor e envie o QR Code ou o copia e cola para quem vai pagar. Pela API, as cobranças ainda estão em implantação.', link: { label: 'Gerar cobrança Pix', to: '/dashboard?cobrar=pix' } },
+  { id: 'pixin-missing', category: 'pix_in', q: 'O pagador diz que pagou, mas a cobrança não baixou', a: 'Procure a cobrança em Transações Pix e veja se está pendente ou expirada. Se o Pix saiu mesmo, abra um chamado com o ID da cobrança ou o ID fim a fim (E2E) do comprovante.', link: { label: 'Ver transações Pix', to: '/vendas' } },
+  { id: 'payout-how', category: 'pix_out', q: 'Como transfiro o saldo para a conta da empresa?', a: 'Abra Transferir, informe o valor, escolha a chave Pix da empresa e confirme com a sua senha. O pedido aparece no histórico da mesma tela com o andamento.', link: { label: 'Abrir Transferir', to: '/financeiro/saques' } },
+  { id: 'payout-late', category: 'pix_out', q: 'Meu saque ainda não caiu. O que fazer?', a: 'Veja a situação no histórico de saques. Se ele seguir em análise além do normal, abra um chamado com o valor, a data e o ID do saque.', link: { label: 'Ver meus saques', to: '/financeiro/saques' } },
+  { id: 'payout-pix', category: 'pix_out', q: 'Como cadastro ou troco a chave Pix de destino?', a: 'Em Dados bancários você cadastra as chaves Pix da empresa usadas nos saques.', link: { label: 'Abrir dados bancários', to: '/financeiro/config' } },
+  { id: 'med-what', category: 'med', q: 'O que é MED?', a: 'MED é o Mecanismo Especial de Devolução do Pix: quando o pagador relata fraude, o banco dele pede a devolução e o valor fica bloqueado até a análise. As contestações abertas aparecem em Transações Pix › Contestações, com o prazo para enviar a defesa.', link: { label: 'Ver contestações', to: '/vendas/disputas' } },
+  { id: 'med-proof', category: 'med', q: 'Como envio comprovantes para uma contestação?', a: 'Responda a contestação na própria tela. Para arquivos, abra um chamado em "MED e contestações" com o ID e anexe os comprovantes (até 3 arquivos de 5 MB).', link: { label: 'Ver contestações', to: '/vendas/disputas' } },
+  { id: 'payout-fees', category: 'payouts', q: 'Onde vejo as taxas da conta?', a: 'Em Taxas e limites ficam a taxa do Pix recebido, a do saque e o prazo em que cada valor passa a contar como saldo disponível.', link: { label: 'Ver taxas', to: '/financeiro/taxas' } },
+  { id: 'account-verify', category: 'account', q: 'Como verifico a empresa (KYB)?', a: 'Em Conta da empresa › Verificação você envia os documentos pedidos e acompanha a análise na mesma tela.', link: { label: 'Abrir verificação', to: '/perfil?tab=identidade' } },
+  { id: 'account-password', category: 'account', q: 'Como troco a minha senha?', a: 'Em Conta da empresa › Segurança você cria uma senha nova e pode sair dos outros aparelhos.', link: { label: 'Abrir segurança', to: '/perfil?tab=seguranca' } },
   { id: 'account-secrets', category: 'account', q: 'Posso mandar senha ou código no chamado?', a: 'Não. A equipe nunca pede senha, código de verificação nem chave secreta. Se alguém pedir, não envie.' },
-  { id: 'api-keys', category: 'integrations', q: 'Onde pego minhas credenciais de API?', a: 'Em Integrações › Credenciais de API você cria, pausa e revoga chaves. O segredo aparece uma única vez, na criação.', link: { label: 'Abrir credenciais', to: '/integracoes?tab=keys' } },
+  { id: 'api-keys', category: 'integrations', q: 'Onde pego as credenciais de API?', a: 'Em Integrações › Credenciais de API você cria, pausa e revoga chaves. O segredo aparece uma única vez, na criação.', link: { label: 'Abrir credenciais', to: '/integracoes?tab=keys' } },
   { id: 'webhooks', category: 'integrations', q: 'Como configuro um webhook?', a: 'Em Integrações › Webhooks você cadastra a URL https, escolhe os eventos e envia um teste para conferir.', link: { label: 'Abrir webhooks', to: '/integracoes?tab=webhooks' } },
-  { id: 'docs', category: 'integrations', q: 'Onde está a documentação?', a: 'O guia de integração, com exemplos de assinatura de webhook, fica em Integrações › Documentação.', link: { label: 'Abrir documentação', to: '/integracoes?tab=api' } },
+  { id: 'docs', category: 'integrations', q: 'Onde está a documentação?', a: 'O guia de integração, com exemplos de assinatura de webhook e a prévia da API Pix, fica em Integrações › Documentação.', link: { label: 'Abrir documentação', to: '/integracoes?tab=api' } },
 ];
 
 export function searchFaq(items: FaqItem[], query: string, category: CategoryId | null): FaqItem[] {
@@ -396,7 +417,7 @@ export function searchFaq(items: FaqItem[], query: string, category: CategoryId 
 /* ───────── Ajuda que aparece antes de abrir o chamado ───────── */
 
 /** As perguntas mais procuradas, mostradas quando nenhum assunto foi escolhido. */
-export const POPULAR_FAQ = ['payout-late', 'sales-missing', 'sales-pix', 'account-verify', 'webhooks'];
+export const POPULAR_FAQ = ['pixin-missing', 'payout-late', 'med-what', 'account-verify', 'webhooks'];
 
 const STOP = new Set(['para', 'como', 'meu', 'minha', 'meus', 'minhas', 'que', 'nao', 'ainda', 'uma', 'com', 'sem', 'por', 'dos', 'das', 'mas', 'esta', 'esse', 'essa', 'isso', 'ele', 'ela', 'quero', 'preciso', 'duvida', 'sobre']);
 
@@ -422,7 +443,7 @@ export function suggestFaq(items: FaqItem[], text: string, category: CategoryId 
 /** O assunto do chamado, lido da primeira linha da mensagem (não há coluna própria). */
 export function ticketCategory(t: Pick<SupportTicket, 'message'>): TicketCategory {
   const label = splitTicketBody(t.message || '').category;
-  return CATEGORIES.find((c) => c.label === label) ?? CATEGORIES[CATEGORIES.length - 1];
+  return categoryByLabel(label) ?? CATEGORIES[CATEGORIES.length - 1];
 }
 
 export interface TicketGroups { yourTurn: SupportTicket[]; withTeam: SupportTicket[]; done: SupportTicket[] }
