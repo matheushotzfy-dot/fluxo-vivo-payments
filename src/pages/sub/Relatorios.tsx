@@ -4,6 +4,7 @@
  * e dois gráficos simples (volume por dia e por subconta). Não existe geração no servidor ainda: no site real a
  * tela diz "Em implantação"; no vitrine a fila funciona com dados de exemplo e o CSV baixa de verdade.
  */
+import { spDayKey } from "@/components/home/time";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { BarChart3, Download, FileSpreadsheet, RotateCw } from "lucide-react";
@@ -13,7 +14,7 @@ import {
 import { Seo } from "@/components/Seo";
 import { useOpsShowcase } from "@/features/sub/ops/useOpsShowcase";
 import type { ReportFormat, ReportJob, ReportKind, SubOpsShowcase } from "@/features/sub/ops/opsTypes";
-import { fmtAgo, fmtBytes, fmtDate, fmtDateShort, fmtInt, fmtShortBRL } from "@/features/sub/ops/opsFormat";
+import { fmtAgo, fmtBytes, fmtDate, fmtDateShort, fmtInt, fmtShortBRL, qty } from "@/features/sub/ops/opsFormat";
 import { HBar, NotYet, St, rise } from "@/features/sub/ops/OpsParts";
 import "@/features/sub/ops/ops.css";
 
@@ -110,7 +111,7 @@ export default function Relatorios() {
     if (j.format !== "csv") { toast("No modo de exemplo só o CSV é gerado de verdade."); return; }
     const blob = new Blob(["\uFEFF" + exampleCsv(j, data)], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement("a"); a.href = url; a.download = `coinpag-${j.kind}-${j.from.slice(0, 10)}-a-${j.to.slice(0, 10)}.csv`; a.click();
+    const a = document.createElement("a"); a.href = url; a.download = `coinpag-${j.kind}-${spDayKey(new Date(j.from))}-a-${spDayKey(new Date(j.to))}.csv`; a.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   const retry = (j: ReportJob) => setJobs((l) => (l ?? []).map((x) => (x.id === j.id ? { ...x, status: "gerando", progress: 4, requestedAt: new Date().toISOString() } : x)));
@@ -123,12 +124,13 @@ export default function Relatorios() {
     { key: "status", header: "Situação", mobileEnd: true, cell: (j) => j.status === "gerando"
       ? <span className="oprp-progress"><St tone="run">Gerando</St><span className="cn-track" aria-label={`${j.progress ?? 0}%`}><i style={{ width: `${j.progress ?? 0}%` }} /></span></span>
       : <St tone={j.status === "pronto" ? "ok" : j.status === "falhou" ? "bad" : "neutral"}>{j.status === "pronto" ? "Pronto" : j.status === "falhou" ? "Falhou" : "Expirado"}</St> },
-    { key: "by", header: "Pedido", hideOnMobile: true, cell: (j) => <span className="op-cell-lead"><span><b style={{ fontWeight: 500 }}>{j.by}</b><small>{fmtAgo(j.requestedAt)}</small></span></span> },
-    { key: "size", header: "Arquivo", align: "end", hideOnMobile: true, cell: (j) => <span className="op-muted">{j.rows != null ? `${fmtInt(j.rows)} linhas, ${fmtBytes(j.size)}` : "—"}</span> },
+    { key: "size", header: "Arquivo", align: "end", hideOnMobile: true, cell: (j) => (
+      <span className="oprp-file"><span className="op-muted">{j.rows != null ? `${qty(j.rows, "linha", "linhas")}, ${fmtBytes(j.size)}` : "—"}</span><small>{j.by}, {fmtAgo(j.requestedAt)}</small></span>
+    ) },
     { key: "act", header: <span className="cn-sr">Ações</span>, label: "Ações", actions: true, align: "end", cell: (j) => j.status === "pronto"
       ? <Button size="sm" icon={<Download />} onClick={() => download(j)}>Baixar</Button>
-      : j.status === "falhou" ? <Button size="sm" variant="ghost" icon={<RotateCw />} onClick={() => retry(j)}>Tentar de novo</Button>
-        : j.status === "expirado" ? <Button size="sm" variant="ghost" icon={<RotateCw />} onClick={() => retry(j)}>Gerar de novo</Button> : null },
+      : j.status === "falhou" ? <Button size="sm" variant="ghost" icon={<RotateCw />} onClick={() => retry(j)}>Refazer</Button>
+        : j.status === "expirado" ? <Button size="sm" variant="ghost" icon={<RotateCw />} onClick={() => retry(j)}>Refazer</Button> : null },
   ];
 
   const bySub = data?.reports.bySub ?? [];
@@ -163,7 +165,7 @@ export default function Relatorios() {
           </Card>
         </div>
 
-        <div className="op-grid op-grid--2r">
+        <div className="op-grid op-grid--rp">
           <Card className="cn-rise" style={rise(3)} aria-label="Gerar relatório">
             <div className="op-card-h"><div><h2>Gerar relatório</h2><p>Roda em segundo plano. Avisamos quando ficar pronto.</p></div></div>
             <div className="op-card-b op-form">

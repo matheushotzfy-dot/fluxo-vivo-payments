@@ -90,7 +90,7 @@ export function GlobalSearchDialog({ open, onOpenChange }: { open: boolean; onOp
         if (id !== requestRef.current) return;
 
         setSales((tx.data ?? []).map((t) => {
-          const who = t.customer_name || t.customer_email || "Venda sem identificação";
+          const who = t.customer_name || t.customer_email || "Pix sem identificação";
           const status = txStatusMeta(deriveTransactionStatus(t)).label;
           return {
             id: `sale:${t.id}`,
@@ -131,11 +131,11 @@ export function GlobalSearchDialog({ open, onOpenChange }: { open: boolean; onOp
     const pages = filterPages(SEARCH_PAGES, query, PAGES_WHEN_TYPING).map((p) => asItem(p));
     // Com duas letras ou mais dá para levar o termo direto para as listas, que têm filtros e todas as páginas de resultado.
     const everywhere: Item[] = remoteActive ? [
-      { id: "all:sales", title: `Procurar “${term}” em todas as vendas`, href: `/vendas?search=${encodeURIComponent(term)}`, icon: Receipt, tone: "navy" },
+      { id: "all:sales", title: `Procurar “${term}” em todas as transações Pix`, href: `/vendas?search=${encodeURIComponent(term)}`, icon: Receipt, tone: "navy" },
     ] : [];
     return [
       { label: "Páginas", items: pages },
-      { label: "Vendas", items: sales },
+      { label: "Transações Pix", items: sales },
       { label: "Ir para a lista", items: everywhere },
     ].filter((g) => g.items.length > 0);
   }, [typing, query, sales, recent, remoteActive, term]);
@@ -177,10 +177,10 @@ export function GlobalSearchDialog({ open, onOpenChange }: { open: boolean; onOp
           onOpenAutoFocus={(e) => { e.preventDefault(); inputRef.current?.focus(); }}
         >
           <DialogPrimitive.Title className="cn-sr">Busca</DialogPrimitive.Title>
-          <DialogPrimitive.Description className="cn-sr">Procure páginas e vendas. Use as setas para escolher e Enter para abrir.</DialogPrimitive.Description>
+          <DialogPrimitive.Description className="cn-sr">Procure páginas e transações Pix. Use as setas para escolher e Enter para abrir.</DialogPrimitive.Description>
 
           <label className="gs-field">
-            <span className="cn-sr">Buscar páginas e vendas</span>
+            <span className="cn-sr">Buscar páginas e transações</span>
             <span className="gs-field-ic" data-busy={loading || undefined}>
               {loading ? <LoaderCircle aria-hidden className="animate-spin" /> : <Search aria-hidden />}
             </span>
@@ -198,7 +198,7 @@ export function GlobalSearchDialog({ open, onOpenChange }: { open: boolean; onOp
               value={query}
               onChange={(e) => { setQuery(e.target.value); setSelected(0); }}
               onKeyDown={onKeyDown}
-              placeholder="Buscar página ou venda"
+              placeholder="Buscar página, transação ou ID"
               className="gs-input"
             />
             {query ? (
@@ -214,7 +214,7 @@ export function GlobalSearchDialog({ open, onOpenChange }: { open: boolean; onOp
             {empty && (
               <div className="gs-empty">
                 <p className="cn-h3">Nada encontrado para “{query.trim()}”</p>
-                <p className="cn-small cn-muted">Procure pelo nome ou e-mail de um cliente, ou por uma página, como saques ou webhooks.</p>
+                <p className="cn-small cn-muted">Procure pelo nome ou e-mail de quem pagou, ou por uma página, como extrato ou webhooks.</p>
               </div>
             )}
 
@@ -263,7 +263,7 @@ export function GlobalSearchDialog({ open, onOpenChange }: { open: boolean; onOp
 
             {remoteFailed && remoteActive && !loading && (
               <p role="status" className="cn-notice gs-warn" data-tone="warn">
-                Não deu para buscar vendas agora. As páginas continuam funcionando.
+                Não deu para buscar transações agora. As páginas continuam funcionando.
               </p>
             )}
           </div>
@@ -275,7 +275,7 @@ export function GlobalSearchDialog({ open, onOpenChange }: { open: boolean; onOp
           <div className="gs-foot">
             <Hint keys={["↑", "↓"]} label="escolher" />
             <Hint keys={["Enter"]} label="abrir" />
-            <span className="gs-foot-end">{typing ? "Vendas da sua conta" : "Digite para achar vendas"}</span>
+            <span className="gs-foot-end">{typing ? "Transações da sua conta" : "Digite um nome, e-mail ou ID para achar transações"}</span>
           </div>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>

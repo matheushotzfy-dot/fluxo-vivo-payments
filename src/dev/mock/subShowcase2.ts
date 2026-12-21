@@ -6,6 +6,7 @@
  * os da Visão geral (`subShowcase.ts`): 214 subcontas, 3 MEDs abertas com R$ 18.420,00 bloqueados, limite diário
  * de R$ 5 milhões.
  */
+import { SUB_SHOWCASE } from "./subShowcase";
 import type {
   ApiLog, MedCase, ReportJob, SplitExecution, SplitRule, SubOpsShowcase, Subconta, SubcontaStatus, KycState, TeamMember,
 } from "@/features/sub/ops/opsTypes";
@@ -152,11 +153,15 @@ const jobs: ReportJob[] = [
   { id: "rp_115", kind: "tarifas", format: "csv", from: daysAgo(60, 0), to: daysAgo(31, 23, 59), scope: "Conta principal", status: "pronto", requestedAt: daysAgo(4, 9), by: "Juliana Costa", size: 212_000, rows: 2_904, expiresAt: inHours(70) },
   { id: "rp_114", kind: "cobrancas", format: "csv", from: daysAgo(30, 0), to: daysAgo(1, 23, 59), scope: "Loja Aurora", status: "expirado", requestedAt: daysAgo(9, 16), by: "Pedro Lima", size: 640_000, rows: 7_380, expiresAt: daysAgo(2, 16) },
 ];
+/** Dia do calendário de São Paulo ("2026-12-20"): `toISOString` dava o dia seguinte depois das 21 h. */
+const spDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 const daily = Array.from({ length: 30 }, (_, k) => {
   const d = new Date(now); d.setDate(d.getDate() - (29 - k));
   const weekend = d.getDay() === 0 || d.getDay() === 6;
   const base = (weekend ? 1.7 : 2.6) + k * 0.018;
-  return { day: d.toISOString().slice(0, 10), in: round2(base * between(0.86, 1.14) * 1_000_000), out: round2(base * between(0.7, 0.92) * 1_000_000) };
+  const vin = round2(base * between(0.86, 1.14) * 1_000_000), vout = round2(base * between(0.7, 0.92) * 1_000_000);
+  // Hoje bate com as entradas e saídas do dia da Visão geral.
+  return k === 29 ? { day: spDay(d), in: SUB_SHOWCASE.today.in.amount, out: SUB_SHOWCASE.today.out.amount } : { day: spDay(d), in: vin, out: vout };
 });
 const bySub = [...subcontas].sort((a, b) => b.volume30d - a.volume30d).slice(0, 8).map((s) => ({ id: s.id, name: s.name, volume: s.volume30d }));
 
@@ -238,14 +243,14 @@ export const SUB_OPS_SHOWCASE: SubOpsShowcase = {
     { id: "pix_out", label: "Pix enviado", note: "Por envio concluído", pct: null, fixed: 0.49 },
     { id: "refund", label: "Devolução", note: "Por devolução ao pagador", pct: null, fixed: 0.49 },
     { id: "med", label: "MED recebida", note: "Por infração aberta contra a conta", pct: null, fixed: 15 },
-    { id: "withdraw", label: "Saque para a conta da empresa", note: "Por saque", pct: null, fixed: 0 },
+    { id: "withdraw", label: "Saque para a conta da empresa", note: "Por saque", pct: null, fixed: 3.5 },
     { id: "internal", label: "Transferência entre subcontas", note: "Sem Pix, dentro da conta", pct: null, fixed: 0 },
   ],
   limits: [
     { id: "per_charge", label: "Valor máximo por cobrança", note: "Vale para cada QR Code", used: null, limit: 50_000, resets: "—" },
-    { id: "per_tx", label: "Envio por transação", note: "Cada Pix enviado", used: null, limit: 200_000, resets: "—" },
+    { id: "per_tx", label: "Envio por transação", note: "Cada Pix enviado", used: null, limit: 500_000, resets: "—" },
     { id: "daily", label: "Envios por dia", note: "Soma dos Pix enviados hoje", used: 2_388_915.3, limit: 5_000_000, resets: "00:00" },
-    { id: "nightly", label: "Envios no horário noturno", note: "Das 20h às 6h", used: 0, limit: 1_000_000, resets: "20:00" },
+    { id: "nightly", label: "Envios no horário noturno", note: "Das 20h às 6h", used: 186_420.5, limit: 1_000_000, resets: "20:00" },
     { id: "monthly", label: "Envios no mês", note: "Soma do mês corrente", used: 41_220_430.1, limit: 120_000_000, resets: "1º de janeiro" },
     { id: "count", label: "Quantidade de envios por dia", note: "Pix enviados hoje", used: 4_102, limit: 20_000, resets: "00:00", unit: "count" },
   ],
@@ -253,9 +258,9 @@ export const SUB_OPS_SHOWCASE: SubOpsShowcase = {
     { id: "lr_3", limitId: "daily", label: "Envios por dia", from: 3_000_000, to: 5_000_000, reason: "Black Friday e fim de ano", status: "aprovado", at: daysAgo(28, 11) },
     { id: "lr_4", limitId: "nightly", label: "Envios no horário noturno", from: 1_000_000, to: 2_000_000, reason: "Sellers de delivery vendem à noite", status: "analise", at: hoursAgo(5) },
   ],
-  team: { members, rule: { one: 50_000, two: 250_000 } },
+  team: { members, rule: { one: 50_000, two: 200_000 } },
   settings: {
-    company: { legalName: "Gateway Exemplo Pagamentos Ltda", tradeName: "Gateway Exemplo", cnpj: "12.345.678/0001-90", email: "financeiro@gatewayexemplo.com.br", phone: "(44) 3000-0000", address: "Av. Exemplo, 1000, sala 12, Maringá, PR", since: daysAgo(210), kyb: "Aprovado" },
+    company: { legalName: "Gateway Exemplo Ltda", tradeName: "Gateway Exemplo", cnpj: "34.482.913/0001-20", email: "financeiro@gatewayexemplo.com.br", phone: "(41) 3000-0000", address: "Avenida das Indústrias, 1200, Centro Empresarial, Curitiba, PR", since: daysAgo(214), kyb: "Aprovado" },
     notify: [
       { id: "med", label: "MED aberta ou perto do prazo", desc: "Na abertura e 48 h e 12 h antes do prazo", email: true, webhook: true, event: "med.aberta" },
       { id: "out_ok", label: "Envio aprovado ou recusado", desc: "Cada Pix enviado que muda de situação", email: false, webhook: true, event: "envio.atualizado" },

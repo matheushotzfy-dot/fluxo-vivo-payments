@@ -17,7 +17,7 @@ import { useSensitiveConfirm } from "@/features/admin-finance/useSensitiveConfir
 import { useOpsShowcase } from "@/features/sub/ops/useOpsShowcase";
 import type { Subconta, SubcontaLimits } from "@/features/sub/ops/opsTypes";
 import { KYC_LABEL, SUB_STATUS, filterSubcontas, reasonProblem, summarizeSubcontas, type SubFilter } from "@/features/sub/ops/subcontaModel";
-import { fmtAgo, fmtDate, fmtDateTime, fmtInt } from "@/features/sub/ops/opsFormat";
+import { fmtAgo, fmtDate, fmtDateTime, fmtInt, qty } from "@/features/sub/ops/opsFormat";
 import { KeyRows, PanelBlock, SidePanel } from "@/features/sub/ops/SidePanel";
 import { NotYet, St, rise } from "@/features/sub/ops/OpsParts";
 import { CreateSubcontaDialog } from "@/features/sub/ops/CreateSubcontaDialog";
@@ -81,11 +81,11 @@ export default function Subcontas() {
     <CnRoot area="seller">
       <Seo title="Subcontas | CoinPag Sub" description="Um seller da sua gateway, uma subconta." path="/subcontas" noindex />
       <main className="cn-page op-page">
-        <PageHeader className="cn-rise" title="Subcontas" subtitle="Cada seller da sua gateway é uma subconta, com saldo, limites e bloqueio próprios."
+        <PageHeader className="cn-rise" stack title="Subcontas" subtitle="Cada seller da sua gateway é uma subconta, com saldo, limites e bloqueio próprios."
           actions={<Button variant="primary" icon={<Plus />} onClick={() => setCreating(true)} disabled={!list}>Nova subconta</Button>} />
 
         <MetricStrip className="cn-rise" label="Resumo das subcontas" columns={4} items={[
-          { label: "Subcontas", icon: <Users />, tone: "blue", loading: !list, value: fmtInt(sum.total), foot: `${fmtInt(sum.ativa)} ativas, ${fmtInt(sum.bloqueada)} bloqueadas` },
+          { label: "Subcontas", icon: <Users />, tone: "blue", loading: !list, value: fmtInt(sum.total), foot: `${qty(sum.ativa, "ativa", "ativas")}, ${qty(sum.bloqueada, "bloqueada", "bloqueadas")}` },
           { label: "Saldo somado", icon: <Icon name="wallet" />, tone: "teal", loading: !list, value: <Money size="lg" value={sum.balance} />, foot: "disponível em todas as subcontas" },
           { label: "Volume 30 dias", icon: <ArrowDownLeft />, tone: "sky", loading: !list, value: <Money size="lg" value={sum.volume} />, foot: "recebido pelas subcontas" },
           { label: "Em análise", icon: <ShieldCheck />, tone: "amber", loading: !list, value: fmtInt(sum.analise), foot: `${fmtInt(sum.kycPending)} com documento pendente` },
@@ -166,7 +166,7 @@ function SubcontaPanel({ sub, company, hidden, onClose, onChange }: {
             { k: "Chave Pix de repasse", v: s.pixKey, mono: true },
             { k: "KYC", v: `${KYC_LABEL[s.kyc]}${s.kycPending.length ? ` (falta ${s.kycPending.join(", ").toLowerCase()})` : ""}` },
             { k: "Regra de split", v: s.splitRule ? <Link className="op-strong" to="/split">{s.splitRule === "sr_02" ? "Seller, coprodutor e gateway" : "Seller + taxa da gateway"}</Link> : "Nenhuma (recebe tudo)" },
-            { k: "Volume 30 dias", v: <><Money value={s.volume30d} /> <span className="op-muted">em {fmtInt(s.count30d)} cobranças</span></> },
+            { k: "Volume 30 dias", v: <><Money value={s.volume30d} /> <span className="op-muted">em {qty(s.count30d, "cobrança", "cobranças")}</span></> },
             s.medOpen > 0 && { k: "MED aberta", v: <Link to="/med" className="op-strong">{s.medOpen} {s.medOpen === 1 ? "infração" : "infrações"}</Link> },
             { k: "Criada em", v: fmtDate(s.createdAt) },
           ]} />

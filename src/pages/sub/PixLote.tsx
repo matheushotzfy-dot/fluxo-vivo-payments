@@ -5,7 +5,7 @@ import { Seo } from "@/components/Seo";
 import { usePrivacyMode } from "@/hooks/usePrivacyMode";
 import { useSensitiveConfirm } from "@/features/admin-finance/useSensitiveConfirm";
 import { toast } from "sonner";
-import { Facts, ImplNote, ListCard, MoList, NUM, Pills, SidePanel, St, SummaryCards, Who, brl, fmtCompleto, fmtDataHora, type MoRow } from "@/components/sub-money/parts";
+import { Facts, ImplNote, ListCard, MoList, NUM, qtd, Pills, SidePanel, St, SummaryCards, Who, brl, fmtCompleto, fmtDataHora, type MoRow } from "@/components/sub-money/parts";
 import { baixarArquivo } from "@/features/sub/extratoModel";
 import { LOTE_MAX_BYTES, lerLote, loteModeloCsv, relatorioErrosCsv, resumoDoLote, type LoteLeitura } from "@/features/sub/loteModel";
 import { aprovacoesNecessarias } from "@/features/sub/transferModel";
@@ -66,13 +66,13 @@ export default function PixLote() {
   const enviar = () => {
     if (!resumo || !arquivo) return;
     const precisa = aprovacoesNecessarias(resumo.total, ALCADA);
-    sensitive.confirm(`Mandar para aprovação ${NUM.format(resumo.validas)} saques, ${brl(resumo.total, false)}.`, async () => {
+    sensitive.confirm(`Mandar para aprovação ${qtd(resumo.validas, "saque", "saques")}, ${brl(resumo.total, false)}.`, async () => {
       const lote: Lote = { id: `lote_${Math.random().toString(36).slice(2, 6).toUpperCase()}`, arquivo: arquivo.nome, criadoEm: new Date().toISOString(), criadoPor: "Você", itens: resumo.validas, total: resumo.total, status: precisa > 0 ? "aguardando_aprovacao" : "processando", concluidos: 0, falhas: 0, emAndamento: precisa > 0 ? 0 : resumo.validas };
       setExtra((xs) => [lote, ...xs]); limpar();
       toast.success(precisa > 0 ? "Lote enviado para aprovação. Nada sai antes de alguém aprovar (no vitrine nada sai de verdade)." : "Lote em processamento (no vitrine nada sai de verdade).");
     });
   };
-  const aprovar = (l: Lote) => sensitive.confirm(`Aprovar o lote ${l.id}: ${NUM.format(l.itens)} saques, ${brl(l.total, false)}.`, async () => {
+  const aprovar = (l: Lote) => sensitive.confirm(`Aprovar o lote ${l.id}: ${qtd(l.itens, "saque", "saques")}, ${brl(l.total, false)}.`, async () => {
     setLocal((m) => ({ ...m, [l.id]: { status: "processando", emAndamento: l.itens } }));
     toast.success("Lote aprovado. Os saques começam a sair agora (no vitrine nada sai de verdade).");
   });
@@ -86,13 +86,13 @@ export default function PixLote() {
       key: l.id, onOpen: () => setOpen(l), flag: l.status === "aguardando_aprovacao",
       lead: <Who icon={<span className="cn-chipic" data-tone={l.status === "aguardando_aprovacao" ? "warn" : "neutral"} aria-hidden><Layers /></span>} title={l.arquivo} sub={`${l.id}, por ${l.criadoPor}`} />,
       mid: [
-        <span key="i" className="cn-num">{NUM.format(l.itens)} saques</span>,
+        <span key="i" className="cn-num">{qtd(l.itens, "saque", "saques")}</span>,
         <span key="p" className="lt-prog">{l.status === "processando" || l.status.startsWith("concluido") ? <><span className="cn-track" data-thin role="progressbar" aria-label="Progresso do lote" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${pct}%` }} /></span><small className="cn-num">{pct}%</small></> : <span className="mo-muted">—</span>}</span>,
         <span key="c" className="cn-num">{fmtDataHora(l.criadoEm)}</span>,
       ],
       status: <St tone={s.tone}>{s.label}</St>,
       end: <span className="cn-v">{hidden ? "••••" : brl(l.total, false).replace("R$ ", "")}</span>,
-      endSub: l.falhas > 0 ? `${NUM.format(l.falhas)} falharam` : undefined,
+      endSub: l.falhas > 0 ? qtd(l.falhas, "falhou", "falharam") : undefined,
     };
   });
   const aprovarQtd = lotes.filter((l) => l.status === "aguardando_aprovacao");
@@ -121,10 +121,10 @@ export default function PixLote() {
 
       {vitrine && (
         <SummaryCards loading={loading} items={[
-          { key: "a", label: "Para aprovar", icon: ShieldCheck, tone: "warn", value: NUM.format(aprovarQtd.length), foot: <span className="cn-v">{NUM.format(aprovarQtd.reduce((s, l) => s + l.itens, 0))} saques, {brl(aprovarQtd.reduce((s, l) => s + l.total, 0), hidden)}</span> },
-          { key: "p", label: "Processando", icon: Loader, tone: "run", value: NUM.format(lotes.filter((l) => l.status === "processando").length), foot: `${NUM.format(lotes.filter((l) => l.status === "processando").reduce((s, l) => s + l.emAndamento, 0))} saques na fila` },
-          { key: "c", label: "Pago em lotes (7 dias)", icon: CircleCheck, tone: "ok", value: <Money size="lg" value={lotes.filter((l) => l.status.startsWith("concluido") && Date.now() - Date.parse(l.criadoEm) < 7 * 86_400_000).reduce((s, l) => s + l.total, 0)} hidden={hidden} />, foot: `${NUM.format(lotes.filter((l) => l.status.startsWith("concluido")).length)} lotes concluídos` },
-          { key: "f", label: "Linhas que falharam", icon: CircleAlert, tone: "bad", value: NUM.format(lotes.reduce((s, l) => s + l.falhas, 0)), foot: "O valor de cada falha volta ao saldo" },
+          { key: "a", label: "Para aprovar", icon: ShieldCheck, tone: "warn", value: NUM.format(aprovarQtd.length), foot: <span className="cn-v">{qtd(aprovarQtd.reduce((s, l) => s + l.itens, 0), "saque", "saques")}, {brl(aprovarQtd.reduce((s, l) => s + l.total, 0), hidden)}</span> },
+          { key: "p", label: "Processando", icon: Loader, tone: "run", value: NUM.format(lotes.filter((l) => l.status === "processando").length), foot: `${qtd(lotes.filter((l) => l.status === "processando").reduce((s, l) => s + l.emAndamento, 0), "saque", "saques")} na fila` },
+          { key: "c", label: "Pago (7 dias)", icon: CircleCheck, tone: "ok", value: <Money size="lg" value={lotes.filter((l) => l.status.startsWith("concluido") && Date.now() - Date.parse(l.criadoEm) < 7 * 86_400_000).reduce((s, l) => s + l.total, 0)} hidden={hidden} />, foot: qtd(lotes.filter((l) => l.status.startsWith("concluido")).length, "lote concluído", "lotes concluídos") },
+          { key: "f", label: "Linhas com falha", icon: CircleAlert, tone: "bad", value: NUM.format(lotes.reduce((s, l) => s + l.falhas, 0)), foot: "O valor de cada falha volta ao saldo" },
         ]} />
       )}
 
@@ -133,7 +133,7 @@ export default function PixLote() {
         <ListCard
           className="lt-check"
           title={<span className="lt-file"><FileSpreadsheet aria-hidden />{arquivo.nome}</span>}
-          sub={leitura?.ok ? `${NUM.format(leitura.linhas.length)} linhas lidas, ${(arquivo.bytes / 1024).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} KB` : undefined}
+          sub={leitura?.ok ? `${qtd(leitura.linhas.length, "linha lida", "linhas lidas")}, ${(arquivo.bytes / 1024).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} KB` : undefined}
           tools={leitura?.ok && resumo ? (
             <>
               <Pills label="Mostrar" value={verLinhas} onChange={(x) => { setVerLinhas(x); setPage(1); }} items={[{ value: "erros", label: "Com erro", count: resumo.invalidas }, { value: "todas", label: "Todas as linhas", count: leitura.linhas.length }]} />
@@ -146,7 +146,7 @@ export default function PixLote() {
           foot={leitura?.ok && resumo ? (
             <div className="lt-foot">
               <div className="lt-sum">
-                <span><CircleCheck aria-hidden data-ok />{NUM.format(resumo.validas)} válidas</span>
+                <span><CircleCheck aria-hidden data-ok />{qtd(resumo.validas, "válida", "válidas")}</span>
                 <span><CircleAlert aria-hidden data-bad />{NUM.format(resumo.invalidas)} com erro</span>
                 <span>Total das válidas <b className="cn-v">{brl(resumo.total, hidden)}</b></span>
                 {resumo.porSubconta.length > 0 && <span className="lt-subs">{resumo.porSubconta.slice(0, 3).map((s) => `${s.subconta}: ${NUM.format(s.qtd)}`).join(", ")}{resumo.porSubconta.length > 3 ? ` e mais ${resumo.porSubconta.length - 3}` : ""}</span>}
@@ -155,7 +155,7 @@ export default function PixLote() {
                 <div className="lt-acts">
                   <Button variant="ghost" onClick={() => input.current?.click()}>Corrigir e reenviar</Button>
                   <Button variant="primary" disabled={resumo.validas === 0} onClick={enviar}>
-                    {resumo.invalidas > 0 ? `Enviar só as ${NUM.format(resumo.validas)} válidas` : "Enviar para aprovação"}
+                    {resumo.invalidas > 0 ? resumo.validas === 1 ? "Enviar só a válida" : `Enviar só as ${NUM.format(resumo.validas)} válidas` : "Enviar para aprovação"}
                   </Button>
                 </div>
               ) : <Button variant="primary" disabled>Envio em lote: em implantação</Button>}
@@ -225,14 +225,14 @@ export default function PixLote() {
             <div className="mo-dhero">
               <div className="mo-dhero-top"><span className="cn-chipic" aria-hidden><Layers /></span><St tone={LOTE_STATUS[current.status].tone}>{LOTE_STATUS[current.status].label}</St></div>
               <span className="mo-dhero-v cn-v">{brl(current.total, hidden)}</span>
-              <p>{NUM.format(current.itens)} saques de {current.arquivo}</p>
+              <p>{qtd(current.itens, "saque", "saques")} de {current.arquivo}</p>
             </div>
             {(current.status === "processando" || current.status.startsWith("concluido")) && (
               <div className="lt-bar">
                 <div className="cn-track" role="progressbar" aria-label="Progresso do lote" aria-valuenow={Math.round(((current.concluidos + current.falhas) / current.itens) * 100)} aria-valuemin={0} aria-valuemax={100}>
                   <i style={{ width: `${((current.concluidos + current.falhas) / current.itens) * 100}%` }} />
                 </div>
-                <p><span>{NUM.format(current.concluidos)} concluídos</span><span>{NUM.format(current.emAndamento)} na fila</span><span>{NUM.format(current.falhas)} falharam</span></p>
+                <p><span>{qtd(current.concluidos, "concluído", "concluídos")}</span><span>{NUM.format(current.emAndamento)} na fila</span><span>{qtd(current.falhas, "falhou", "falharam")}</span></p>
               </div>
             )}
             <Facts items={[

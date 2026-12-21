@@ -1,6 +1,7 @@
 import { forwardRef } from "react";
 import { Link } from "react-router-dom";
 import { AlertTriangle, ArrowRight } from "lucide-react";
+import { toast } from "sonner";
 import { BrandLogo } from "@/components/BrandLogo";
 import { Avatar, Icon, IconButton, SearchPill } from "@/components/kit";
 import type { KycBanner, KycKey } from "@/components/account/accountMeta";
@@ -25,11 +26,11 @@ export interface SellerTopbarProps {
 }
 
 /** Alternador de duas opções em que só a primeira existe hoje: a outra fica visível, desligada, com o motivo. */
-function Seg({ label, on, off, dot }: { label: string; on: string; off: string; dot?: boolean }) {
+function Seg({ label, on, off, dot, why }: { label: string; on: string; off: string; dot?: boolean; why: string }) {
   return (
     <div className="ss-seg" role="group" aria-label={label}>
       <button type="button" className="ss-seg-item" aria-pressed="true">{dot && <i className="ss-seg-dot" aria-hidden />}{on}</button>
-      <button type="button" className="ss-seg-item" aria-pressed="false" aria-disabled="true" title={`${off}: em implantação`} onClick={(e) => e.preventDefault()}>
+      <button type="button" className="ss-seg-item" aria-pressed="false" aria-disabled="true" title={`${off}: em implantação`} onClick={(e) => { e.preventDefault(); toast.info(`${off} ainda está em implantação`, { id: `seg-${off}`, description: why }); }}>
         {off}<span className="cn-sr"> (em implantação)</span>
       </button>
     </div>
@@ -59,8 +60,8 @@ export const SellerTopbar = forwardRef<HTMLDivElement, SellerTopbarProps>(functi
         <SearchPill placeholder="Buscar transação, subconta ou ID" className="sh-only-wide" onClick={p.onOpenSearch} aria-keyshortcuts="Control+K Meta+K" />
         <IconButton label="Buscar (Ctrl K)" size="md" className="sh-only-rail" onClick={p.onOpenSearch}><Icon name="search" /></IconButton>
         <span className="sh-only-desk ss-segs">
-          <Seg label="Ambiente" on="Produção" off="Teste" dot />
-          <Seg label="Moeda" on="BRL" off="USD" />
+          <Seg label="Ambiente" on="Produção" off="Teste" dot why="O ambiente de teste (sandbox) ainda não existe: por enquanto tudo acontece em produção." />
+          <Seg label="Moeda" on="BRL" off="USD" why="A conta opera só em reais por enquanto." />
         </span>
         {!p.hideEye && (
           <IconButton label={p.hidden ? "Mostrar valores" : "Ocultar valores"} size="md" aria-pressed={p.hidden} onClick={p.onToggleHidden} className="sh-eye">

@@ -805,6 +805,8 @@ html.dark [data-cn]:where(:not([data-cn] *)):not([data-cn-theme="light"]),
   .cn-table[data-cards] td { display: flex; align-items: center; justify-content: space-between; gap: 12px; grid-column: 1 / -1; height: auto; padding: 0; border: 0; border-radius: 0 !important; background: none !important; font-size: 12.5px; text-align: left; }
   .cn-table[data-cards] td[data-label]::before { content: attr(data-label); color: rgb(var(--cn-ink-3)); font-weight: 500; flex: none; }
   .cn-table[data-cards] td[data-primary] { grid-column: 1; }
+  /* Sub: o texto da coluna principal encolhe (reticências) em vez de passar por baixo da etiqueta da direita. */
+  [data-cn="seller"] .cn-table[data-cards] td[data-primary] { min-width: 0; overflow: hidden; }
   .cn-table[data-cards] td[data-lead-end] { grid-column: 2; grid-row: 1; justify-content: flex-end; }
   .cn-table[data-cards] td[data-lead-end]::before { display: none; }
   .cn-table[data-cards] td[data-actions] { justify-content: flex-end; padding-top: 6px; }

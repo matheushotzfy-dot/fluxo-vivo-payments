@@ -273,7 +273,7 @@ describe("menu da conta", () => {
     const links = accountMenuLinks("approved");
     expect(links.map((l) => l.key)).toEqual(["account", "verify", "security", "fees", "bank", "help"]);
     expect(links.find((l) => l.key === "security")?.to).toBe("/perfil?tab=seguranca");
-    expect(links.find((l) => l.key === "fees")?.to).toBe("/financeiro/taxas");
+    expect(links.find((l) => l.key === "fees")?.to).toBe("/taxas");
     expect(links.find((l) => l.key === "bank")?.to).toBe("/financeiro/config");
   });
   it("o atalho de verificação acompanha a situação da conta", () => {

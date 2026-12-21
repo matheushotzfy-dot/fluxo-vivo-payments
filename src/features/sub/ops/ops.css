@@ -11,6 +11,10 @@
   [data-cn] .op-grid--2r { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
   [data-cn] .op-grid--half { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* Relatórios: o formulário e a fila só ficam lado a lado quando a tabela cabe inteira (sem rolar de lado). */
+@media (min-width: 1440px) { [data-cn] .op-grid--rp { grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); } }
+[data-cn] .oprp-file { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; white-space: nowrap; }
+[data-cn] .oprp-file small { font-size: 12px; color: rgb(var(--cn-ink-4)); }
 [data-cn] .op-card { border-radius: var(--cn-r-lg); background: rgb(var(--cn-surface)); box-shadow: var(--cn-shadow-1); min-width: 0; }
 [data-cn] .op-card-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px var(--cn-pad) 14px; }
 [data-cn] .op-card-h h2 { font-size: 15px; font-weight: 620; letter-spacing: -.015em; color: rgb(var(--cn-ink)); }
@@ -38,7 +42,9 @@
 [data-cn] .op-cell-lead { display: inline-flex; align-items: center; gap: 12px; min-width: 0; }
 [data-cn] .op-cell-lead > span:last-child { display: flex; flex-direction: column; min-width: 0; }
 [data-cn] .op-cell-lead b { font-weight: 550; color: rgb(var(--cn-ink)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
-[data-cn] .op-cell-lead small { font-size: 12px; color: rgb(var(--cn-ink-3)); white-space: nowrap; }
+[data-cn] .op-cell-lead small { font-size: 12px; color: rgb(var(--cn-ink-3)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-cn] .op-only-m { display: none; }
+@media (max-width: 760px) { [data-cn] .op-only-m { display: inline; } }
 [data-cn] .op-pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
 [data-cn] .op-tag { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 8px; font-size: 12px; font-weight: 550; color: rgb(var(--cn-ink-2)); background: var(--cn-glass); box-shadow: 0 0 0 1px var(--cn-hair) inset; white-space: nowrap; }
 [data-cn] .op-tag[data-tone="ok"] { color: rgb(var(--cn-ok)); background: rgb(var(--cn-ok-soft)); box-shadow: none; }

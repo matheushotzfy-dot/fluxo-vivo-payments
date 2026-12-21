@@ -6,7 +6,7 @@ import { useMyReserve } from "@/features/admin-reserve/useMyReserve";
 import { sellerHold } from "@/features/admin-reserve/reserveModel";
 
 /**
- * As taxas reais da conta, lidas das MESMAS fontes da tela `/financeiro/taxas` (só leitura):
+ * As taxas reais da conta, lidas das MESMAS fontes da antiga tela `/financeiro/taxas` (só leitura):
  * `custom_user_fees` (condição da conta) vence `fees` (padrão da plataforma); limite por cobrança de
  * `get_my_max_ticket`; retenção do Pix de `get_my_reserve`. Taxa de saque padrão R$ 5 se a plataforma não tiver
  * linha, igual ao gatilho do banco e à tela de Taxas.

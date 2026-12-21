@@ -34,7 +34,6 @@ const ConfigFinanceiro = lazy(() => import("./pages/financeiro/ConfigFinanceiro"
 const Vendas = lazy(() => import("./pages/vendas/Vendas"));
 const IntegracoesHub = lazy(() => import("./pages/IntegracoesHub"));
 const Disputas = lazy(() => import("./pages/vendas/Disputas"));
-const Taxas = lazy(() => import("./pages/financeiro/Taxas"));
 const EmImplantacao = lazy(() => import("./pages/sub/EmImplantacao"));
 const SubExtrato = lazy(() => import("./pages/sub/Extrato"));
 const SubCobrancas = lazy(() => import("./pages/sub/PixCobrancas"));
@@ -151,7 +150,7 @@ const App = () => (
                   <Route path="/perfil" element={<PerfilHub />} />
                   {/* /financeiro/identidade já redirecionado na rota pública acima */}
                   <Route path="/suporte" element={<Suporte />} />
-                  <Route path="/financeiro/extrato" element={<Navigate to="/vendas" replace />} />
+                  <Route path="/financeiro/extrato" element={<Navigate to="/extrato" replace />} />
                   <Route path="/financeiro/saques" element={<SaquesHub />} />
                   <Route path="/financeiro/config" element={<ConfigFinanceiro />} />
                   <Route path="/vendas" element={<Vendas />} />
@@ -165,11 +164,12 @@ const App = () => (
                   {Object.entries(SELLER_OFF_ROUTES).map(([path, to]) => (
                     <Route key={path} path={`${path}/*`} element={<Navigate to={to} replace />} />
                   ))}
-                  <Route path="/vendas/calculadora-lucro" element={<Navigate to="/financeiro/taxas" replace />} />
+                  <Route path="/vendas/calculadora-lucro" element={<Navigate to="/taxas" replace />} />
                   <Route path="/vendas/central-ajuda" element={<Navigate to="/suporte" replace />} />
                   <Route path="/vendas/disputas" element={<Disputas />} />
 
-                  <Route path="/financeiro/taxas" element={<Taxas />} />
+                  {/* A tela antiga de taxas (com cartão e boleto) virou Taxas e limites da Sub. */}
+                  <Route path="/financeiro/taxas" element={<Navigate to="/taxas" replace />} />
                   {/* CoinPag Sub: telas de dinheiro (extrato, Pix e liquidação). */}
                   <Route path="/extrato" element={<SubExtrato />} />
                   <Route path="/pix/cobrancas" element={<SubCobrancas />} />

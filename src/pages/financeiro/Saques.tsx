@@ -32,7 +32,13 @@ const PAGE_SIZE = 8;
 type Withdrawal = Tables<"withdrawals">;
 type Filter = Exclude<WithdrawStatusKey, "other"> | "all";
 
-const when = (iso: string) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).replace(",", " às");
+const SP_YEAR = new Intl.DateTimeFormat("pt-BR", { year: "numeric", timeZone: "America/Sao_Paulo" });
+/** "20/12 às 14:54" no ano corrente (de São Paulo), "20/12/2025 às 14:54" nos outros: a tabela cabe no cartão sem rolar. */
+const when = (iso: string) => {
+  const d = new Date(iso);
+  const sameYear = SP_YEAR.format(d) === SP_YEAR.format(new Date());
+  return d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", ...(sameYear ? {} : { year: "numeric" }), hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).replace(",", " às");
+};
 const rise = (d: number) => ({ "--d": d }) as CSSProperties;
 
 /** `tabs`: a troca entre Pix e cripto, que o `SaquesHub` só entrega para conta com saque em cripto liberado. */
@@ -195,7 +201,7 @@ export default function Saques({ tabs }: { tabs?: ReactNode } = {}) {
         <PageHeader
           className="cn-rise"
           stack
-          title="Transferir"
+          title="Sacar"
           subtitle="Saque do saldo disponível para a conta bancária da empresa, por Pix."
           actions={tabs}
         />
@@ -239,13 +245,13 @@ export default function Saques({ tabs }: { tabs?: ReactNode } = {}) {
             <p className="tf-sub">
               {balance != null && balance < 0
                 ? <span className="tf-neg">Saldo negativo. <Link to="/suporte?novo=payouts">Fale com o suporte</Link> se não souber o motivo.</span>
-                : "Livre para transferir para a conta da empresa. A taxa sai do valor pedido."}
+                : "Livre para sacar para a conta da empresa. A taxa sai do valor pedido."}
             </p>
 
             <div className="tf-acts">
               <Button variant="primary" size="lg" icon={<Send aria-hidden />} onClick={openWithdraw}>Sacar para a conta da empresa</Button>
               <Button size="lg" icon={<Landmark aria-hidden />} asChild><Link to="/financeiro/config">Dados bancários</Link></Button>
-              <Button size="lg" icon={<Percent aria-hidden />} asChild className="tf-x"><Link to="/financeiro/taxas">Taxas</Link></Button>
+              <Button size="lg" icon={<Percent aria-hidden />} asChild className="tf-x"><Link to="/taxas">Taxas</Link></Button>
             </div>
 
             <div className="tf-trio">
@@ -335,7 +341,7 @@ export default function Saques({ tabs }: { tabs?: ReactNode } = {}) {
                 : { title: "Nada com esse filtro", text: "Tente outra situação ou apague a busca.", actions: <Button variant="soft" onClick={() => { setSearch(""); setFilter("all"); setPage(1); }}>Limpar filtros</Button> }}
             />
             {!withdrawalsQ.isPending && !withdrawalsQ.isError && filtered.length > 0 && (
-              <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} noun="saques" onPageChange={setPage} />
+              <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} noun={filtered.length === 1 ? "saque" : "saques"} onPageChange={setPage} />
             )}
           </Card>
 

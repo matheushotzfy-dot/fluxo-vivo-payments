@@ -18,7 +18,7 @@ export const routeLoaders: Record<string, Loader> = {
   "/vendas/disputas": () => import("@/pages/vendas/Disputas"),
   "/vendas": () => import("@/pages/vendas/Vendas"),
   "/financeiro/saques": () => import("@/pages/financeiro/SaquesHub"),
-  "/financeiro/taxas": () => import("@/pages/financeiro/Taxas"),
+  "/taxas": () => import("@/pages/sub/TaxasLimites"),
   "/financeiro/config": () => import("@/pages/financeiro/ConfigFinanceiro"),
   "/integracoes": () => import("@/pages/IntegracoesHub"),
   "/perfil": () => import("@/pages/PerfilHub"),
@@ -32,7 +32,7 @@ const IDLE_PRIORITY = [
   "/financeiro/saques",
   "/integracoes",
   "/perfil",
-  "/financeiro/taxas",
+  "/taxas",
 ];
 
 const started = new Set<string>();

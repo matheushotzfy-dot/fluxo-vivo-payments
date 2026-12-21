@@ -16,7 +16,7 @@ import { useSensitiveConfirm } from "@/features/admin-finance/useSensitiveConfir
 import { useOpsShowcase } from "@/features/sub/ops/useOpsShowcase";
 import type { FeePayer, SplitDestination, SplitExecution, SplitRule } from "@/features/sub/ops/opsTypes";
 import { MAX_DESTINATIONS, PAYER_LABEL, checkRule, simulateSplit } from "@/features/sub/ops/splitModel";
-import { fmtAgo, fmtDate, fmtDateTime, fmtInt, parseMoney } from "@/features/sub/ops/opsFormat";
+import { fmtAgo, fmtDate, fmtDateTime, fmtInt, parseMoney, qty } from "@/features/sub/ops/opsFormat";
 import { KeyRows, PanelBlock, SidePanel } from "@/features/sub/ops/SidePanel";
 import { NotYet, St, rise } from "@/features/sub/ops/OpsParts";
 import "@/features/sub/ops/ops.css";
@@ -83,13 +83,13 @@ export default function Split() {
     <CnRoot area="seller">
       <Seo title="Split | CoinPag Sub" description="Divisão de valores entre subcontas." path="/split" noindex />
       <main className="cn-page op-page">
-        <PageHeader className="cn-rise" title="Split" subtitle="Divida cada cobrança entre o seller, coprodutores e a sua conta principal, na confirmação do pagamento."
+        <PageHeader className="cn-rise" stack title="Split" subtitle="Divida cada cobrança entre o seller, coprodutores e a sua conta principal, na confirmação do pagamento."
           actions={<Button variant="primary" icon={<Plus />} onClick={() => setEditing("new")} disabled={!rules}>Nova regra</Button>} />
 
         <MetricStrip className="cn-rise" label="Resumo do split" columns={4} items={[
           { label: "Regras ativas", icon: <SplitIcon />, tone: "blue", loading: !rules, value: fmtInt(active.length), foot: `${fmtInt(list.length - active.length)} pausada${list.length - active.length === 1 ? "" : "s"}` },
           { label: "Cobranças divididas", icon: <ArrowRightLeft />, tone: "sky", loading: !rules, value: fmtInt(uses30), foot: "desde a criação das regras" },
-          { label: "Volume dividido hoje", icon: <Icon name="chart" />, tone: "teal", loading: !rules, value: <Money size="lg" value={execVolume} />, foot: `${fmtInt(execs.length)} splits nas últimas horas` },
+          { label: "Volume dividido hoje", icon: <Icon name="chart" />, tone: "teal", loading: !rules, value: <Money size="lg" value={execVolume} />, foot: `${qty(execs.length, "split", "splits")} nas últimas horas` },
           { label: "Destinos por regra", icon: <Icon name="box" />, tone: "amber", loading: !rules, value: <>até 20</>, foot: "mesmo teto do split Pix da instituição" },
         ]} />
 
@@ -109,7 +109,7 @@ export default function Split() {
                       onClick={() => setSelected(r.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSelected(r.id); } }}>
                       <div>
                         <h3>{r.name}<span className="op-tag">rev. {r.revision}</span></h3>
-                        <p>{fmtInt(r.uses)} cobranças, tarifa: {PAYER_LABEL[r.payer].toLowerCase()}</p>
+                        <p>{qty(r.uses, "cobrança", "cobranças")}, tarifa: {PAYER_LABEL[r.payer].toLowerCase()}</p>
                       </div>
                       <St tone={r.status === "ativa" ? "ok" : "neutral"}>{r.status === "ativa" ? "Ativa" : "Pausada"}</St>
                       <div className="opsp-mix" aria-hidden>{r.destinations.map((d, i) => <i key={i} style={{ flex: d.mode === "pct" ? d.value : 4, background: color(i) }} />)}</div>

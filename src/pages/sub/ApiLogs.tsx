@@ -13,7 +13,7 @@ import { Seo } from "@/components/Seo";
 import { useOpsShowcase } from "@/features/sub/ops/useOpsShowcase";
 import type { ApiLog } from "@/features/sub/ops/opsTypes";
 import { EMPTY_LOG_FILTER, filterLogs, maskSensitive, statusTone, summarizeLogs, type LogFilter, type StatusGroup } from "@/features/sub/ops/logsModel";
-import { fmtAgo, fmtDate, fmtInt, fmtTimeSec } from "@/features/sub/ops/opsFormat";
+import { fmtAgo, fmtDate, fmtInt, fmtTimeSec, qty } from "@/features/sub/ops/opsFormat";
 import { KeyRows, PanelBlock, SidePanel } from "@/features/sub/ops/SidePanel";
 import { NotYet, rise } from "@/features/sub/ops/OpsParts";
 import "@/features/sub/ops/ops.css";
@@ -68,8 +68,8 @@ export default function ApiLogs() {
   }
 
   const columns: Column<ApiLog>[] = [
-    { key: "at", header: "Horário", cell: (l) => <span className="op-cell-lead"><span><b className="op-num" style={{ fontWeight: 500 }}>{fmtTimeSec(l.at)}</b><small>{fmtAgo(l.at)}</small></span></span> },
-    { key: "route", header: "Requisição", primary: true, cell: (l) => <span className="op-cell-lead"><span className="op-method" data-m={l.method}>{l.method}</span><span><b className="op-id" style={{ color: "rgb(var(--cn-ink))", fontSize: 12.5 }}>{l.route}</b><small>{l.errorCode ?? l.requestId}</small></span></span> },
+    { key: "at", header: "Horário", hideOnMobile: true, cell: (l) => <span className="op-cell-lead"><span><b className="op-num" style={{ fontWeight: 500 }}>{fmtTimeSec(l.at)}</b><small>{fmtAgo(l.at)}</small></span></span> },
+    { key: "route", header: "Requisição", primary: true, cell: (l) => <span className="op-cell-lead"><span className="op-method" data-m={l.method}>{l.method}</span><span><b className="op-id" style={{ color: "rgb(var(--cn-ink))", fontSize: 12.5 }}>{l.route}</b><small><span className="op-only-m">{fmtTimeSec(l.at)}, </span>{l.errorCode ?? l.requestId}</small></span></span> },
     { key: "status", header: "Status", mobileEnd: true, cell: (l) => <span className="op-tag" data-tone={statusTone(l.status)}>{l.status}</span> },
     { key: "latency", header: "Tempo", align: "end", cell: (l) => <span className="op-num" style={{ color: l.latency > 2000 ? "rgb(var(--cn-bad))" : undefined }}>{fmtInt(l.latency)} ms</span> },
     { key: "ip", header: "IP", hideOnMobile: true, cell: (l) => <span className="op-id">{l.ip}</span> },
@@ -85,7 +85,7 @@ export default function ApiLogs() {
 
         <MetricStrip className="cn-rise" label="Resumo das requisições" columns={4} items={[
           { label: "Requisições", icon: <FileCode2 />, tone: "blue", loading: !data, value: fmtInt(sum.total), foot: all.length ? `desde ${fmtTimeSec(all[all.length - 1]!.at).slice(0, 5)} de ${fmtDate(all[all.length - 1]!.at).slice(0, 5)}` : "" },
-          { label: "Com erro", icon: <TriangleAlert />, tone: "coral", loading: !data, value: <>{sum.errorRate.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}<sub>%</sub></>, foot: `${fmtInt(sum.errors)} respostas 4xx ou 5xx` },
+          { label: "Com erro", icon: <TriangleAlert />, tone: "coral", loading: !data, value: <>{sum.errorRate.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}<sub>%</sub></>, foot: `${qty(sum.errors, "resposta", "respostas")} 4xx ou 5xx` },
           { label: "Tempo de resposta", icon: <Gauge />, tone: "teal", loading: !data, value: <>{fmtInt(sum.median)}<sub> ms</sub></>, foot: `95% abaixo de ${fmtInt(sum.p95)} ms` },
           { label: "Chaves usadas", icon: <KeyRound />, tone: "amber", loading: !data, value: String(keys.length), foot: keys.map(([, n]) => n).join(", ") },
         ]} />

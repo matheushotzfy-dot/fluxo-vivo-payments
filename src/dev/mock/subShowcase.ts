@@ -29,10 +29,11 @@ export const SUB_SHOWCASE: SubShowcase = {
   flow: {
     "7d": { in: [2.35, 2.62, 2.5, 2.98, 3.22, 2.86, 2.91], out: [1.9, 2.18, 2.27, 2.31, 2.88, 2.35, 2.39] },
   },
-  subaccounts: 214,
+  // Subcontas ATIVAS: o mesmo número do filtro "Ativas" da tela Subcontas (214 no total, 193 ativas).
+  subaccounts: 193,
   nextSettleShort: "Próxima 06:00",
   pending: [
-    { id: "med", tone: "bad", icon: "med", title: "3 MEDs para defender", desc: "A primeira vence em", strong: "15h", action: "Defender", to: "/med", primary: true },
+    { id: "med", tone: "bad", icon: "med", title: "2 MEDs para defender", desc: "A primeira vence em", strong: "15h", action: "Defender", to: "/med", primary: true },
     { id: "lote", tone: "warn", icon: "lote", title: "2 lotes para aprovar", desc: "184 saques, R$ 471.290,25", action: "Aprovar", to: "/pix/lote" },
     { id: "webhook", tone: "run", icon: "webhook", title: "1 webhook falhando", desc: "37 falhas na última hora", action: "Ver logs", to: "/integracoes?tab=webhooks" },
   ],

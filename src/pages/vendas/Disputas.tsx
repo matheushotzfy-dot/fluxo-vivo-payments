@@ -74,7 +74,7 @@ export default function Disputas() {
             {urgent && (
               <Notice tone="warn" className="cn-rise" title={sum.waiting === 1 ? "Uma contestação espera a sua defesa" : `${sum.waiting} contestações esperam a sua defesa`}
                 actions={<Button size="sm" variant="primary" onClick={() => setTarget(urgent)}>Responder a mais urgente</Button>}>
-                {typeLabel(urgent.type)} de <b className="cn-num">{urgent.amount.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</b>
+                {typeLabel(urgent.type)} de <b className="cn-num cn-v">{urgent.amount.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</b>
                 {urgent.deadline ? `, prazo até ${day(urgent.deadline)}` : ""}. Sem defesa, a decisão sai só com o que o pagador contou.
               </Notice>
             )}

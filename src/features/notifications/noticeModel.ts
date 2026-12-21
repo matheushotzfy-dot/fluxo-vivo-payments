@@ -144,6 +144,20 @@ export function safeLinkPath(path: unknown): string | null {
 }
 
 const LINK_LABELS: [RegExp, string][] = [
+  // Telas da CoinPag Sub
+  [/^\/extrato/, "Abrir o Extrato"],
+  [/^\/pix\/cobrancas/, "Abrir Cobranças"],
+  [/^\/pix\/transferencias/, "Abrir Transferências"],
+  [/^\/pix\/lote/, "Abrir Saque em lote"],
+  [/^\/liquidacao/, "Abrir Liquidação"],
+  [/^\/subcontas/, "Abrir Subcontas"],
+  [/^\/split/, "Abrir Split"],
+  [/^\/med/, "Abrir o MED"],
+  [/^\/relatorios/, "Abrir Relatórios"],
+  [/^\/desenvolvedores\/logs/, "Abrir os Logs da API"],
+  [/^\/equipe/, "Abrir Equipe e permissões"],
+  [/^\/configuracoes/, "Abrir Configurações"],
+  [/^\/status/, "Ver o status"],
   [/^\/vendas\?venda=/, "Ver a transação"],
   [/^\/vendas\/produtos/, "Abrir Produtos"],
   [/^\/vendas\/link-pagamento/, "Abrir Links de pagamento"],
@@ -152,8 +166,8 @@ const LINK_LABELS: [RegExp, string][] = [
   [/^\/vendas\/assinaturas/, "Abrir Assinaturas"],
   [/^\/vendas\/conteudo/, "Abrir Área de membros"],
   [/^\/vendas(?:[?#].*)?$/, "Abrir Transações Pix"],
-  [/^\/financeiro\/saques/, "Abrir Transferir"],
-  [/^\/financeiro\/taxas/, "Ver taxas e limites"],
+  [/^\/financeiro\/saques/, "Abrir Saques"],
+  [/^\/(?:financeiro\/)?taxas/, "Ver taxas e limites"],
   [/^\/financeiro\/config/, "Abrir Dados bancários"],
   [/^\/perfil\?tab=identidade/, "Abrir a verificação"],
   [/^\/perfil/, "Abrir Conta da empresa"],
@@ -239,9 +253,9 @@ export function burstText(b: Burst): BurstText {
   const href = single && one.txId ? `/vendas?venda=${one.txId}` : "/vendas";
   if (b.kind === "sale") {
     return {
-      title: single ? "Venda aprovada" : `${n} vendas aprovadas`,
-      caption: single ? "Você recebe" : "Você recebe no total",
-      line: single ? one.product ?? "Venda" : namesLine(b.items),
+      title: single ? "Pix recebido" : `${n} Pix recebidos`,
+      caption: single ? "Entra no saldo" : "Entra no saldo, no total",
+      line: single ? one.product ?? "Cobrança Pix" : namesLine(b.items),
       sub: single
         ? [one.buyer ? `${one.buyer} pagou` : "Pago", one.gross !== null ? brl(one.gross) : null, one.method ? `no ${one.method}` : null].filter(Boolean).join(" ")
         : null,

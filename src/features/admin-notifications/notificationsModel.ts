@@ -33,7 +33,7 @@ export const LINK_PRESETS: { value: string; label: string }[] = [
   { value: "", label: "Sem link" },
   { value: "/financeiro/saques", label: "Saldo e saques" },
   { value: "/vendas", label: "Vendas" },
-  { value: "/financeiro/taxas", label: "Taxas" },
+  { value: "/taxas", label: "Taxas e limites" },
   { value: "/perfil?tab=identidade", label: "Verificação" },
   { value: "/vendas/produtos", label: "Produtos" },
   { value: "/suporte", label: "Suporte" },

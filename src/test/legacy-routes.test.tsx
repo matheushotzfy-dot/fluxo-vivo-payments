@@ -6,9 +6,10 @@ import { SEARCH_PAGES } from "@/components/layout/globalSearch";
 
 /** Endereços antigos que continuam valendo e levam à tela real mais próxima. */
 const REDIRECTS: Array<[string, string]> = [
-  ["/vendas/calculadora-lucro", "/financeiro/taxas"],
+  ["/vendas/calculadora-lucro", "/taxas"],
+  ["/financeiro/taxas", "/taxas"],
   ["/vendas/central-ajuda", "/suporte"],
-  ["/financeiro/extrato", "/vendas"],
+  ["/financeiro/extrato", "/extrato"],
 ];
 
 /** Telas de gateway de infoproduto que saíram quando a conta virou sub (2026-12-20). */

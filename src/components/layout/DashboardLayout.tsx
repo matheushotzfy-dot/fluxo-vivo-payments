@@ -41,7 +41,7 @@ function DashboardLayoutInner() {
   usePrefetchDashboardData();
   useRealtimeSync();
   useSupportAlerts();
-  // Sino, avisos fixados da equipe e "Venda aprovada" / "Pix gerado" na tela.
+  // Sino, avisos fixados da equipe e "Pix recebido" / "Pix gerado" na tela.
   useNotificationsLive();
   // Aquece os chunks das abas mais usadas em segundo plano (evita "só carregando").
   useEffect(() => { prefetchIdleRoutes(); }, []);

@@ -24,6 +24,8 @@ import { SP_TZ, saoPauloHour, useSpDay } from "@/components/home/time";
 import { buildSeries } from "@/components/home/series";
 import { useSubAccount } from "@/components/seller-shell/subAccount";
 import { useSubShowcase } from "@/features/sub/useSubShowcase";
+import { useVitrine } from "@/features/sub/useSubMoney";
+import { useOpsShowcase } from "@/features/sub/ops/useOpsShowcase";
 import type { SubTone } from "@/features/sub/showcaseTypes";
 import { deriveTransactionStatus } from "@/lib/utils";
 import { PixChargeDialog } from "@/features/pix-charge/PixChargeDialog";
@@ -37,6 +39,10 @@ const MONTH = new Intl.DateTimeFormat("pt-BR", { month: "short", timeZone: SP_TZ
 const LONGDAY = new Intl.DateTimeFormat("pt-BR", { weekday: "long", timeZone: SP_TZ });
 const pad = (n: number) => String(n).padStart(2, "0");
 const localKey = (d: Date, hour: boolean) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}${hour ? `T${pad(d.getHours())}` : ""}`;
+/** Formato das horas do dia no vitrine: madrugada quase parada, pico à tarde. */
+const HOUR_SHAPE = [0.25, 0.15, 0.1, 0.08, 0.08, 0.12, 0.3, 0.6, 0.9, 1.1, 1.2, 1.25, 1.3, 1.25, 1.2, 1.25, 1.3, 1.35, 1.3, 1.2, 1.1, 0.95, 0.75, 0.5];
+const DAY_FMT = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: SP_TZ });
+const SUB_TONE_LABEL: Record<SubTone, string> = { ok: "Concluído", warn: "Pendente", bad: "Falhou", run: "Processando" };
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const OUT_OK = new Set(["approved", "completed", "paid", "processed", "sent"]);
 const OUT_BAD = new Set(["rejected", "failed", "cancelled", "canceled", "refused"]);
@@ -111,6 +117,9 @@ export default function Dashboard() {
   const privacy = usePrivacyMode();
   const dayKey = useSpDay();
   const showcase = useSubShowcase();
+  // Vitrine: a agenda de liquidação e o volume por dia vêm dos mesmos dados das telas Liquidação e Relatórios.
+  const vitrine = useVitrine();
+  const ops = useOpsShowcase().data;
   const account = useSubAccount();
   const [range, setRange] = useState<FlowRange>("7d");
   const [moveFilter, setMoveFilter] = useState<"all" | "in" | "out">("all");
@@ -186,12 +195,21 @@ export default function Dashboard() {
 
   // ── saldo ──
   const held = useMemo(() => releaseAgenda(heldQ.data ?? [], new Date(), 3), [heldQ.data]);
-  const toSettle: HeroStat = { value: heldQ.isError ? null : held.total, note: heldQ.isError ? "Não foi possível ler" : held.days[0] ? `Próxima: ${held.days[0].label.toLowerCase()}` : "Nada a liberar" };
+  const vitrineSettle = useMemo(() => {
+    if (!vitrine) return null;
+    const next = vitrine.agendaVitrine().filter((a) => a.status === "prevista" && a.data);
+    return next.reduce((s, a) => s + a.valor, 0);
+  }, [vitrine]);
+  const toSettle: HeroStat = showcase && vitrineSettle !== null
+    ? { value: vitrineSettle, note: showcase.balance.toSettleNote }
+    : { value: heldQ.isError ? null : held.total, note: heldQ.isError ? "Não foi possível ler" : held.days[0] ? `Próxima: ${held.days[0].label.toLowerCase()}` : "Nada a liberar" };
   const disputed = Number(todayQ.data?.global?.disputed_amount ?? 0);
   const med: HeroStat = showcase
-    ? { value: showcase.balance.med, note: `${showcase.balance.medOpen} contestações abertas`, alert: showcase.balance.medOpen > 0 }
+    ? { value: showcase.balance.med, note: showcase.balance.medOpen === 1 ? "1 contestação aberta" : `${NUM.format(showcase.balance.medOpen)} contestações abertas`, alert: showcase.balance.medOpen > 0 }
     : { value: disputed, note: disputed > 0 ? "Disputas em análise" : "Nenhuma contestação aberta" };
-  const success = total > 0
+  const success = showcase
+    ? { rate: showcase.balance.success.rate, note: `${NUM.format(showcase.balance.success.fails)} sem pagamento em ${NUM.format(showcase.balance.success.ops)} cobranças` }
+    : total > 0
     ? { rate: (approved / total) * 100, note: `${NUM.format(total - approved)} sem pagamento em ${NUM.format(total)} ${total === 1 ? "cobrança" : "cobranças"}` }
     : { rate: null, note: "Nenhuma cobrança hoje" };
 
@@ -207,6 +225,24 @@ export default function Dashboard() {
       return { label, full: hour ? pt.full : cap(pt.full), in: pt.revenue, out: out.get(localKey(d, hour)) ?? 0 };
     });
   }, [chartQ.data, outChartQ.data, chartWin]);
+
+  // Vitrine: 7 e 30 dias saem do volume por dia dos Relatórios; 24h reparte as entradas e saídas de hoje pelas horas.
+  const vitrinePoints: FlowPoint[] | null = useMemo(() => {
+    if (!showcase || !ops) return null;
+    if (range === "24h") {
+      const nowH = saoPauloHour();
+      const w = HOUR_SHAPE.slice(0, nowH + 1), sum = w.reduce((a, b) => a + b, 0) || 1;
+      return HOUR_SHAPE.map((x, h) => ({
+        label: `${pad(h)}h`, full: `${pad(h)}:00 às ${pad(h)}:59`,
+        in: h <= nowH ? Math.round((showcase.today.in.amount * x) / sum * 100) / 100 : 0,
+        out: h <= nowH ? Math.round((showcase.today.out.amount * x) / sum * 100) / 100 : 0,
+      }));
+    }
+    return ops.reports.daily.slice(range === "7d" ? -7 : -30).map((d) => {
+      const at = new Date(`${d.day}T12:00:00Z`);
+      return { label: `${WEEKDAY.format(at).replace(".", "")} ${DAYNUM.format(at)}`, full: cap(DAY_FMT.format(at)), in: d.in, out: d.out };
+    });
+  }, [showcase, ops, range]);
 
   // ── pendências ──
   const pending: PendingItem[] = showcase
@@ -227,6 +263,9 @@ export default function Dashboard() {
     }));
     return [...ins, ...outs].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 7);
   }, [txQ.data, wdQ.data]);
+  const vitrineMoves: MoveRow[] | null = showcase
+    ? showcase.transactions.map((t) => ({ id: t.id, dir: t.dir, who: t.who, sub: t.sub, ref: t.e2e, status: { label: SUB_TONE_LABEL[t.status], tone: t.status }, at: t.at, amount: t.amount }))
+    : null;
 
   // ── liquidações ──
   const settleRows: SettleRow[] = showcase
@@ -267,9 +306,9 @@ export default function Dashboard() {
         ) : undefined}
         hero={
           <BalanceHero
-            available={balanceQ.data}
-            loading={balanceQ.isPending}
-            error={balanceQ.isError && balanceQ.data === undefined}
+            available={showcase ? showcase.balance.available : balanceQ.data}
+            loading={!showcase && balanceQ.isPending}
+            error={!showcase && balanceQ.isError && balanceQ.data === undefined}
             retrying={balanceQ.isFetching}
             onRetry={() => void balanceQ.refetch()}
             hidden={hidden}
@@ -277,7 +316,7 @@ export default function Dashboard() {
             account={account.account}
             agency={account.agency}
             updatedAt={balanceQ.dataUpdatedAt || undefined}
-            today={Number(todayQ.data?.global?.received_today ?? 0)}
+            today={showcase ? showcase.balance.dayDelta : Number(todayQ.data?.global?.received_today ?? 0)}
             toSettle={toSettle}
             med={med}
             success={success}
@@ -291,23 +330,27 @@ export default function Dashboard() {
           />
         }
         flowIn={
-          <FlowCard dir="in" title="Entradas Pix hoje" amount={todayIn} count={approved} delta={inDelta} spark={inSpark}
-            hidden={hidden} loading={todayQ.isPending} error={todayQ.isError && !todayQ.data} onRetry={() => void todayQ.refetch()} />
+          showcase
+            ? <FlowCard dir="in" title="Entradas Pix hoje" amount={showcase.today.in.amount} count={showcase.today.in.count} delta={showcase.today.in.delta} spark={showcase.today.in.spark} hidden={hidden} />
+            : <FlowCard dir="in" title="Entradas Pix hoje" amount={todayIn} count={approved} delta={inDelta} spark={inSpark}
+              hidden={hidden} loading={todayQ.isPending} error={todayQ.isError && !todayQ.data} onRetry={() => void todayQ.refetch()} />
         }
         flowOut={
-          <FlowCard dir="out" title="Saídas Pix hoje" amount={outToday.amount} count={outToday.count} spark={outToday.spark}
-            hidden={hidden} loading={outTodayQ.isPending} error={outTodayQ.isError && !outTodayQ.data} onRetry={() => void outTodayQ.refetch()} />
+          showcase
+            ? <FlowCard dir="out" title="Saídas Pix hoje" amount={showcase.today.out.amount} count={showcase.today.out.count} delta={showcase.today.out.delta} spark={showcase.today.out.spark} hidden={hidden} />
+            : <FlowCard dir="out" title="Saídas Pix hoje" amount={outToday.amount} count={outToday.count} spark={outToday.spark}
+              hidden={hidden} loading={outTodayQ.isPending} error={outTodayQ.isError && !outTodayQ.data} onRetry={() => void outTodayQ.refetch()} />
         }
         quick={<QuickAccess items={quick} />}
         chart={
-          <PixFlowChart range={range} onRange={setRange} points={points} hidden={hidden}
-            loading={chartQ.isPending || outChartQ.isPending} error={chartQ.isError && !chartQ.data}
+          <PixFlowChart range={range} onRange={setRange} points={vitrinePoints ?? points} hidden={hidden}
+            loading={showcase ? !vitrinePoints : chartQ.isPending || outChartQ.isPending} error={chartQ.isError && !chartQ.data}
             onRetry={() => { void chartQ.refetch(); void outChartQ.refetch(); }} />
         }
         pending={<PendingCard items={pending} limit={showcase?.limit ?? null} hidden={hidden} />}
         moves={
-          <LatestMoves rows={moves} filter={moveFilter} onFilter={setMoveFilter} hidden={hidden}
-            loading={txQ.isPending || wdQ.isPending} error={txQ.isError && !txQ.data}
+          <LatestMoves rows={vitrineMoves ?? moves} filter={moveFilter} onFilter={setMoveFilter} hidden={hidden}
+            loading={!vitrineMoves && (txQ.isPending || wdQ.isPending)} error={txQ.isError && !txQ.data}
             onRetry={() => { void txQ.refetch(); void wdQ.refetch(); }} onCharge={charge} />
         }
         settlements={<SettlementsCard rows={settleRows} health={showcase?.health ?? []} hidden={hidden} loading={!showcase && heldQ.isPending} />}

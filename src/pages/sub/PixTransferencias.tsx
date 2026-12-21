@@ -70,7 +70,7 @@ export default function PixTransferencias() {
         <span key="p" className="mo-muted">{e.criadoPor}</span>,
         <span key="c" className="cn-num">{fmtDataHora(e.criadoEm)}</span>,
       ],
-      status: <St tone={s.tone}>{e.status === "aguardando_aprovacao" && e.aprovacoesPrecisa > 1 ? `${s.label} (${e.aprovadoPor?.length ?? 0}/${e.aprovacoesPrecisa})` : !vitrine && e.status === "processando" ? "Em análise" : s.label}</St>,
+      status: <St tone={s.tone}>{e.status === "aguardando_aprovacao" && e.aprovacoesPrecisa > 1 ? `Aprovação ${e.aprovadoPor?.length ?? 0} de ${e.aprovacoesPrecisa}` : !vitrine && e.status === "processando" ? "Em análise" : s.label}</St>,
       end: <span className="cn-v">{hidden ? "••••" : `− ${brl(e.valor, false).replace("R$ ", "")}`}</span>,
       endSub: e.tarifa > 0 ? <span className="cn-v">tarifa {hidden ? "••••" : brl(e.tarifa, false).replace("R$ ", "")}</span> : undefined,
     };

@@ -23,6 +23,8 @@ export function fmtAgo(iso: string | null | undefined, now: Date = new Date()): 
 }
 
 export const fmtInt = (n: number) => Math.round(n).toLocaleString("pt-BR");
+/** "1 cobrança", "2 cobranças": número com a palavra no singular ou no plural. */
+export const qty = (n: number, one: string, many: string) => `${fmtInt(n)} ${Math.round(n) === 1 ? one : many}`;
 export const fmtPct = (n: number, digits = 2) => `${n.toLocaleString("pt-BR", { minimumFractionDigits: digits, maximumFractionDigits: digits })}%`;
 /** "R$ 1,2 mi", "R$ 840 mil" (rótulos de gráfico). */
 export function fmtShortBRL(n: number): string {

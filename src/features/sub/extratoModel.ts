@@ -141,18 +141,18 @@ export function lancamentoDoRazao(row: LedgerRow, pagador?: string | null): Lanc
 
 const csvCell = (v: string) => (/[;"\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
 const numBR = (n: number) => n.toFixed(2).replace(".", ",");
-const dataBR = (iso: string) => {
-  const d = new Date(iso);
-  const p = (x: number) => String(x).padStart(2, "0");
-  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
-};
+/** Texto que a planilha leria como fórmula (=, +, -, @) ganha um apóstrofo na frente: nome de pagador vem de fora. */
+const texto = (v: string) => (/^[=+\-@\t\r]/.test(v) ? `'${v}` : v);
+const SP_DATA_HORA = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+/** "20/12/2026 21:55:03" no horário de São Paulo, qualquer que seja o fuso do computador. */
+const dataBR = (iso: string) => SP_DATA_HORA.format(new Date(iso)).replace(",", "");
 
 /** CSV do extrato: separador `;`, vírgula decimal, UTF-8 com BOM (abre direto no Excel). */
 export function extratoCsv(rows: Lancamento[]): string {
   const head = ["data_hora", "tipo", "descricao", "subconta", "contraparte", "id_fim_a_fim", "id_externo", "entrada", "saida", "saldo_apos", "conciliacao"];
   const lines = rows.map((l) => [
-    dataBR(l.at), TIPO_LABEL[l.tipo], l.descricao, l.subconta?.nome ?? "Conta principal", l.contraparte?.nome ?? "",
-    l.e2e ?? "", l.externo ?? "", l.valor >= 0 ? numBR(l.valor) : "", l.valor < 0 ? numBR(-l.valor) : "",
+    dataBR(l.at), TIPO_LABEL[l.tipo], texto(l.descricao), texto(l.subconta?.nome ?? "Conta principal"), texto(l.contraparte?.nome ?? ""),
+    l.e2e ?? "", texto(l.externo ?? ""), l.valor >= 0 ? numBR(l.valor) : "", l.valor < 0 ? numBR(-l.valor) : "",
     l.saldoApos != null ? numBR(l.saldoApos) : "", l.conciliacao ? CONCILIACAO_LABEL[l.conciliacao].label : "",
   ].map((c) => csvCell(String(c))).join(";"));
   return `\uFEFF${[head.join(";"), ...lines].join("\r\n")}\r\n`;

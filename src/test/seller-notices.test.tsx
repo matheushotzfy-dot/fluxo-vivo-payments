@@ -104,7 +104,7 @@ describe("noticeModel", () => {
     for (const bad of ["https://evil.com", "//evil.com", "javascript:alert(1)", "/a b", "", null, 3]) expect(safeLinkPath(bad)).toBeNull();
     expect(linkLabel("/vendas?venda=abc")).toBe("Ver a transação");
     expect(linkLabel("/vendas")).toBe("Abrir Transações Pix");
-    expect(linkLabel("/financeiro/saques")).toBe("Abrir Transferir");
+    expect(linkLabel("/financeiro/saques")).toBe("Abrir Saques");
     expect(linkLabel("/qualquer")).toBe("Abrir página");
   });
 
@@ -126,13 +126,13 @@ describe("noticeModel", () => {
     const item = (id: string, amount: number, product: string): LiveItem => ({ kind: "sale", id, txId: `tx-${id}`, amount, gross: amount + 5, product, method: "Pix", buyer: "Ana" });
     let b = mergeBurst(null, item("a", 92.15, "Curso Escala"), 1000);
     const one = burstText(b);
-    expect({ ...one, sub: one.sub?.replace(/\s/g, " ") }).toEqual({ title: "Venda aprovada", caption: "Você recebe", line: "Curso Escala", sub: "Ana pagou R$ 97,15 no Pix", href: "/vendas?venda=tx-a" });
+    expect({ ...one, sub: one.sub?.replace(/\s/g, " ") }).toEqual({ title: "Pix recebido", caption: "Entra no saldo", line: "Curso Escala", sub: "Ana pagou R$ 97,15 no Pix", href: "/vendas?venda=tx-a" });
     b = mergeBurst(b, item("b", 40, "Mentoria"), 3000);
     b = mergeBurst(b, item("b", 40, "Mentoria"), 3500); // repetida não conta
     b = mergeBurst(b, item("c", 10, "Planilha"), 4000);
     expect(b.items).toHaveLength(3);
     expect(b.total).toBeCloseTo(142.15);
-    expect(burstText(b)).toMatchObject({ title: "3 vendas aprovadas", caption: "Você recebe no total", line: "Curso Escala, Mentoria e mais 1", sub: null, href: "/vendas" });
+    expect(burstText(b)).toMatchObject({ title: "3 Pix recebidos", caption: "Entra no saldo, no total", line: "Curso Escala, Mentoria e mais 1", sub: null, href: "/vendas" });
     const late = mergeBurst(b, item("d", 5, "X"), 20000);
     expect(late.items).toHaveLength(1);
     const pix = mergeBurst(null, { kind: "pix", id: "p", txId: "tx-p", amount: 97, gross: null, product: "Curso", method: "Pix", buyer: "Rui" }, 0);
@@ -155,7 +155,7 @@ describe("avisos fixados", () => {
     const card = await screen.findByRole("region", { name: /Manutenção no sábado/ });
     expect(within(card).getByText("Atenção")).toBeInTheDocument();
     expect(within(card).getByText("O painel fica fora do ar das 2h às 4h.")).toBeInTheDocument();
-    expect(within(card).getByRole("button", { name: "Abrir Transferir" })).toBeInTheDocument();
+    expect(within(card).getByRole("button", { name: "Abrir Saques" })).toBeInTheDocument();
     expect(within(card).getByText("Mais 1 aviso depois deste")).toBeInTheDocument();
 
     rows = [rows[1]];
@@ -238,10 +238,10 @@ describe("aviso de venda na tela", () => {
   it("mostra quanto o seller recebe e abre a venda", () => {
     const onOpen = vi.fn();
     render(<SaleToast burst={mergeBurst(null, sale, Date.now())} onOpen={onOpen} onClose={() => undefined} />);
-    expect(screen.getByText("Venda aprovada")).toBeInTheDocument();
-    expect(screen.getByText("Você recebe")).toBeInTheDocument();
+    expect(screen.getByText("Pix recebido")).toBeInTheDocument();
+    expect(screen.getByText("Entra no saldo")).toBeInTheDocument();
     expect(screen.getByText("Maria pagou R$ 97,00 no Pix")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Ver a venda" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ver o Pix" }));
     expect(onOpen).toHaveBeenCalledWith("/vendas?venda=tx-a");
   });
 

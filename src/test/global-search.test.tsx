@@ -65,14 +65,14 @@ describe("regras da busca", () => {
 
   it("quem começa com o texto vem antes de quem só contém", () => {
     const titles = filterPages(SEARCH_PAGES, "ta").map((p) => p.title);
-    expect(titles[0]).toBe("Taxas");
+    expect(titles[0]).toBe("Taxas e limites");
     expect(titles).toContain("Documentação");
   });
 
   it("singular acha plural e o contrário", () => {
     expect(filterPages(SEARCH_PAGES, "contestação")[0].title).toBe("Contestações");
     expect(filterPages(SEARCH_PAGES, "webhook")[0].title).toBe("Webhooks");
-    expect(filterPages(SEARCH_PAGES, "taxa")[0].title).toBe("Taxas");
+    expect(filterPages(SEARCH_PAGES, "taxa")[0].title).toBe("Taxas e limites");
     expect(filterPages(SEARCH_PAGES, "transações")[0].title).toBe("Transações Pix");
   });
 
@@ -111,15 +111,15 @@ describe("diálogo de busca", () => {
   it("abre com o campo em foco e as páginas agrupadas, sem consultar o servidor", () => {
     const { input } = setup();
     expect(document.activeElement).toBe(input);
-    expect(screen.getByRole("option", { name: /Transferir/ })).toBeTruthy();
-    expect(screen.getByRole("option", { name: /Início/ }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("option", { name: /Transferências/ })).toBeTruthy();
+    expect(screen.getByRole("option", { name: /Visão geral/ }).getAttribute("aria-selected")).toBe("true");
     expect(mock.calls).toHaveLength(0);
   });
 
   it("setas escolhem, Enter abre e fecha o diálogo", () => {
     const { input, onOpenChange } = setup();
     type(input, "sacar");
-    expect(screen.getByRole("option", { name: /^Transferir/ }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("option", { name: /^Sacar/ }).getAttribute("aria-selected")).toBe("true");
     fireEvent.keyDown(input, { key: "ArrowDown" });
     fireEvent.keyDown(input, { key: "ArrowUp" });
     fireEvent.keyDown(input, { key: "Enter" });
@@ -187,7 +187,7 @@ describe("diálogo de busca", () => {
     mock.responses.transactions = { data: null, error: { message: "boom" } };
     const { input } = setup();
     type(input, "webhooks");
-    expect(await screen.findByText(/Não deu para buscar vendas agora/, {}, { timeout: 2000 })).toBeTruthy();
+    expect(await screen.findByText(/Não deu para buscar transações agora/, {}, { timeout: 2000 })).toBeTruthy();
     expect(screen.getByRole("option", { name: /Webhooks/ })).toBeTruthy();
   });
 

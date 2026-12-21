@@ -92,7 +92,7 @@ describe("lista de vendas", () => {
   it("sem resultado com produto escolhido, Limpar filtros tira também o produto", () => {
     const calls: string[] = [];
     render(<SalesLedger {...base} items={[]} total={0} productId="p2" productOptions={two} onProduct={(v) => calls.push(`produto:${v}`)} onStatus={(v) => calls.push(`status:${v}`)} onSearch={(v) => calls.push(`busca:${v}`)} />);
-    expect(screen.getByText("Nenhuma venda encontrada")).toBeTruthy();
+    expect(screen.getByText("Nenhuma transação encontrada")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
     expect(calls.sort()).toEqual(["busca:", "produto:", "status:all"]);
   });

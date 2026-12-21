@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { BadgeCheck, QrCode, ShieldCheck } from "lucide-react";
+import { BadgeCheck, LayoutGrid, QrCode, ShieldCheck } from "lucide-react";
 import { SELLER_EXTRA, SELLER_NAV, SUB_NAV, SUB_PLACEHOLDERS } from "@/components/seller-shell/navConfig";
 
 /**
@@ -38,8 +38,7 @@ export function sanitizeTerm(value: string): string {
 const KEYWORDS: Record<string, string[]> = {
   "/vendas": ["pedidos", "extrato", "transacoes", "pagamentos", "compras"],
   "/vendas/disputas": ["med", "chargeback", "contestacao", "defesa", "disputa"],
-  "/financeiro/saques": ["saque", "sacar", "saldo", "retirar", "transferir", "dinheiro"],
-  "/financeiro/taxas": ["tarifa", "tarifas", "custos", "percentual", "plano"],
+  "/financeiro/saques": ["saque", "sacar", "saldo", "retirar", "conta da empresa", "dinheiro"],
   "/financeiro/config": ["pix", "chave pix", "banco", "conta bancaria", "agencia"],
   "/integracoes?tab=webhooks": ["webhook", "evento", "notificacao", "aviso"],
   "/integracoes?tab=keys": ["api", "chave", "token", "credencial", "secret"],
@@ -55,7 +54,7 @@ const KEYWORDS: Record<string, string[]> = {
   "/med": ["infracao", "contestacao", "fraude", "defesa", "bloqueio cautelar", "devolucao especial"],
   "/relatorios": ["exportar", "csv", "pdf", "ofx", "contabilidade", "grafico"],
   "/desenvolvedores/logs": ["log", "requisicao", "request_id", "erro da api", "latencia"],
-  "/taxas": ["tarifa", "limite", "aumento de limite", "noturno", "custo"],
+  "/taxas": ["tarifa", "tarifas", "custos", "percentual", "plano", "limite", "aumento de limite", "noturno"],
   "/equipe": ["usuarios", "convite", "permissao", "papel", "alcada", "aprovacao", "2fa"],
   "/configuracoes": ["ip", "ips liberados", "notificacao", "aviso", "sandbox", "ambiente de teste", "horario noturno"],
   "/extrato": ["lancamento", "conciliacao", "movimentacao", "csv", "ofx", "e2e", "fim a fim"],
@@ -83,19 +82,17 @@ function build(): SearchPage[] {
     out.push({ ...p, id: `page:${p.href}`, desc: p.desc ?? DESC[p.href] ?? "", keywords: KEYWORDS[p.href] ?? [] });
   };
 
-  for (const s of SELLER_NAV) {
-    if (!s.links) {
-      add({ title: s.label, href: s.url, icon: s.icon, section: s.label });
-      // "pix" leva primeiro à cobrança (o atalho mais usado), logo depois do Início.
-      if (s.id === "home") add({ title: "Cobrar via Pix", href: "/dashboard?cobrar=pix", icon: QrCode, section: "Início" });
-      continue;
-    }
-    for (const l of s.links) if (!l.soon) add({ title: l.title, desc: l.desc, href: l.url, icon: l.icon, section: s.label });
-  }
+  // Na ordem do menu da CoinPag Sub. "pix" leva primeiro à cobrança (o atalho mais usado), logo depois do Início.
+  const home = SELLER_NAV.find((s) => s.id === "home");
+  if (home) add({ title: "Visão geral", href: home.url, icon: LayoutGrid, section: "Início" });
   add({ title: "Cobrar via Pix", href: "/dashboard?cobrar=pix", icon: QrCode, section: "Início" });
-  // Menu da CoinPag Sub: só entram as telas que já existem. As que mostram "Em implantação" (SUB_PLACEHOLDERS)
-  // ficam fora da busca até virarem telas de verdade, para "saque" não levar a uma página vazia antes de Saques.
+  // Só entram as telas que já existem. As que mostram "Em implantação" (SUB_PLACEHOLDERS) ficam fora da busca.
   for (const g of SUB_NAV) for (const i of g.items) if (!SUB_PLACEHOLDERS[i.url]) add({ title: i.title, desc: i.desc, href: i.url, icon: i.icon, section: g.label ?? "Início" });
+  // Telas que já existiam e continuam no painel, fora do menu lateral (transações, contestações, saque, dados bancários).
+  for (const s of SELLER_NAV) {
+    if (!s.links) { add({ title: s.label, href: s.url, icon: s.icon, section: "Também no painel" }); continue; }
+    for (const l of s.links) if (!l.soon) add({ title: l.title, desc: l.desc, href: l.url, icon: l.icon, section: "Também no painel" });
+  }
   for (const e of SELLER_EXTRA) add({ title: e.label, href: e.url, icon: e.icon, section: "Conta" });
   add({ title: "Identidade e KYC", href: "/perfil?tab=identidade", icon: BadgeCheck, section: "Conta" });
   add({ title: "Segurança", href: "/perfil?tab=seguranca", icon: ShieldCheck, section: "Conta" });

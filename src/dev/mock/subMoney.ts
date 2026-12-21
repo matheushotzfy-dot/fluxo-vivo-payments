@@ -258,7 +258,7 @@ export function lotesVitrine(now = new Date()): Lote[] {
     { id: "lote_6TXA", arquivo: "saques-sellers-madrugada.csv", criadoEm: ago(5.1), criadoPor: "Paula Nogueira", itens: 418, total: 927364.8, status: "processando", concluidos: 262, falhas: 3, emAndamento: 153 },
     { id: "lote_5MRB", arquivo: "saques-sellers-ontem.csv", criadoEm: ago(27), criadoPor: "Paula Nogueira", itens: 503, total: 1184920.55, status: "concluido_falhas", concluidos: 497, falhas: 6, emAndamento: 0 },
     { id: "lote_4HZN", arquivo: "saques-sellers-semana.csv", criadoEm: ago(51), criadoPor: "Rafael Mendes", itens: 471, total: 1032118.4, status: "concluido", concluidos: 471, falhas: 0, emAndamento: 0 },
-    { id: "lote_3CPE", arquivo: "comissoes-afiliados.csv", criadoEm: ago(70), criadoPor: "Ana Ribeiro", itens: 88, total: 41290.0, status: "cancelado", concluidos: 0, falhas: 0, emAndamento: 0 },
+    { id: "lote_3CPE", arquivo: "repasses-parceiros.csv", criadoEm: ago(70), criadoPor: "Ana Ribeiro", itens: 88, total: 41290.0, status: "cancelado", concluidos: 0, falhas: 0, emAndamento: 0 },
     { id: "lote_2LUV", arquivo: "saques-sellers-quinzena.csv", criadoEm: ago(75), criadoPor: "Paula Nogueira", itens: 455, total: 986402.75, status: "concluido", concluidos: 455, falhas: 0, emAndamento: 0 },
   ];
 }
@@ -277,9 +277,13 @@ export function agendaVitrine(now = new Date()): AgendaItem[] {
   };
   SUB_SHOWCASE.settlements.forEach((st, i) => {
     const parts = 5 - i;
-    split(st.amount, parts).forEach((v, k) => items.push({
+    const vals = split(st.amount, parts);
+    // Quantidade de cobranças de cada parte proporcional ao valor, somando o total do dia.
+    const qtds = vals.map((v) => Math.max(1, Math.round((st.count * v) / st.amount)));
+    qtds[0] = Math.max(1, st.count - qtds.slice(1).reduce((a, b) => a + b, 0));
+    vals.forEach((v, k) => items.push({
       id: `ag_${i}_${k}`, data: st.at, valor: v, motivo: i === 0 ? "reserva" : "prazo_cliente", status: "prevista",
-      subconta: SUBCONTAS[(i * 3 + k) % SUBCONTAS.length]!, origem: `${Math.round(st.count / parts).toLocaleString("pt-BR")} cobranças Pix`, qtd: Math.round(st.count / parts),
+      subconta: SUBCONTAS[(i * 3 + k) % SUBCONTAS.length]!, origem: `${qtds[k]!.toLocaleString("pt-BR")} ${qtds[k] === 1 ? "cobrança Pix" : "cobranças Pix"}`, qtd: qtds[k],
     }));
   });
   for (let d = 4; d <= 28; d += 3) {

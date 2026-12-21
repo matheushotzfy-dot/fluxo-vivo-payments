@@ -5,7 +5,7 @@ import { burstText, whenLabel, type Burst } from "./noticeModel";
 import "./notices.css";
 
 /**
- * Aviso na tela de venda aprovada ou Pix gerado (o `ToastCard` da maquete, com o botão de abrir).
+ * Aviso na tela de Pix recebido ou Pix gerado (o `ToastCard` da maquete, com o botão de abrir).
  * Várias seguidas viram um aviso só, com o total. Fica num portal do sonner, por isso leva o próprio CnRoot.
  */
 export function SaleToast({ burst, onOpen, onClose }: { burst: Burst; onOpen: (href: string) => void; onClose: () => void }) {
@@ -22,7 +22,7 @@ export function SaleToast({ burst, onOpen, onClose }: { burst: Burst; onOpen: (h
         <p className="nt-toast-sum"><span>{t.caption}</span> <Money value={burst.total} hidden={hidden} size="sm" /></p>
         {t.sub && !hidden && <p className="nt-toast-sub">{t.sub}</p>}
         <button type="button" onClick={() => onOpen(t.href)} className="nt-toast-open">
-          {multi ? "Ver as vendas" : sale ? "Ver a venda" : "Ver a cobrança"}
+          {multi ? (sale ? "Ver os Pix" : "Ver as cobranças") : sale ? "Ver o Pix" : "Ver a cobrança"}
           <Icon name="arrow-right" size={14} />
         </button>
       </div>

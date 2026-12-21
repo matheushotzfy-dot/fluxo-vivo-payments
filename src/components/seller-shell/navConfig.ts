@@ -121,8 +121,8 @@ export const SELLER_NAV: SellerNavSection[] = [
   {
     id: "money", label: "Financeiro", url: "/financeiro/saques", icon: Wallet, match: ["/financeiro"],
     links: [
-      { title: "Transferir", desc: "Saque para a conta da empresa", url: "/financeiro/saques", icon: ArrowDownToLine },
-      { title: "Taxas", desc: "Seu plano de tarifas", url: "/financeiro/taxas", icon: Percent },
+      { title: "Sacar", desc: "Saque para a conta da empresa", url: "/financeiro/saques", icon: ArrowDownToLine },
+      { title: "Taxas", desc: "Tarifas e limites da empresa", url: "/taxas", icon: Percent },
       { title: "Dados bancários", desc: "Chaves Pix e contas", url: "/financeiro/config", icon: Landmark },
     ],
   },

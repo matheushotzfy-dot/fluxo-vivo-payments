@@ -4,7 +4,7 @@
   width: min(660px, calc(100vw - 32px)); height: min(560px, 80dvh);
   display: flex; flex-direction: column; overflow: hidden; outline: none;
   border-radius: var(--cn-r-xl); background: rgb(var(--cn-surface)); color: rgb(var(--cn-ink));
-  box-shadow: 0 0 0 1px rgb(87 199 255 / .35), 0 0 0 8px rgb(87 199 255 / .12), var(--cn-shadow-3);
+  box-shadow: 0 0 0 1px var(--cn-hair-2, rgb(255 255 255 / .11)), var(--cn-shadow-3);
   font-family: var(--cn-font-text); animation: gs-in 220ms var(--cn-ease) both;
 }
 @keyframes gs-in { from { opacity: 0; transform: translateX(-50%) translateY(10px) scale(.98); } }
@@ -12,7 +12,7 @@
 @keyframes gs-out { to { opacity: 0; transform: translateX(-50%) translateY(6px); } }
 
 [data-cn] .gs-field { flex: none; display: flex; align-items: center; gap: 12px; height: 74px; padding: 0 16px 0 18px; box-shadow: 0 1px 0 rgb(var(--cn-line)); cursor: text; }
-[data-cn] .gs-field-ic { width: 40px; height: 40px; border-radius: 14px; display: grid; place-items: center; flex: none; color: #fff; background: linear-gradient(135deg, #57C7FF, #1B5BFF); box-shadow: 0 8px 16px -8px rgb(27 91 255 / .8); }
+[data-cn] .gs-field-ic { width: 40px; height: 40px; border-radius: 14px; display: grid; place-items: center; flex: none; color: var(--cn-on-grad, #fff); background: var(--cn-grad, rgb(var(--cn-blue))); box-shadow: var(--cn-glow, none); }
 [data-cn] .gs-field-ic > svg { width: 19px; height: 19px; stroke-width: 2.2; }
 [data-cn] .gs-input { min-width: 0; flex: 1; height: 100%; background: none; border: 0; outline: none; font-size: 17px; font-weight: 550; color: rgb(var(--cn-ink)); letter-spacing: -.01em; }
 [data-cn] .gs-input::-webkit-search-cancel-button { display: none; }

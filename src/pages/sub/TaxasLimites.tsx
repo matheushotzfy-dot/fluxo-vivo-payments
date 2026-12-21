@@ -2,7 +2,7 @@
  * Taxas e limites da Sub (`/taxas`, docs/sub/especificacao.md §14): tarifa por operação, simulador
  * ("se eu receber R$ 100, sobra R$ X"), limites com quanto já foi usado e pedido de aumento.
  *
- * Site real: as taxas vêm das mesmas fontes de `/financeiro/taxas` (`useSubFees`, só leitura). Só existem hoje
+ * Site real: as taxas vêm das mesmas fontes da antiga `/financeiro/taxas` (que agora redireciona para cá) (`useSubFees`, só leitura). Só existem hoje
  * o Pix recebido, o saque para a conta da empresa, o limite por cobrança e a retenção; o resto diz que ainda não
  * existe. O pedido de aumento vira um chamado. Vitrine: tabela completa de exemplo.
  */
@@ -62,7 +62,7 @@ export default function TaxasLimites() {
     <CnRoot area="seller">
       <Seo title="Taxas e limites | CoinPag Sub" description="Tarifas e limites da sua empresa." path="/taxas" noindex />
       <main className="cn-page op-page">
-        <PageHeader className="cn-rise" title="Taxas e limites" subtitle="Quanto custa cada operação e até quanto a sua empresa pode movimentar, sem letra miúda."
+        <PageHeader className="cn-rise" stack title="Taxas e limites" subtitle="Quanto custa cada operação e até quanto a sua empresa pode movimentar, sem letra miúda."
           status={real && !rf.loading && !rf.error ? <StatusTag tone={rf.personalized ? "ok" : "neutral"}>{rf.personalized ? "Condição da sua conta" : "Padrão da plataforma"}</StatusTag> : data ? <StatusTag tone="ok">Contrato de 01/07/2026</StatusTag> : undefined}
           actions={data ? <Button variant="primary" icon={<TrendingUp />} onClick={() => setAsking(true)}>Pedir aumento de limite</Button>
             : real ? <Link to="/suporte?novo=payouts" className="cn-btn cn-btn--primary"><TrendingUp aria-hidden />Pedir aumento de limite</Link> : undefined} />
@@ -146,7 +146,6 @@ export default function TaxasLimites() {
             </ul>
           </Card>
         )}
-        {real && <p className="op-small">As mesmas taxas aparecem em <Link to="/financeiro/taxas" className="op-strong">Financeiro, Taxas</Link>.</p>}
       </main>
 
       {data && <RaiseDialog open={asking} onOpenChange={setAsking} limits={data.limits} onSent={(r) => setRequests((l) => [r, ...(l ?? [])])} />}

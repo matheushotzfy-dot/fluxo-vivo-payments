@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { spDayKey } from "@/components/home/time";
 import { Link } from "react-router-dom";
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CircleCheck, CircleDashed, Download, FileText, Hourglass, Landmark, Percent, ScrollText, ShieldAlert, TriangleAlert, Wallet } from "lucide-react";
 import { Button, CnRoot, CopyField, Icon, Menu, MenuItem, Money, PageHeader, Pagination, SearchInput, Select } from "@/components/kit";
@@ -6,7 +7,7 @@ import { PeriodPicker } from "@/components/PeriodPicker";
 import { Seo } from "@/components/Seo";
 import { usePrivacyMode } from "@/hooks/usePrivacyMode";
 import { toast } from "sonner";
-import { DirIcon, Facts, ImplNote, ListCard, MoList, NUM, Pills, SidePanel, St, SummaryCards, Timeline, Who, brl, fmtCompleto, fmtDataHora, signed, type MoRow } from "@/components/sub-money/parts";
+import { DirIcon, Facts, ImplNote, ListCard, MoList, NUM, qtd, Pills, SidePanel, St, SummaryCards, Timeline, Who, brl, fmtCompleto, fmtDataHora, signed, type MoRow } from "@/components/sub-money/parts";
 import { usePeriodState } from "@/components/sub-money/usePeriodState";
 import { CONCILIACAO_LABEL, FILTRO_INICIAL, TIPO_LABEL, baixarArquivo, extratoCsv, filtrarExtrato, grupoDe, totaisDoPeriodo, type ExtratoFiltro } from "@/features/sub/extratoModel";
 import { useExtrato, useSubcontas } from "@/features/sub/useSubMoney";
@@ -47,7 +48,7 @@ export default function Extrato() {
 
   const exportCsv = () => {
     if (rows.length === 0) { toast.error("Nada para exportar neste filtro."); return; }
-    baixarArquivo(`extrato-${period.from.toISOString().slice(0, 10)}-a-${period.to.toISOString().slice(0, 10)}.csv`, extratoCsv(rows));
+    baixarArquivo(`extrato-${spDayKey(period.from)}-a-${spDayKey(period.to)}.csv`, extratoCsv(rows));
     toast.success(`${NUM.format(rows.length)} ${rows.length === 1 ? "lançamento exportado" : "lançamentos exportados"}.`);
   };
 
@@ -91,8 +92,8 @@ export default function Extrato() {
         loading={loading} error={q.error && !q.data} onRetry={q.refetch}
         items={[
           { key: "ini", label: "Saldo inicial", icon: Wallet, tone: "neutral", value: <Money size="lg" value={totais.saldoInicial} hidden={hidden} />, foot: label.toLowerCase() === "hoje" ? "No começo de hoje" : "No começo do período" },
-          { key: "in", label: "Entradas", icon: ArrowDownLeft, tone: "ok", value: <Money size="lg" value={totais.entradas} hidden={hidden} />, foot: `${NUM.format(counts.entrada)} lançamentos` },
-          { key: "out", label: "Saídas", icon: ArrowUpRight, value: <Money size="lg" value={totais.saidas} hidden={hidden} />, foot: `${NUM.format(counts.saida + counts.taxa + counts.med)} lançamentos, com tarifas e MED` },
+          { key: "in", label: "Entradas", icon: ArrowDownLeft, tone: "ok", value: <Money size="lg" value={totais.entradas} hidden={hidden} />, foot: qtd(counts.entrada, "lançamento", "lançamentos") },
+          { key: "out", label: "Saídas", icon: ArrowUpRight, value: <Money size="lg" value={totais.saidas} hidden={hidden} />, foot: `${qtd(counts.saida + counts.taxa + counts.med, "lançamento", "lançamentos")}, com tarifas e MED` },
           { key: "fim", label: "Saldo final", icon: CircleDashed, tone: "neutral", value: <Money size="lg" value={totais.saldoFinal} hidden={hidden} />, foot: "Inicial + entradas − saídas" },
         ]}
       />

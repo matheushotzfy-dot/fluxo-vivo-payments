@@ -43,7 +43,7 @@ function systemNotice(b: Burst, open: (href: string) => void) {
 
 /**
  * Montado uma vez no painel do seller. Escuta as notificações da conta (o sino e os avisos fixados
- * atualizam sozinhos) e as cobranças novas, e mostra na tela "Venda aprovada" e "Pix gerado"
+ * atualizam sozinhos) e as cobranças novas, e mostra na tela "Pix recebido" e "Pix gerado"
  * conforme as preferências do sino.
  */
 export function useNotificationsLive(): void {

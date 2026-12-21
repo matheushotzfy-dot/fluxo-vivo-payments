@@ -20,6 +20,8 @@ export const fmtCompleto = (iso: string) => DTS.format(new Date(iso)).replace(",
 export const fmtData = (iso: string) => D.format(new Date(iso));
 export const fmtHora = (iso: string) => T.format(new Date(iso));
 export const NUM = new Intl.NumberFormat("pt-BR");
+/** "1 saque", "2 saques": número com a palavra no singular ou no plural. */
+export const qtd = (n: number, um: string, varios: string) => `${NUM.format(n)} ${n === 1 ? um : varios}`;
 
 /** Valor em texto respeitando "Ocultar valores". */
 export const brl = (v: number, hidden: boolean) => (hidden ? "R$ ••••" : formatBRL(v));

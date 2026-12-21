@@ -66,7 +66,7 @@ export default function Equipe() {
     <CnRoot area="seller">
       <Seo title="Equipe e permissões | CoinPag Sub" description="Quem acessa e o que pode fazer." path="/equipe" noindex />
       <main className="cn-page op-page">
-        <PageHeader className="cn-rise" title="Equipe e permissões" subtitle="Cada pessoa só com o que precisa, e dinheiro saindo só com a aprovação certa."
+        <PageHeader className="cn-rise" stack title="Equipe e permissões" subtitle="Cada pessoa só com o que precisa, e dinheiro saindo só com a aprovação certa."
           actions={<Button variant="primary" icon={<MailPlus />} onClick={() => setInviting(true)} disabled={!team}>Convidar pessoa</Button>} />
 
         {active.some((m) => !m.twoFactor) && (
@@ -76,7 +76,7 @@ export default function Equipe() {
         )}
 
         <MetricStrip className="cn-rise" label="Resumo da equipe" columns={4} items={[
-          { label: "Pessoas ativas", icon: <UsersRound />, tone: "blue", loading: !team, value: String(active.length), foot: `${list.filter((m) => m.status === "desativado").length} desativada` },
+          { label: "Pessoas ativas", icon: <UsersRound />, tone: "blue", loading: !team, value: String(active.length), foot: ((n) => n === 0 ? "nenhuma desativada" : n === 1 ? "1 desativada" : `${n} desativadas`)(list.filter((m) => m.status === "desativado").length) },
           { label: "Convites abertos", icon: <MailPlus />, tone: "sky", loading: !team, value: String(invites.length), foot: "valem 72 horas" },
           { label: "2FA ativo", icon: <ShieldCheck />, tone: "teal", loading: !team, value: <>{tfa}<sub> de {active.length}</sub></>, foot: "obrigatório para todos" },
           { label: "Aprovação dupla", icon: <Icon name="shield" />, tone: "amber", loading: !team, value: <Money size="lg" value={data?.team.rule.two ?? 0} />, foot: `acima disso, 2 aprovações; acima de ${brl(data?.team.rule.one ?? 0)}, 1` },

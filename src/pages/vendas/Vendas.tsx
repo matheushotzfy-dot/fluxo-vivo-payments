@@ -47,6 +47,10 @@ const EXPORT_STATUS_LABEL: Record<string, string> = {
 
 const PAGE_SIZE = 25;
 
+
+/** A Sub não tem produtos: a lista mostra "Cobrança Pix" no lugar do nome do produto e não tem filtro por produto. */
+const NO_PRODUCTS: Record<string, string> = {};
+const NO_OPTIONS: Array<{ id: string; name: string }> = [];
 export default function Vendas() {
   const { data: products = [] } = useProducts();
   // A busca global (Ctrl-K) chega aqui com `?search=`: já abre filtrado e olhando o último ano, não só o dia de hoje.
@@ -120,8 +124,6 @@ export default function Vendas() {
 
   const applyPeriod = (v: PeriodValue) => setPeriodValue(v);
 
-  // O filtro por produto só lista o que pode ter venda: produtos da conta, em ordem alfabética.
-  const productOptions = useMemo(() => products.map((p) => ({ id: p.id, name: p.name })).sort((a, b) => a.name.localeCompare(b.name, "pt-BR")), [products]);
 
   const prodsMap = useMemo(() => {
     const m: Record<string, string> = {};
@@ -281,10 +283,11 @@ export default function Vendas() {
     rate: approvalRate(cur),
   }), [cur, dashStats]);
   const methods = useMemo<MethodApproval[]>(() => [
-    { key: "pix", label: "Pix", approved: Number(cur?.pix_approved ?? 0), total: Number(cur?.pix_total ?? 0) },
-    { key: "card", label: "Cartão", approved: Number(cur?.card_approved ?? 0), total: Number(cur?.card_total ?? 0) },
-    { key: "boleto", label: "Boleto", approved: Number(cur?.boleto_approved ?? 0), total: Number(cur?.boleto_total ?? 0) },
-  ], [cur]);
+    { key: "pix" as const, label: "Pix", approved: Number(cur?.pix_approved ?? 0), total: Number(cur?.pix_total ?? 0) },
+    { key: "card" as const, label: "Cartão", approved: Number(cur?.card_approved ?? 0), total: Number(cur?.card_total ?? 0) },
+    { key: "boleto" as const, label: "Boleto", approved: Number(cur?.boleto_approved ?? 0), total: Number(cur?.boleto_total ?? 0) },
+  // A conta da Sub só recebe por Pix: cartão e boleto só aparecem se houver cobrança antiga deles no período.
+  ].filter((m) => m.key === "pix" || m.total > 0), [cur]);
   const pulse = useMemo(() => buildSeries(dashStats?.series ?? [], rangeStart, rangeEnd, bucket).map((pt) => ({ label: pt.label, full: pt.full, revenue: pt.revenue })), [dashStats, rangeStart, rangeEnd, bucket]);
 
   const rangeLabel = periodLabel(periodValue, today);
@@ -338,7 +341,7 @@ export default function Vendas() {
         <div className="cn-rise" style={{ "--d": 4 } as CSSProperties}>
           <SalesLedger
             items={paged}
-            products={prodsMap}
+            products={NO_PRODUCTS}
             hidden={privacyHidden}
             loading={txLoading}
             error={txError}
@@ -352,7 +355,7 @@ export default function Vendas() {
             onStatus={setStatus}
             productId={productId}
             onProduct={setProductId}
-            productOptions={productOptions}
+            productOptions={NO_OPTIONS}
             page={page}
             pageSize={PAGE_SIZE}
             total={totalRows}
@@ -371,7 +374,7 @@ export default function Vendas() {
       />
 
       <SellerRefundDialog tx={refundTx} onClose={() => setRefundTx(null)} onDone={() => setDetailTx(null)} />
-      <TransactionDetailPanel tx={detailTx} products={prodsMap} onClose={() => setDetailTx(null)} onRefund={(t) => setRefundTx(t as Tables<"transactions">)} />
+      <TransactionDetailPanel tx={detailTx} products={NO_PRODUCTS} onClose={() => setDetailTx(null)} onRefund={(t) => setRefundTx(t as Tables<"transactions">)} />
     </CnRoot>
   );
 }

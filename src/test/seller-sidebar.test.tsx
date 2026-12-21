@@ -70,9 +70,9 @@ describe("pílulas das telas da seção", () => {
 
   it("levam à tela escolhida", () => {
     setup("/financeiro/saques", "money");
-    fireEvent.click(within(pills("Telas de Financeiro")).getByRole("link", { name: "Taxas" }));
-    expect(screen.getByTestId("where").textContent).toBe("/financeiro/taxas");
-    expect(within(pills("Telas de Financeiro")).getByRole("link", { name: "Taxas" })).toHaveAttribute("aria-current", "page");
+    fireEvent.click(within(pills("Telas de Financeiro")).getByRole("link", { name: "Dados bancários" }));
+    expect(screen.getByTestId("where").textContent).toBe("/financeiro/config");
+    expect(within(pills("Telas de Financeiro")).getByRole("link", { name: "Dados bancários" })).toHaveAttribute("aria-current", "page");
   });
 
   it("seção sem telas (Início) não desenha pílulas", () => {

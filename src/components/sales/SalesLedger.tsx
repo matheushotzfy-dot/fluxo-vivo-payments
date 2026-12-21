@@ -119,19 +119,19 @@ export function SalesLedger(p: SalesLedgerProps) {
         selectedKey={p.selectedId ?? null}
         loading={p.loading && p.items.length === 0}
         skeletonRows={7}
-        error={p.error ? { title: "Não foi possível carregar as vendas", text: "Confira sua conexão e tente de novo. Suas vendas continuam guardadas.", onRetry: p.onRetry } : null}
+        error={p.error ? { title: "Não foi possível carregar as transações", text: "Confira sua conexão e tente de novo. Nada foi perdido.", onRetry: p.onRetry } : null}
         empty={filtering ? {
-          title: "Nenhuma venda encontrada",
-          text: "Troque o filtro, o produto, o período ou o termo da busca para ver outras vendas.",
+          title: "Nenhuma transação encontrada",
+          text: "Troque o filtro, o período ou o termo da busca para ver outras transações.",
           actions: <Button variant="soft" onClick={() => { p.onStatus("all"); p.onSearch(""); p.onProduct(""); }}>Limpar filtros</Button>,
         } : {
-          title: "Nenhuma venda neste período",
-          text: "Quando alguém pagar uma cobrança sua, a venda aparece aqui na hora.",
+          title: "Nenhum Pix neste período",
+          text: "Quando alguém pagar uma cobrança sua, o Pix aparece aqui na hora.",
           actions: <Button variant="primary" icon={<Icon name="arrow-up-right" />} onClick={p.onCharge}>Gerar cobrança Pix</Button>,
         }}
       />
 
-      {!p.error && p.total > 0 && <Pagination page={p.page} pageSize={p.pageSize} total={p.total} noun={p.total === 1 ? "venda" : "vendas"} onPageChange={p.onPage} busy={p.loading} />}
+      {!p.error && p.total > 0 && <Pagination page={p.page} pageSize={p.pageSize} total={p.total} noun={p.total === 1 ? "transação" : "transações"} onPageChange={p.onPage} busy={p.loading} />}
     </Card>
   );
 }
