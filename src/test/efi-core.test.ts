@@ -202,3 +202,19 @@ describe("Efí: cache do token", () => {
     expect(c.get(1)).toBeNull();
   });
 });
+
+describe("MED da Efí", () => {
+  it("infração aberta só abre; aceita abre e decide devolvendo o valor; sem e2e é ignorada", async () => {
+    const { medPlan, buildDefesaBody, parseInfracoes } = await import("../../supabase/functions/_shared/efi-core");
+    const [inf] = parseInfracoes(infracoes);
+    const aberta = medPlan(inf);
+    expect(aberta.open).toMatchObject({ partnerId: "inf-0001", amountCents: 3700, reason: "Golpe do falso produto", deadline: "2027-01-04T15:00:00.000Z" });
+    expect(aberta.decide).toBeNull();
+    const aceita = medPlan({ ...inf, status: "aceita", statusBruto: "ACEITA" });
+    expect(aceita.decide).toEqual({ partnerId: "inf-0001", result: "aceita", refundedCents: 3700, partnerStatus: "ACEITA" });
+    expect(medPlan({ ...inf, status: "rejeitada", statusBruto: "REJEITADA" }).decide?.refundedCents).toBeNull();
+    expect(medPlan({ ...inf, e2e: null })).toEqual({ open: null, decide: null });
+    expect(buildDefesaBody("  Entregamos   o produto.\n Segue o rastreio. ")).toEqual({ analise: "rejeitado", justificativa: "Entregamos o produto. Segue o rastreio." });
+    expect(buildDefesaBody("x".repeat(3000)).justificativa).toHaveLength(2000);
+  });
+});

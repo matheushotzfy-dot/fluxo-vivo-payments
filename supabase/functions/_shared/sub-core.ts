@@ -117,7 +117,8 @@ export function parseChargeInput(body: unknown, tipo: "imediata" | "vencimento" 
   let split: string | null = null;
   if (body.split != null) {
     const s = body.split;
-    if (!isObj(s) || typeof s.regra_id !== "string" || !UUID_RE.test(s.regra_id)) erros.push({ campo: "split", codigo: "formato_invalido" });
+    // Aceita o id da regra (uuid) ou o id público que aparece na tela de Split (sr_ + 12).
+    if (!isObj(s) || typeof s.regra_id !== "string" || !(UUID_RE.test(s.regra_id) || /^sr_[0-9a-f]{12}$/.test(s.regra_id))) erros.push({ campo: "split", codigo: "formato_invalido" });
     else split = s.regra_id;
   }
   if (erros.length) return fail(400, erros[0].codigo === "campo_obrigatorio" ? "campo_obrigatorio" : "formato_invalido", "Confira os campos do pedido.", erros);
@@ -242,6 +243,8 @@ const DB_ERRORS: Record<string, [number, string]> = {
   empresa_nao_aprovada: [403, "A empresa só opera em produção depois da aprovação do cadastro. Use o ambiente de teste."],
   conta_bloqueada: [403, "A conta da empresa está bloqueada."],
   subconta_invalida: [422, "Subconta não encontrada ou não está ativa."],
+  split_invalido: [422, "Regra de split não encontrada nesta conta e neste ambiente."],
+  split_pausado: [422, "A regra de split está pausada. Reative em Split ou crie a cobrança sem ela."],
   subconta_bloqueada: [403, "A subconta está bloqueada para envios."],
   documento_invalido: [400, "Documento do devedor inválido."],
   id_externo_repetido: [409, "Já existe uma operação com este id_externo."],

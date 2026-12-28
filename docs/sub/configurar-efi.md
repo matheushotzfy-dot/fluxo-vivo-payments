@@ -76,7 +76,7 @@ https://<endereço-das-funções>/functions/v1/efi-webhook?hmac=<EFI_WEBHOOK_SEC
 
 Duas funções precisam rodar a cada minuto pelo agendador do banco (pg_cron), com o `CRON_SECRET`:
 
-- `sub-pix-sweeper`: vence cobranças, paga sozinho o ambiente de teste, aplica avisos da Efí que ficaram para trás e consulta na Efí cobranças, devoluções e envios com resultado em aberto.
+- `sub-pix-sweeper`: vence cobranças, paga sozinho o ambiente de teste, aplica avisos da Efí que ficaram para trás, consulta na Efí cobranças, devoluções e envios com resultado em aberto e, a cada 10 minutos, as infrações MED (a Efí não avisa MED por webhook) e manda as defesas.
 - `webhook-dispatcher` (o worker de webhooks que já existia): agora entrega também os eventos da Sub para as gateways (`X-CoinPag-*`). A tarefa dele (`webhook_dispatcher_every_min`) já está no `deploy/banco/pos-restauracao.sql`; se aquele script já rodou, não precisa agendar de novo.
 - `sub-reconcile` uma vez por dia (conciliação do saldo; ver `docs/sub/banco-aplicado.md`).
 

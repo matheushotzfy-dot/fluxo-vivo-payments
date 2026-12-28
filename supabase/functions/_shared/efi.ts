@@ -164,7 +164,8 @@ export const efiApi = {
   pagarQr: (e: EfiClient, idEnvio: string, body: unknown) => e.request("PUT", `/v2/gn/pix/${enc(idEnvio)}/qrcode`, { body, moneyMoving: true }),
   consultarEnvio: (e: EfiClient, idEnvio: string) => e.request("GET", `/v2/gn/pix/enviados/id-envio/${enc(idEnvio)}`),
   saldo: (e: EfiClient) => e.request("GET", `/v2/gn/saldo?bloqueios=true`),
-  infracoes: (e: EfiClient, inicio: string, fim: string) => e.request("GET", `/v2/gn/infracoes?inicio=${enc(inicio)}&fim=${enc(fim)}`),
+  infracoes: (e: EfiClient, inicio: string, fim: string, pagina = 0) =>
+    e.request("GET", `/v2/gn/infracoes?inicio=${enc(inicio)}&fim=${enc(fim)}&paginacao.paginaAtual=${pagina}&paginacao.itensPorPagina=100`),
   defesa: (e: EfiClient, id: string, body: { analise: "aceito" | "rejeitado"; justificativa: string }) => e.request("POST", `/v2/gn/infracoes/${enc(id)}/defesa`, { body }),
   /** Cadastra o webhook da chave sem mTLS na entrada (a origem é conferida por IP + segredo na URL). */
   configurarWebhook: (e: EfiClient, chave: string, url: string) => e.request("PUT", `/v2/webhook/${enc(chave)}`, { body: { webhookUrl: url }, headers: { "x-skip-mtls-checking": "true" } }),

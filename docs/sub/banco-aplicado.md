@@ -131,6 +131,16 @@ Aplicado no banco do projeto "sub gateway" em 28/12/2026 pela ferramenta do Lova
 - Worker: cabeçalho novo `X-CoinPag-Environment` quando o evento é da Sub.
 - Conferido numa transação desfeita: admin da empresa recebe; financeiro (sem `dev`) e outra empresa não; filtro de evento e de ambiente; pausado não recebe; redistribuir não duplica; evento repetido (mesma chave) não gera nada; teste da Sub e o antigo funcionam; evento inventado e endpoint de outra pessoa recusados; ambiente inválido ou vazio recusado.
 
+### Pendências do banco 1 no fluxo do banco 2 (`sub-2026-12-28-b2-05-ajustes-banco1.sql`)
+
+- **Split na cobrança:** `app_private.sub_pix_charge_open` (mesma assinatura) confere que a regra é da empresa e do ambiente (aceita o id ou o `public_id` `sr_…`), recusa regra pausada (`split_pausado`) ou de fora (`split_invalido`) e grava `split_revision = current_revision`. A API aceita `"split": { "regra_id": "sr_…" }`.
+- **Crédito do Pix:** já chamava `sub_split_on_received` e depois `sub_settlement_on_received` dentro do crédito (sem mudança).
+- **MED:** wrappers só de serviço `sub_svc_med_open`, `sub_svc_med_decide`, `sub_svc_med_pending` (infrações abertas e a última defesa não encaminhada, dentro do prazo) e `sub_svc_med_defense_forwarded`. A varredura (`sub-pix-sweeper`, a cada 10 min) lista as infrações da Efí dos últimos 15 dias, abre e decide pela MED do banco 1 e manda a defesa como contestação (`analise: "rejeitado"`, só o texto, até 2.000 caracteres). **Anexos não vão pela API da Efí** (ela não recebe arquivo): ficam no bucket `sub-med` e `files_forwarded_at` continua vazio até a equipe mandar pelo chamado da Efí.
+- **Noturno:** `app_private.sub_transfer_check` usa a janela das Configurações (`night_start`/`night_end`, horário de São Paulo, pode cruzar a meia-noite) e o menor entre o contratado (`limit_nightly_cents`) e o escolhido (`night_limit_cents`), além do da subconta. Vale para painel, lote e API.
+- **IP liberado na API:** já aplicado em todas as rotas da `sub-api` por `sub_svc_ip_allowed` → `app_private.sub_ip_allowed`.
+- **Tarifa:** cobrança usa `sub_fee_cents(empresa, 'pix_in', valor)` e envio `sub_fee_cents(empresa, 'pix_out', valor)`; nenhum valor fixo.
+- Conferido numa transação desfeita: regra ativa grava a revisão (por id e por `sr_…`), pausada/de outra empresa/de outro ambiente/lixo recusadas, sem split fica nulo; noturno de R$ 5,00 próprio barra R$ 6,00 e deixa R$ 4,00, sem o próprio vale o contratado, fora da janela não limita.
+
 ### `sub-2026-12-28-09-admin-operacao.sql` (painel da operação: admin da Sub)
 - Por quê: as funções da equipe da Sub (`sub_review_subaccount`, `sub_staff_block_subaccount`, `sub_staff_hold_settlement`) só aceitam service role e as tabelas `sub_*` só deixam o membro da empresa ler. O admin da Sub precisava ler a carteira inteira e decidir.
 - Guarda comum `app_private.sub_staff_guard(motivo)`: `assert_admin()` (papel `admin`, o mesmo das outras RPCs do admin), motivo de 5 a 500 caracteres e senha confirmada nos últimos 10 min (`assert_recent_auth`). Toda escrita grava `app_private.sub_audit` com ação `coinpag.*` e `origem: coinpag`.

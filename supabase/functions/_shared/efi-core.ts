@@ -540,6 +540,32 @@ export function parseInfracoes(b: unknown): InfracaoParsed[] {
   return out;
 }
 
+/**
+ * O que a Sub faz com cada infração listada pela Efí: abrir (prender o valor) e, se já tem resultado, decidir.
+ * `aceita` = a devolução MED aconteceu na Efí (valor = o da infração; nulo deixa o banco usar o valor aberto).
+ * Sem e2e ou sem valor não dá para ligar ao Pix: ignora (fica no log da varredura).
+ */
+export interface MedPlan {
+  open: { partnerId: string; e2e: string; amountCents: number; reason: string; deadline: string | null; protocol: string | null } | null;
+  decide: { partnerId: string; result: "aceita" | "rejeitada" | "cancelada"; refundedCents: number | null; partnerStatus: string } | null;
+}
+export function medPlan(i: InfracaoParsed): MedPlan {
+  if (!i.e2e || !i.valorCentavos || i.valorCentavos <= 0) return { open: null, decide: null };
+  const open = {
+    partnerId: i.idInfracao, e2e: i.e2e, amountCents: i.valorCentavos,
+    reason: (i.razao ?? i.tipoFraude ?? "Infração MED").slice(0, 300), deadline: i.prazoFinalizacao, protocol: i.protocolo,
+  };
+  const decide = i.status === "aceita" || i.status === "rejeitada" || i.status === "cancelada"
+    ? { partnerId: i.idInfracao, result: i.status, refundedCents: i.status === "aceita" ? i.valorCentavos : null, partnerStatus: i.statusBruto }
+    : null;
+  return { open, decide };
+}
+
+/** Defesa da empresa vai como contestação ("rejeitado") com o texto; anexos não passam pela API da Efí. */
+export function buildDefesaBody(texto: string): { analise: "rejeitado"; justificativa: string } {
+  return { analise: "rejeitado", justificativa: texto.replace(/\s+/g, " ").trim().slice(0, 2000) };
+}
+
 /* ── Erros ───────────────────────────────────────────────────────── */
 
 export interface EfiError {

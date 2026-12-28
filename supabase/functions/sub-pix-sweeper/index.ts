@@ -5,7 +5,8 @@
  *  2. ambiente de teste: paga sozinho cobranças de até R$ 10,00 (regra do sandbox) e conclui/falha envios simulados;
  *  3. reprocessa eventos da Efí gravados e ainda não aplicados (sempre consultando a API antes);
  *  4. consulta na Efí cobranças 'criando'/'ativa' recentes, devoluções e envios 'em processamento';
- *  5. manda os envios 'prontos' (lotes inclusive) aos poucos e limpa o que venceu na API.
+ *  5. manda os envios 'prontos' (lotes inclusive) aos poucos e limpa o que venceu na API;
+ *  6. a cada 10 minutos, MED: infrações da Efí abrem/decidem a MED na Sub e as defesas vão para a Efí (sub-med.ts).
  * Sem credencial da Efí, só os passos 1 e 2 rodam.
  */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -13,6 +14,7 @@ import { isInternalCall, unauthorizedResponse } from "../_shared/cron-auth.ts";
 import { efiApi, getEfi, parseDevolucao, type EfiWebhookEvent } from "../_shared/efi.ts";
 import { safeError } from "../_shared/security.ts";
 import { refreshCharge, sandboxPay, type Admin, type ChargeRow } from "../_shared/sub-money.ts";
+import { syncMed } from "../_shared/sub-med.ts";
 import { processEfiEvent } from "../_shared/sub-partner.ts";
 import { sweepTransfers } from "../_shared/sub-transfers.ts";
 
@@ -69,6 +71,10 @@ Deno.serve(async (req) => {
         }
       }
       out.devolucoes_conferidas = (refunds ?? []).length;
+
+      // MED: a Efí não avisa infração por webhook; a cada 10 minutos (ou com {"med": true}) a Sub lista e aplica.
+      const body = await req.clone().json().catch(() => ({})) as { med?: boolean };
+      if ((body.med || new Date().getUTCMinutes() % 10 === 0) && budget()) Object.assign(out, await syncMed(admin, g.efi, budget));
     }
     const t = await sweepTransfers(admin, g.ok ? g.efi : null, budget);
     Object.assign(out, t);

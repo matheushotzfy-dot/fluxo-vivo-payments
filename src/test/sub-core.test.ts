@@ -154,3 +154,17 @@ describe("Sub: rotas da API", () => {
     expect(dayRange("2026-10-01", "2026-12-20").ok).toBe(false);
   });
 });
+
+describe("split na cobrança", () => {
+  it("aceita o id da regra ou o id público da tela de Split, e recusa o resto", async () => {
+    const { parseChargeInput, translateDbError } = await import("../../supabase/functions/_shared/sub-core");
+    const base = { valor: 1000 };
+    const a = parseChargeInput({ ...base, split: { regra_id: "sr_0123456789ab" } }) as { ok: boolean; data?: { split_regra_id: string } };
+    expect(a.ok).toBe(true);
+    expect(a.data?.split_regra_id).toBe("sr_0123456789ab");
+    expect(parseChargeInput({ ...base, split: { regra_id: "8a7b6c5d-4e3f-4a1b-8c9d-8e7f6a5b4c3d" } }).ok).toBe(true);
+    expect(parseChargeInput({ ...base, split: { regra_id: "qualquer" } }).ok).toBe(false);
+    expect(translateDbError({ message: "split_pausado" })).toMatchObject({ status: 422, codigo: "split_pausado" });
+    expect(translateDbError({ message: "split_invalido" })).toMatchObject({ status: 422, codigo: "split_invalido" });
+  });
+});
