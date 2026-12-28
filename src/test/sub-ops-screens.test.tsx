@@ -24,7 +24,7 @@ function show(Page: ComponentType) {
 /** Fora do modo vitrine (sem VITE_MOCK) as telas sem servidor dizem "Em implantação" e não mostram dado de exemplo. */
 describe("telas de operação no site real", () => {
   it.each([
-    ["Split", Split], ["Relatórios", Relatorios], ["Logs da API", ApiLogs],
+    ["Relatórios", Relatorios], ["Logs da API", ApiLogs],
   ] as const)("%s mostra Em implantação, sem números inventados", (title, Page) => {
     const { container } = show(Page);
     expect(screen.getByRole("heading", { level: 1, name: title })).toBeTruthy();
@@ -82,6 +82,24 @@ describe("Configurações no site real", () => {
     expect(await screen.findByText("Servidores reais")).toBeTruthy();
     expect(screen.getByText("203.0.113.0/24")).toBeTruthy();
     expect(screen.queryByText("45.160.12.9")).toBeNull();
+  });
+});
+
+describe("Split no site real", () => {
+  it("mostra as regras do servidor e o simulador com a tarifa real", async () => {
+    rpc.mockImplementation(async (name: string) => {
+      if (name === "sub_list_split_rules") return { data: [{ id: "r1", public_id: "sr_1", name: "Seller e coprodutor real", status: "ativa", revision: 2, payer: "dono", uses: 3,
+        created_at: "2026-12-28T10:00:00Z", updated_at: "2026-12-28T10:00:00Z",
+        destinations: [{ target: "dona", subaccount_id: null, label: "x", mode: "pct", pct: 95, cents: null }, { target: "principal", subaccount_id: null, label: "y", mode: "pct", pct: 5, cents: null }] }], error: null };
+      if (name === "sub_my_fees") return { data: { pix_in_pct: 1, pix_in_fixed: 0.1 }, error: null };
+      if (name === "sub_list_split_executions") return { data: { items: [], total: 0, summary: { today_cents: 0, today_count: 0, today_principal_cents: 0, failed: 0, total: 0 } }, error: null };
+      if (name === "sub_list_subaccounts") return { data: { items: [], total: 0 }, error: null };
+      return { data: null, error: null };
+    });
+    show(Split);
+    expect((await screen.findAllByText("Seller e coprodutor real")).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/rev\. 2/).length).toBeGreaterThan(0);
+    expect(screen.queryAllByText("Em implantação")).toHaveLength(0);
   });
 });
 

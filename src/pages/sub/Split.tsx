@@ -1,8 +1,8 @@
 /**
  * Split (`/split`, docs/sub/especificacao.md §9): regras de divisão de cada cobrança entre subcontas e a conta
- * principal, simulador "para onde vai cada real" e histórico dos splits executados. Ainda não existe no servidor:
- * o site real mostra "Em implantação"; o vitrine mostra a tela inteira. As contas do simulador ficam em
- * `features/sub/ops/splitModel.ts` (testadas).
+ * principal, simulador "para onde vai cada real" e histórico dos splits executados. Site real: `useSplit.ts`
+ * (regras com revisões, executados paginados no servidor, tarifa real do Pix recebido); o banco divide quando o
+ * Pix da cobrança é pago, com a mesma conta de `features/sub/ops/splitModel.ts` (testadas). Vitrine: exemplo.
  */
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -19,6 +19,9 @@ import type { FeePayer, SplitDestination, SplitExecution, SplitRule } from "@/fe
 import { MAX_DESTINATIONS, PAYER_LABEL, checkRule, simulateSplit } from "@/features/sub/ops/splitModel";
 import { fmtDateTime, fmtInt, fmtTimeSec, parseMoney, qty } from "@/features/sub/ops/opsFormat";
 import { DrawerTitle, NotYetCard, SegBar } from "@/features/sub/opsv2/parts";
+import { SUB_REAL, subErrorMessage } from "@/features/sub/data/subRpc";
+import { saveSplitRule, setSplitRuleActive, useActiveSubcontasForSplit, useInvalidateSplit, useSplitExecutions, useSplitFee, useSplitRules } from "@/features/sub/data/useSplit";
+import { ErrorState } from "@/components/kit";
 import "./split.css";
 
 /** Cores da maquete: seller laranja, coprodutor azul, sua conta clara, tarifa cinza; outros destinos depois. */
@@ -56,8 +59,10 @@ const ruleParts = (r: SplitRule) => {
 export default function Split() {
   const { data, loading } = useOpsShowcase();
   const { hidden } = usePrivacyMode();
-  const [rules, setRules] = useState<SplitRule[] | null>(null);
-  useEffect(() => { if (data && !rules) setRules(data.split.rules); }, [data, rules]);
+  const [localRules, setRules] = useState<SplitRule[] | null>(null);
+  useEffect(() => { if (data && !localRules) setRules(data.split.rules); }, [data, localRules]);
+  const serverRules = useSplitRules();
+  const rules = SUB_REAL ? serverRules.data ?? null : localRules;
   const [tab, setTab] = useState<"regras" | "executados">("regras");
   const [selected, setSelected] = useState<string>("sr_02");
   const [editing, setEditing] = useState<SplitRule | "new" | null>(null);
@@ -66,8 +71,26 @@ export default function Split() {
   const [ruleFilter, setRuleFilter] = useState("todas");
   const [search, setSearch] = useState("");
   const sensitive = useSensitiveConfirm("Confirme sua senha");
+  const serverExecs = useSplitExecutions({ rule: ruleFilter, q: search, page, pageSize: 12 });
+  const serverFee = useSplitFee();
+  const serverSubs = useActiveSubcontasForSplit();
+  const invalidate = useInvalidateSplit();
+  const fee = SUB_REAL ? serverFee.data ?? { pct: 0, fixed: 0 } : data?.split.fee ?? { pct: 0, fixed: 0 };
+  const subOptions = SUB_REAL ? serverSubs.data ?? [] : (data?.subcontas ?? []).filter((x) => x.status === "ativa").slice(0, 60).map((x) => ({ id: x.id, name: x.name }));
 
-  if (!data && !loading) {
+  if (SUB_REAL && serverRules.isError && !serverRules.data) {
+    return (
+      <CnRoot area="seller">
+        <Seo title="Split | CoinPag Sub" description="Divisão de valores entre subcontas." path="/split" noindex />
+        <main className="cn-page sp2-page">
+          <PageHeader title="Split" subtitle="Regras para dividir cada recebimento entre a conta principal e as subcontas." />
+          <Card><ErrorState title="Não conseguimos carregar as regras" text={subErrorMessage(serverRules.error)} onRetry={() => void serverRules.refetch()} /></Card>
+        </main>
+      </CnRoot>
+    );
+  }
+
+  if (!SUB_REAL && !data && !loading) {
     return (
       <CnRoot area="seller">
         <Seo title="Split | CoinPag Sub" description="Divisão de valores entre subcontas." path="/split" noindex />
@@ -83,23 +106,38 @@ export default function Split() {
 
   const list = rules ?? [];
   const rule = list.find((r) => r.id === selected) ?? list[0] ?? null;
-  const execs = data?.split.executions ?? [];
+  const execs = SUB_REAL ? serverExecs.data?.rows ?? [] : data?.split.executions ?? [];
   const active = list.filter((r) => r.status === "ativa");
   const uses = list.reduce((s, r) => s + r.uses, 0);
-  const execVolume = execs.reduce((s, e) => s + e.amount, 0);
-  const kept = execs.reduce((s, e) => s + e.parts.filter((p) => isPrincipal("", p.label)).reduce((a, p) => a + p.amount, 0), 0);
+  const execVolume = SUB_REAL ? serverExecs.data?.summary.today ?? 0 : execs.reduce((s, e) => s + e.amount, 0);
+  const execToday = SUB_REAL ? serverExecs.data?.summary.todayCount ?? 0 : execs.length;
+  const kept = SUB_REAL ? serverExecs.data?.summary.kept ?? 0 : execs.reduce((s, e) => s + e.parts.filter((p) => isPrincipal("", p.label)).reduce((a, p) => a + p.amount, 0), 0);
   const term = search.trim().toLowerCase();
-  const execShown = execs.filter((e) => (ruleFilter === "todas" || e.ruleId === ruleFilter) && (!term || e.chargeId.toLowerCase().includes(term) || e.id.toLowerCase().includes(term)));
+  const execShown = SUB_REAL ? execs : execs.filter((e) => (ruleFilter === "todas" || e.ruleId === ruleFilter) && (!term || e.chargeId.toLowerCase().includes(term) || e.id.toLowerCase().includes(term)));
+  const execTotal = SUB_REAL ? serverExecs.data?.total ?? 0 : execShown.length;
+  const execRows = SUB_REAL ? execShown : execShown.slice((page - 1) * 12, page * 12);
 
   const save = (r: SplitRule) => {
     sensitive.confirm(`${r.revision > 1 ? `Salvar a revisão ${r.revision} de` : "Criar"} "${r.name}". Cobranças já pagas seguem a revisão delas.`, async () => {
+      if (SUB_REAL) {
+        try {
+          const saved = await saveSplitRule(r, r.revision === 1);
+          await invalidate(); setSelected(saved.id); setEditing(null);
+          toast.success(saved.revision > 1 ? `Revisão ${saved.revision} salva.` : "Regra criada.");
+        } catch (e) { toast.error(subErrorMessage(e)); }
+        return;
+      }
       setRules((l) => { const x = l ?? []; return x.some((y) => y.id === r.id) ? x.map((y) => (y.id === r.id ? r : y)) : [r, ...x]; });
       setSelected(r.id); setEditing(null);
       toast.success(r.revision > 1 ? `Revisão ${r.revision} salva.` : "Regra criada.");
     });
   };
   const toggle = (r: SplitRule) => sensitive.confirm(`${r.status === "ativa" ? "Pausar" : "Reativar"} a regra "${r.name}".`, async () => {
-    setRules((l) => (l ?? []).map((y) => (y.id === r.id ? { ...y, status: y.status === "ativa" ? "pausada" : "ativa" } : y)));
+    if (SUB_REAL) {
+      try { await setSplitRuleActive(r.id, r.status !== "ativa"); await invalidate(); } catch (e) { toast.error(subErrorMessage(e)); return; }
+    } else {
+      setRules((l) => (l ?? []).map((y) => (y.id === r.id ? { ...y, status: y.status === "ativa" ? "pausada" : "ativa" } : y)));
+    }
     toast.success(r.status === "ativa" ? "Regra pausada: novas cobranças não usam mais." : "Regra reativada.");
   });
 
@@ -124,14 +162,16 @@ export default function Split() {
 
         <LineTabs label="Partes do split" value={tab} onChange={(v) => { setTab(v); setPage(1); }} items={[
           { value: "regras", label: "Regras", count: rules ? list.length : undefined },
-          { value: "executados", label: "Splits executados", count: execs.length },
+          { value: "executados", label: "Splits executados", count: SUB_REAL ? serverExecs.data?.summary.total : execs.length },
         ]} />
 
         {tab === "regras" ? (
           <div className="sp2-grid">
             <Card aria-label="Regras de split">
               <div className="ox-head sp2-rules-h"><div><h2>Regras</h2><p>Escolha a regra ao criar a cobrança ou mande os destinos pela API.</p></div></div>
-              {!rules ? <p className="sp2-small sp2-pad">Carregando…</p> : (
+              {!rules ? <p className="sp2-small sp2-pad">Carregando…</p> : list.length === 0 ? (
+                <p className="sp2-small sp2-pad">Nenhuma regra ainda. Crie a primeira em "Nova regra": cobranças sem regra entram inteiras na subconta dona.</p>
+              ) : (
                 <div role="list">
                   {list.map((r) => {
                     const paused = r.status !== "ativa";
@@ -152,14 +192,14 @@ export default function Split() {
                 </div>
               )}
             </Card>
-            {rule && data && <Simulator key={rule.id + rule.revision} rule={rule} fee={data.split.fee} onEdit={() => setEditing(rule)} onToggle={() => toggle(rule)} />}
+            {rule && (data || SUB_REAL) && <Simulator key={rule.id + rule.revision} rule={rule} fee={fee} onEdit={() => setEditing(rule)} onToggle={() => toggle(rule)} />}
           </div>
         ) : (
           <>
             <Grid cols="4" m2>
               <Stat icon={SplitIcon} tone="or" label="Regras ativas" value={fmtInt(active.length)} desc={list.length - active.length === 0 ? "Nenhuma pausada" : `${list.length - active.length} ${list.length - active.length === 1 ? "pausada" : "pausadas"}`} />
               <Stat icon={Repeat} label="Cobranças divididas" value={fmtInt(uses)} desc="Desde a primeira regra" />
-              <Stat icon={Banknote} tone="ok" label="Dividido hoje" value={<Amount value={execVolume} />} desc={`${qty(execs.length, "split", "splits")} nas últimas horas`} />
+              <Stat icon={Banknote} tone="ok" label="Dividido hoje" value={<Amount value={execVolume} />} desc={SUB_REAL ? `${qty(execToday, "split", "splits")} hoje` : `${qty(execs.length, "split", "splits")} nas últimas horas`} />
               <Stat icon={Landmark} label="Ficou na sua conta" value={<Amount value={kept} />} desc="Sua taxa nos splits de hoje" />
             </Grid>
             <Card aria-label="Splits executados">
@@ -167,20 +207,21 @@ export default function Split() {
                 <div className="sp2-sel"><Select value={ruleFilter} onValueChange={(v) => { setRuleFilter(v); setPage(1); }} aria-label="Regra" options={[{ value: "todas", label: "Todas as regras" }, ...list.map((r) => ({ value: r.id, label: r.name }))]} /></div>
                 <div className="cn-fbar-search"><SearchInput label="Buscar split" size="sm" placeholder="ID da cobrança" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} /></div>
               </div>
-              <DataTable caption="Splits executados" columns={execColumns} rows={execShown.slice((page - 1) * 12, page * 12)} rowKey={(e) => e.id} onRowClick={(e) => setExec(e)} selectedKey={exec?.id}
+              <DataTable caption="Splits executados" columns={execColumns} rows={execRows} loading={SUB_REAL && serverExecs.isLoading} rowKey={(e) => e.id} onRowClick={(e) => setExec(e)} selectedKey={exec?.id}
                 mobileRow={(e) => ({ lead: <TileIcon icon={SplitIcon} tone="run" />, title: ownerOf(e), sub: `${e.ruleName}, ${fmtTimeSec(e.at)}`, value: <span className="cn-v">{formatBRL(e.amount).replace("R$ ", "")}</span>, valueSub: qty(e.parts.length, "destino", "destinos") })}
-                empty={execs.length === 0 ? { icon: SplitIcon, title: "Nenhum split executado", text: "Quando uma cobrança com regra for paga, a divisão aparece aqui." } : { title: "Nada com esse filtro", text: "Troque a regra ou apague a busca." }} />
-              {execShown.length > 0 && <Pagination page={page} pageSize={12} total={execShown.length} onPageChange={setPage} noun={execShown.length === 1 ? "split" : "splits"} />}
+                empty={(SUB_REAL ? (serverExecs.data?.summary.total ?? 0) === 0 : execs.length === 0) ? { icon: SplitIcon, title: "Nenhum split executado", text: "Quando uma cobrança com regra for paga, a divisão aparece aqui." } : { title: "Nada com esse filtro", text: "Troque a regra ou apague a busca." }} />
+              {execTotal > 0 && <Pagination page={page} pageSize={12} total={execTotal} onPageChange={setPage} noun={execTotal === 1 ? "split" : "splits"} />}
             </Card>
           </>
         )}
       </main>
 
       <Drawer open={!!exec} onOpenChange={(o) => { if (!o) setExec(null); }} className={hidden ? "ox-pop cn-hide-values" : "ox-pop"}
-        title={exec ? <DrawerTitle lead={<TileIcon icon={SplitIcon} tone="run" />} chip={<StatusChip tone={exec.status === "run" ? "run" : "ok"}>{exec.status === "run" ? "Processando" : "Dividido"}</StatusChip>}><span className="cn-v">{brl(exec.amount)}</span></DrawerTitle> : ""}
+        title={exec ? <DrawerTitle lead={<TileIcon icon={SplitIcon} tone="run" />} chip={<StatusChip tone={exec.status === "run" ? "run" : "ok"}>{exec.status === "run" ? "Processando" : exec.status === "bad" ? "Não dividido" : "Dividido"}</StatusChip>}><span className="cn-v">{brl(exec.amount)}</span></DrawerTitle> : ""}
         description={exec ? `${exec.ruleName}, revisão ${exec.revision}` : undefined}>
         {exec && (
           <>
+            {exec.status === "bad" && <Note tone="bad" icon={Info}><b>A divisão não foi feita</b> e o valor ficou inteiro na subconta dona da cobrança. {(exec as SplitExecution & { error?: string | null }).error ?? ""}</Note>}
             <SegBar size="big" parts={[...execParts(exec), { value: exec.fee, color: C.fee }]} label="Divisão da cobrança" />
             <h5>Para onde foi cada real</h5>
             <div>
@@ -204,7 +245,7 @@ export default function Split() {
         )}
       </Drawer>
 
-      {data && <RuleDialog value={editing} fee={data.split.fee} subcontas={data.subcontas.filter((s) => s.status === "ativa").slice(0, 60).map((s) => ({ id: s.id, name: s.name }))}
+      {(data || SUB_REAL) && <RuleDialog value={editing} fee={fee} subcontas={subOptions}
         onClose={() => setEditing(null)} onSave={save} />}
       {sensitive.dialog}
     </CnRoot>
