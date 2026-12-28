@@ -3,11 +3,11 @@ import { Check, Copy } from "lucide-react";
 import { Button, Checkbox, Dialog, Field, Input, Notice } from "@/components/kit";
 import { copyText } from "@/components/seller-ui/copy";
 import "./integrations.css";
-import { ALL_EVENTS, EVENT_GROUPS, validateWebhookUrl } from "./webhookMeta";
+import { ALL_EVENTS, EVENT_GROUPS, SUB_ENVIRONMENTS, validateWebhookUrl, type SubEnvironment } from "./webhookMeta";
 import type { SaveResult } from "./KeyDialogs";
 
-export interface EndpointTarget { mode: "create" | "edit"; id?: string; url?: string; events?: string[] }
-export interface EndpointValues { url: string; events: string[] }
+export interface EndpointTarget { mode: "create" | "edit"; id?: string; url?: string; events?: string[]; environments?: string[] | null }
+export interface EndpointValues { url: string; events: string[]; environments: SubEnvironment[] }
 
 export function EndpointDialog({ target, existingUrls, onOpenChange, onSave }: {
   target: EndpointTarget | null;
@@ -18,6 +18,7 @@ export function EndpointDialog({ target, existingUrls, onOpenChange, onSave }: {
 }) {
   const [url, setUrl] = useState("");
   const [events, setEvents] = useState<string[]>([]);
+  const [envs, setEnvs] = useState<SubEnvironment[]>(["producao"]);
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -27,6 +28,8 @@ export function EndpointDialog({ target, existingUrls, onOpenChange, onSave }: {
     setUrl(target.url ?? "");
     // Endpoint sem eventos no banco recebe todos: ao editar, mostramos todos marcados.
     setEvents(target.mode === "edit" && (target.events ?? []).length > 0 ? target.events! : ALL_EVENTS);
+    const saved = (target.environments ?? []).filter((e): e is SubEnvironment => e === "producao" || e === "teste");
+    setEnvs(saved.length > 0 ? saved : ["producao"]);
     setTouched(false); setBusy(false); setError(null);
   }, [target]);
 
@@ -35,15 +38,18 @@ export function EndpointDialog({ target, existingUrls, onOpenChange, onSave }: {
   const edit = target?.mode === "edit";
   const allOn = ALL_EVENTS.every((e) => events.includes(e));
 
+  const toggleEnv = (key: SubEnvironment) => setEnvs((cur) => (cur.includes(key) ? cur.filter((e) => e !== key) : [...cur, key]));
+  const noEnvs = envs.length === 0;
+
   const toggle = (key: string) => setEvents((cur) => (cur.includes(key) ? cur.filter((e) => e !== key) : [...cur, key]));
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setTouched(true);
-    if (urlError || noEvents || busy) return;
+    if (urlError || noEvents || noEnvs || busy) return;
     setBusy(true); setError(null);
     try {
-      const res = await onSave({ url: url.trim(), events: ALL_EVENTS.filter((k) => events.includes(k)) });
+      const res = await onSave({ url: url.trim(), events: ALL_EVENTS.filter((k) => events.includes(k)), environments: SUB_ENVIRONMENTS.map((e) => e.key).filter((k) => envs.includes(k)) });
       if (!res.ok) setError(res.message || "Não foi possível salvar. Tente de novo.");
     } finally { setBusy(false); }
   };
@@ -61,6 +67,27 @@ export function EndpointDialog({ target, existingUrls, onOpenChange, onSave }: {
         {(c) => <Input {...c} type="url" inputMode="url" autoComplete="off" spellCheck={false} className="ig-mono" size="lg" value={url} autoFocus={!edit}
           onChange={(e) => { setUrl(e.target.value); setError(null); }} placeholder="https://seusite.com/webhooks/coinpag" />}
       </Field>
+
+      <section className="wh-pick" aria-labelledby="wh-env-t">
+        <div className="wh-pick-head">
+          <div>
+            <h3 id="wh-env-t" className="cn-h3">Ambientes</h3>
+            <p className="cn-small cn-muted">De onde vêm os eventos da Sub. O corpo e o cabeçalho X-CoinPag-Environment dizem qual é.</p>
+          </div>
+        </div>
+        <div className="wh-pick-grid">
+          {SUB_ENVIRONMENTS.map((env) => (
+            <label key={env.key} className="wh-pick-item" data-on={envs.includes(env.key) || undefined}>
+              <Checkbox checked={envs.includes(env.key)} onCheckedChange={() => toggleEnv(env.key)} aria-label={`Ambiente ${env.label}`} />
+              <span className="min-w-0">
+                <b>{env.label}</b>
+                <small>{env.hint}</small>
+              </span>
+            </label>
+          ))}
+        </div>
+        {touched && noEnvs && <Notice tone="bad">Escolha pelo menos um ambiente.</Notice>}
+      </section>
 
       <section className="wh-pick" aria-labelledby="wh-pick-t">
         <div className="wh-pick-head">

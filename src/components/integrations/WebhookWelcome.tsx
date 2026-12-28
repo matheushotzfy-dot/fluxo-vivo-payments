@@ -1,6 +1,6 @@
 import { Plus } from "lucide-react";
 import { Button, Card } from "@/components/kit";
-import { PAYMENT_EVENT_EXAMPLE } from "./docs/docsData";
+import { SUB_EVENT_EXAMPLE } from "./docs/docsData";
 import { JsonCode } from "./docs/DocBlocks";
 
 const STEPS = [
@@ -25,7 +25,7 @@ export function WebhookWelcome({ onCreate }: { onCreate: () => void }) {
       </div>
       <div className="wh-welcome-code">
         <p>Assim chega um Pix pago</p>
-        <JsonCode code={PAYMENT_EVENT_EXAMPLE} label="Exemplo de evento payment.approved" />
+        <JsonCode code={SUB_EVENT_EXAMPLE} label="Exemplo de evento cobranca.paga" />
       </div>
     </Card>
   );

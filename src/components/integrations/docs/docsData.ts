@@ -6,11 +6,44 @@ export const SIGNATURE_HEADER = "X-CoinPag-Signature";
 
 export const WEBHOOK_HEADERS: Array<[string, string]> = [
   [SIGNATURE_HEADER, "t=<hora>,v1=<assinatura>. A hora vem em segundos."],
-  ["X-CoinPag-Event", "Nome do evento, como payment.approved."],
+  ["X-CoinPag-Event", "Nome do evento, como cobranca.paga."],
   ["X-CoinPag-Delivery", "ID da entrega. É o mesmo em todas as tentativas do mesmo evento."],
   ["X-CoinPag-Timestamp", "Hora do envio, em segundos. É o mesmo t da assinatura."],
+  ["X-CoinPag-Environment", "producao ou teste. Só nos eventos da Sub; é o mesmo campo ambiente do corpo."],
   ["Content-Type", "application/json"],
   ["User-Agent", "CoinPag-Webhooks/1.0"],
+];
+
+/** Evento da Sub como sai do banco (app_private.sub_webhook_payload + sub_pix_charge_json). */
+export const SUB_EVENT_EXAMPLE = `{
+  "id": "evt_5f1c0a9e2b7d4c3a8e6f1d2c3b4a5968",
+  "evento": "cobranca.paga",
+  "criado_em": "2026-12-28T14:10:32Z",
+  "ambiente": "producao",
+  "conta": "001023",
+  "dados": {
+    "id": "cob_8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c3d",
+    "txid": "cps8a7b6c5d4e3f2a1b0c9d8e7f6a",
+    "tipo": "imediata",
+    "status": "paga",
+    "valor": 19700,
+    "valor_pago": 19700,
+    "id_externo": "pedido-4512",
+    "criada_em": "2026-12-28T14:08:05.412Z",
+    "paga_em": "2026-12-28T14:10:31Z",
+    "e2e_id": "E18236120202612281410s0123456789",
+    "pagador": { "nome": "Maria Souza", "documento": "***.456.789-**" },
+    "ambiente": "producao"
+  }
+}`;
+
+export const SUB_EVENT_FIELDS: Array<{ name: string; type: string; desc: string }> = [
+  { name: "id", type: "texto", desc: "ID do evento. É o mesmo em toda nova tentativa: use para ignorar repetidos." },
+  { name: "evento", type: "texto", desc: "Nome do evento, igual ao cabeçalho X-CoinPag-Event." },
+  { name: "criado_em", type: "data ISO", desc: "Quando o evento aconteceu, em UTC." },
+  { name: "ambiente", type: "texto", desc: "producao (dinheiro de verdade) ou teste (ambiente de teste da API)." },
+  { name: "conta", type: "texto", desc: "Número da sua conta na Sub." },
+  { name: "dados", type: "objeto", desc: "O objeto no mesmo formato da consulta na API: cobrança, Pix recebido, devolução, envio, lote, MED ou subconta. Valores em centavos." },
 ];
 
 export const PAYMENT_EVENT_EXAMPLE = `{

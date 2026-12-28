@@ -7,7 +7,7 @@ import { Mono } from "./devParts";
 import { dateLabel } from "./intMeta";
 import { SignatureGuide } from "./SignatureGuide";
 import {
-  ALL_EVENTS, DEFAULT_TEST_EVENT, MAX_ATTEMPTS, deliveryKind, endpointEventLabels, hostOf, testableEvents,
+  ALL_EVENTS, DEFAULT_TEST_EVENT, MAX_ATTEMPTS, deliveryKind, endpointEventLabels, environmentsLabel, hostOf, testableEvents,
   type DeliveryRow, type EndpointHealth, type WebhookRow,
 } from "./webhookMeta";
 
@@ -17,11 +17,20 @@ const EVENT_TONE: Record<string, SubTone> = {
   "payment.created": "run", "payment.approved": "ok", "payment.failed": "bad", "payment.expired": "warn",
   "payment.refunded": "neutral", "chargeback.received": "bad", "payout.approved": "ok", "payout.rejected": "warn",
 };
+/** Eventos da Sub: o tom vem do final do nome (paga/concluido = ok, falhou = bad...). */
+const SUB_TONE: Record<string, SubTone> = {
+  criada: "run", paga: "ok", recebido: "ok", concluida: "ok", concluido: "ok", aprovado: "ok", ativada: "ok", desbloqueada: "ok", processado: "ok",
+  expirada: "warn", cancelada: "warn", recusado: "warn", aguardando_aprovacao: "warn", validado: "run", solicitada: "run", defesa_enviada: "run", decidida: "neutral",
+  falhou: "bad", aberta: "bad", bloqueada: "bad",
+};
+const toneOf = (key: string): SubTone => EVENT_TONE[key] ?? SUB_TONE[key.split(".")[1] ?? ""] ?? "neutral";
 
 const EVENT_ICON: Record<string, LucideIcon> = {
   "payment.created": Receipt, "payment.approved": BadgeCheck, "payment.failed": CircleX, "payment.expired": Timer,
   "payment.refunded": Undo2, "chargeback.received": ShieldAlert, "payout.approved": Landmark, "payout.rejected": Ban,
 };
+const SUB_ICON: Record<string, LucideIcon> = { cobranca: Receipt, pix: BadgeCheck, devolucao: Undo2, envio: Send, lote: Send, med: ShieldAlert, subconta: Landmark };
+const iconOf = (key: string): LucideIcon => EVENT_ICON[key] ?? SUB_ICON[key.split(".")[0]] ?? Send;
 
 export interface EndpointDetailProps {
   w: WebhookRow;
@@ -141,10 +150,10 @@ export function EndpointDetail(p: EndpointDetailProps) {
             <>
               <div role="radiogroup" aria-label="Evento do teste" className="dv-evs">
                 {events.map((e) => {
-                  const Glyph = EVENT_ICON[e.key] ?? Send;
+                  const Glyph = iconOf(e.key);
                   return (
                     <button key={e.key} type="button" role="radio" aria-checked={event === e.key} className="cn-choice dv-ev" onClick={() => setEvent(e.key)}>
-                      <TileIcon icon={Glyph} tone={EVENT_TONE[e.key] ?? "neutral"} size="sm" />
+                      <TileIcon icon={Glyph} tone={toneOf(e.key)} size="sm" />
                       <span className="min-w-0 flex-1"><span className="cn-choice-t">{e.label}</span><span className="cn-choice-s"><Mono>{e.key}</Mono> {e.hint}</span></span>
                       <span className="cn-radio" aria-hidden />
                     </button>
@@ -168,6 +177,11 @@ export function EndpointDetail(p: EndpointDetailProps) {
             <div className="dv-row">
               <dt>Eventos</dt>
               <dd>{ev.all ? "Todos os eventos" : <span className="dv-tags" style={{ marginTop: 0 }}>{ev.labels.map((l) => <span key={l} className="cn-label-tag">{l}</span>)}</span>}</dd>
+              <Button size="sm" icon={<Pencil aria-hidden />} onClick={p.onEdit}>Editar</Button>
+            </div>
+            <div className="dv-row">
+              <dt>Ambientes</dt>
+              <dd>{environmentsLabel(w.sub_environments)}<small>Vale para os eventos da Sub. O de teste chega com "ambiente": "teste".</small></dd>
               <Button size="sm" icon={<Pencil aria-hidden />} onClick={p.onEdit}>Editar</Button>
             </div>
             <div className="dv-row">

@@ -319,6 +319,9 @@ Regras: só `https`, sem IP privado/localhost (reaproveitar `validate_webhook_ur
 
 ## 6. Webhooks (o que a Sub envia)
 
+> **Como está implementado (28/12/2026, `deploy/banco/sub-2026-12-28-b2-04-webhooks.sql`):** reaproveita os endpoints e a fila que já existiam (`webhook_configs`, `webhook_deliveries`) e o worker `webhook-dispatcher`. Cada evento gravado em `sub_events` vira, na mesma transação, uma entrega para cada endpoint **ativo** de uma pessoa **ativa da empresa com a permissão `dev`** (Admin ou Desenvolvedor), que escolheu aquele evento (lista vazia = todos) e aquele ambiente (`sub_environments`, padrão só `producao`). Uma entrega por evento por endpoint (índice único). Se essa distribuição falhar, o lançamento não é desfeito: a varredura `sub-pix-sweeper` tenta de novo a cada minuto (eventos das últimas 24 h).
+> Diferenças em relação ao desenho abaixo: **5 tentativas** (imediata, 10 s, 30 s, 2 min e 10 min — o plano do worker atual), não 8; `X-CoinPag-Delivery` é o id da entrega (o mesmo em todas as tentativas daquele endpoint) e o `id` do corpo é o do evento (o mesmo para todos os endpoints) — deduplique pelo `id`; o corpo tem também `conta`; o teste do painel manda `"test": true` e `"ambiente": "teste"`. Endpoints ainda não são cadastrados pela API (só pelo painel, Integrações → Webhooks). `envio.devolvido`, `subconta.pendencia`, `med.prazo_proximo`, `saldo.*` e `liquidacao.liberada` ainda não são emitidos; `med.defesa_enviada` é o nome real do que o desenho chamava `med.defesa_recebida`.
+
 ### 6.1 Formato
 
 ```

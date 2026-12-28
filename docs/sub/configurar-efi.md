@@ -77,7 +77,7 @@ https://<endereço-das-funções>/functions/v1/efi-webhook?hmac=<EFI_WEBHOOK_SEC
 Duas funções precisam rodar a cada minuto pelo agendador do banco (pg_cron), com o `CRON_SECRET`:
 
 - `sub-pix-sweeper`: vence cobranças, paga sozinho o ambiente de teste, aplica avisos da Efí que ficaram para trás e consulta na Efí cobranças, devoluções e envios com resultado em aberto.
-- `sub-webhook-dispatcher`: entrega os webhooks da Sub para as gateways (`X-CoinPag-*`).
+- `webhook-dispatcher` (o worker de webhooks que já existia): agora entrega também os eventos da Sub para as gateways (`X-CoinPag-*`). A tarefa dele (`webhook_dispatcher_every_min`) já está no `deploy/banco/pos-restauracao.sql`; se aquele script já rodou, não precisa agendar de novo.
 - `sub-reconcile` uma vez por dia (conciliação do saldo; ver `docs/sub/banco-aplicado.md`).
 
 O SQL para agendar (rodar uma vez no banco, trocando `<URL>` pelo endereço das funções e com o `cron_secret` já guardado no cofre, como em `deploy/banco/pos-restauracao.sql`):
@@ -85,8 +85,9 @@ O SQL para agendar (rodar uma vez no banco, trocando `<URL>` pelo endereço das 
 ```sql
 SELECT cron.schedule('sub_pix_sweeper_every_min', '* * * * *',
   $c$SELECT net.http_post(url := '<URL>/sub-pix-sweeper', headers := jsonb_build_object('Content-Type','application/json','x-cron-secret',(SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name='cron_secret')), body := '{}'::jsonb, timeout_milliseconds := 55000);$c$);
-SELECT cron.schedule('sub_webhook_dispatcher_every_min', '* * * * *',
-  $c$SELECT net.http_post(url := '<URL>/sub-webhook-dispatcher', headers := jsonb_build_object('Content-Type','application/json','x-cron-secret',(SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name='cron_secret')), body := '{}'::jsonb, timeout_milliseconds := 55000);$c$);
+-- Só se o pos-restauracao.sql ainda não rodou:
+SELECT cron.schedule('webhook_dispatcher_every_min', '* * * * *',
+  $c$SELECT net.http_post(url := '<URL>/webhook-dispatcher', headers := jsonb_build_object('Content-Type','application/json','x-cron-secret',(SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name='cron_secret')), body := '{}'::jsonb, timeout_milliseconds := 28000);$c$);
 SELECT cron.schedule('sub_reconcile_daily', '20 4 * * *',
   $c$SELECT net.http_post(url := '<URL>/sub-reconcile', headers := jsonb_build_object('Content-Type','application/json','x-cron-secret',(SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name='cron_secret')), body := '{}'::jsonb, timeout_milliseconds := 55000);$c$);
 ```

@@ -15,7 +15,7 @@ import { C, CodeBlock, CodeTabs, DocSection, Endpoint, Note, ParamList, Prose, S
 import { API_NOT_YET, API_REFERENCE, CHARGE_SNIPPET, SIGN_SNIPPET, TOKEN_SNIPPET } from "@/features/sub/apiDocs";
 import {
   API_ERRORS, API_ERROR_EXAMPLE, NODE_RECEIVER, PAYMENT_EVENT_EXAMPLE, PAYMENT_FIELDS,
-  PAYOUT_EVENT_EXAMPLE, PHP_RECEIVER, PYTHON_RECEIVER, RATE_LIMITS, WEBHOOK_HEADERS,
+  PAYOUT_EVENT_EXAMPLE, PHP_RECEIVER, PYTHON_RECEIVER, RATE_LIMITS, SUB_EVENT_EXAMPLE, SUB_EVENT_FIELDS, WEBHOOK_HEADERS,
 } from "@/components/integrations/docs/docsData";
 import { EVENT_GROUPS, MAX_ATTEMPTS, RETRY_PLAN } from "@/components/integrations/webhookMeta";
 
@@ -183,7 +183,10 @@ export default function Documentacao({ standalone = false }: { standalone?: bool
             </Sub>
 
             <Sub title="Formato do evento">
-              <Prose>Eventos de pagamento e de chargeback têm o mesmo formato. Os de saque trazem o valor, a taxa e o tipo do saque.</Prose>
+              <Prose>Os eventos da Sub (cobranças, Pix, devoluções, envios, lotes, MED e subcontas) têm sempre o mesmo envelope, e em <C>dados</C> vem o objeto no formato da API. Cada endpoint escolhe se recebe produção, teste ou os dois; o padrão é só produção.</Prose>
+              <CodeBlock label="Cobrança paga, cobranca.paga" code={SUB_EVENT_EXAMPLE} />
+              <ParamList label="Campos de um evento da Sub" rows={SUB_EVENT_FIELDS.map((f) => ({ name: f.name, type: f.type, desc: f.desc }))} />
+              <Prose>Os eventos do checkout (vendas pela loja e saques da conta antiga) usam o formato abaixo. Eventos de pagamento e de chargeback têm o mesmo formato. Os de saque trazem o valor, a taxa e o tipo do saque.</Prose>
               <CodeBlock label="Pagamento aprovado, payment.approved" code={PAYMENT_EVENT_EXAMPLE} />
               <ParamList label="Campos de um evento de pagamento" rows={PAYMENT_FIELDS.map((f) => ({ name: f.name, type: f.type, desc: f.desc }))} />
               <CodeBlock label="Saque aprovado, payout.approved" code={PAYOUT_EVENT_EXAMPLE} />

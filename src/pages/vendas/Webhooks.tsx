@@ -80,13 +80,13 @@ export default function Webhooks() {
   const saveEndpoint = async (values: EndpointValues): Promise<SaveResult> => {
     if (!user) return { ok: false, message: "Sessão expirada. Entre de novo." };
     if (target?.mode === "edit" && target.id) {
-      const { error } = await supabase.from("webhook_configs").update({ url: values.url, events: values.events }).eq("id", target.id).eq("user_id", user.id);
+      const { error } = await supabase.from("webhook_configs").update({ url: values.url, events: values.events, sub_environments: values.environments } as never).eq("id", target.id).eq("user_id", user.id);
       if (error) return { ok: false, message: webhookErrorMessage(error, "Não foi possível salvar o endpoint.") };
       setTarget(null); toast.success("Endpoint atualizado.");
     } else {
       const secret = generateWebhookSecret();
       const id = crypto.randomUUID(); // a leitura da tabela é pela view segura: gerar o id aqui evita depender de um SELECT logo após o insert
-      const { error } = await supabase.from("webhook_configs").insert({ id, user_id: user.id, url: values.url, events: values.events, secret, is_active: true });
+      const { error } = await supabase.from("webhook_configs").insert({ id, user_id: user.id, url: values.url, events: values.events, sub_environments: values.environments, secret, is_active: true } as never);
       if (error) return { ok: false, message: webhookErrorMessage(error, "Não foi possível criar o endpoint.") };
       setTarget(null); setRevealed({ url: values.url, secret, rotated: false, endpointId: id }); select(id);
     }
@@ -107,9 +107,7 @@ export default function Webhooks() {
   const sendTest = async (endpointId: string, event: string = DEFAULT_TEST_EVENT) => {
     if (busyId) return;
     setBusyId(endpointId);
-    // O evento padrão vai sem o segundo argumento: assim a tela também funciona com a versão antiga da função.
-    const args = event === DEFAULT_TEST_EVENT ? { _config_id: endpointId } : { _config_id: endpointId, _event: event };
-    const { data, error } = await supabase.rpc("enqueue_test_webhook", args);
+    const { data, error } = await supabase.rpc("enqueue_test_webhook", { _config_id: endpointId, _event: event });
     setBusyId(null);
     if (error || !data) { toast.error(webhookErrorMessage(error, "Não foi possível enviar o teste.")); return; }
     if (selected?.id !== endpointId) select(endpointId);
@@ -210,7 +208,7 @@ export default function Webhooks() {
               onBack={() => setOpened(false)}
               onToggle={() => void toggle(selected)}
               onTest={(event) => void sendTest(selected.id, event)}
-              onEdit={() => setTarget({ mode: "edit", id: selected.id, url: selected.url, events: selected.events ?? [] })}
+              onEdit={() => setTarget({ mode: "edit", id: selected.id, url: selected.url, events: selected.events ?? [], environments: (selected as WebhookRow).sub_environments ?? null })}
               onRotate={() => setConfirm({ kind: "rotate", w: selected })}
               onDelete={() => setConfirm({ kind: "delete", w: selected })}
               onResendFailed={() => void resendFailed(selected)} bulkBusy={bulkBusy}

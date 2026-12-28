@@ -4,7 +4,10 @@ import {
   endpointEventLabels, eventLabel, eventsSummary, generateWebhookSecret, hostOf, isStuck, isTestDelivery, pathOf, pulseSummary, pulseTicks,
   retryIn, testableEvents, validateWebhookUrl, webhookErrorMessage, type DeliveryRow,
 } from "@/components/integrations/webhookMeta";
+import { LEGACY_EVENT_GROUPS, SUB_EVENT_GROUPS, environmentsLabel } from "@/components/integrations/webhookMeta";
 import { VERIFY_SNIPPET } from "@/components/integrations/SignatureGuide";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 
 const delivery = (over: Partial<DeliveryRow> = {}): DeliveryRow => ({
   id: "d1", webhook_config_id: "w1", transaction_id: null, event: "payment.approved", attempt: 0, status: "pending",
@@ -48,7 +51,27 @@ describe("eventos", () => {
     expect(eventsSummary(["payment.refunded", "payment.approved"])).toBe("2 eventos");
   });
   it("lista de eventos bate com os que o banco emite", () => {
-    expect([...ALL_EVENTS].sort()).toEqual(["chargeback.received", "payment.approved", "payment.created", "payment.expired", "payment.failed", "payment.refunded", "payout.approved", "payout.rejected"]);
+    const legacy = LEGACY_EVENT_GROUPS.flatMap((g) => g.events.map((e) => e.key)).sort();
+    expect(legacy).toEqual(["chargeback.received", "payment.approved", "payment.created", "payment.expired", "payment.failed", "payment.refunded", "payout.approved", "payout.rejected"]);
+    const sub = SUB_EVENT_GROUPS.flatMap((g) => g.events.map((e) => e.key));
+    expect(ALL_EVENTS).toEqual([...sub, ...LEGACY_EVENT_GROUPS.flatMap((g) => g.events.map((e) => e.key))]);
+    expect(new Set(ALL_EVENTS).size).toBe(ALL_EVENTS.length);
+    // O teste do painel aceita exatamente os eventos da Sub listados na tela.
+    const sql = readFileSync(join(process.cwd(), "deploy/banco/sub-2026-12-28-b2-04-webhooks.sql"), "utf8");
+    const accepted = /_sub constant text\[\] := ARRAY\[([^\]]+)\]/.exec(sql)?.[1].match(/'([a-z_.]+)'/g)?.map((x) => x.slice(1, -1)) ?? [];
+    expect([...accepted].sort()).toEqual([...sub].sort());
+    // Todo evento que o banco da Sub emite aparece na tela (cobranca.<status> sai como expirada/cancelada).
+    const dir = join(process.cwd(), "deploy/banco");
+    const emitted = new Set<string>();
+    for (const f of readdirSync(dir).filter((n) => n.startsWith("sub-") && n.endsWith(".sql"))) {
+      for (const m of readFileSync(join(dir, f), "utf8").matchAll(/sub_emit_event\([^;]*?'([a-z]+\.[a-z_]+)'/g)) emitted.add(m[1]);
+    }
+    for (const e of emitted) expect(sub, e).toContain(e);
+  });
+  it("ambientes do endpoint", () => {
+    expect(environmentsLabel(null)).toBe("Só produção");
+    expect(environmentsLabel(["teste"])).toBe("Só teste");
+    expect(environmentsLabel(["producao", "teste"])).toBe("Produção e teste");
   });
 });
 

@@ -20,7 +20,7 @@ export function isFromCoinPag(rawBody, signatureHeader, secret) {
 
 const HEADERS: Array<[string, string]> = [
   ["X-CoinPag-Signature", "t=<hora>,v1=<assinatura>"],
-  ["X-CoinPag-Event", "Nome do evento, como payment.approved"],
+  ["X-CoinPag-Event", "Nome do evento, como cobranca.paga"],
   ["X-CoinPag-Delivery", "ID da entrega, igual em todas as tentativas"],
   ["X-CoinPag-Timestamp", "Hora do envio em segundos"],
 ];
@@ -54,7 +54,7 @@ export function SignatureGuide({ flat = false }: { flat?: boolean } = {}) {
           <ul className="wh-sig-rules">
             <li>Responda com status 2xx em até 10 segundos. Qualquer outra resposta conta como falha.</li>
             <li>Se falhar, tentamos de novo até 5 vezes, esperando {RETRY_PLAN}.</li>
-            <li>Pode chegar o mesmo evento mais de uma vez. Use o ID da entrega para ignorar repetidos.</li>
+            <li>Pode chegar o mesmo evento mais de uma vez. Use o <code>id</code> do evento (ou o ID da entrega) para ignorar repetidos.</li>
             <li>Testes chegam com <code className="cn-code whitespace-nowrap">"test": true</code> no corpo. Ignore esses no seu sistema de pedidos.</li>
           </ul>
           <div><Button asChild size="sm" variant="soft"><Link to="/integracoes?tab=api">Ver a documentação completa</Link></Button></div>

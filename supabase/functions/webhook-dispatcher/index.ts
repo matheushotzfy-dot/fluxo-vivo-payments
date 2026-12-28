@@ -28,6 +28,12 @@ async function hmacSha256Hex(secret: string, message: string): Promise<string> {
     .join("");
 }
 
+/** Ambiente do evento da Sub, só se for um dos dois valores conhecidos. */
+function envHeader(payload: Record<string, unknown>): string | null {
+  const v = payload?.ambiente;
+  return v === "producao" || v === "teste" ? v : null;
+}
+
 interface Delivery {
   id: string;
   webhook_config_id: string;
@@ -103,6 +109,8 @@ async function deliverOne(
         "X-CoinPag-Delivery": d.id,
         "X-CoinPag-Timestamp": timestamp,
         "X-CoinPag-Signature": `t=${timestamp},v1=${signature}`,
+        // Eventos da Sub dizem de qual ambiente vieram (producao | teste); os antigos não têm esse campo.
+        ...(envHeader(d.payload) ? { "X-CoinPag-Environment": envHeader(d.payload)! } : {}),
       },
       body,
       timeoutMs: DELIVERY_TIMEOUT_MS,

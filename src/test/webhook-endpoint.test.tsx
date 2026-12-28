@@ -52,3 +52,32 @@ describe("endpoint aberto em abas", () => {
     expect(onDelete).toHaveBeenCalled();
   });
 });
+
+describe("endpoint com eventos da Sub", () => {
+  it("o teste oferece cobrança paga primeiro e as configurações mostram o ambiente", () => {
+    const w: WebhookRow = { id: "w2", url: "https://api.loja.com/sub", events: [], is_active: true, created_at: "2026-12-28T12:00:00Z", updated_at: null, secret_masked: null, sub_environments: ["producao", "teste"] };
+    const props = { w, health: endpointHealth([], true), busy: false, onBack: () => {}, onToggle: () => {}, onEdit: () => {}, onRotate: () => {}, onDelete: () => {}, bulkBusy: false, children: null, onTab: () => {}, onResendFailed: () => {} };
+    const onTest = vi.fn();
+    const { unmount } = render(<MemoryRouter><EndpointDetail {...props} tab="test" onTest={onTest} /></MemoryRouter>);
+    expect(screen.getByRole("radio", { name: /Cobrança paga/ })).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(screen.getByRole("radio", { name: /Envio concluído/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Enviar teste de envio concluído" }));
+    expect(onTest).toHaveBeenCalledWith("envio.concluido");
+    unmount();
+    render(<MemoryRouter><EndpointDetail {...props} tab="settings" onTest={() => {}} /></MemoryRouter>);
+    expect(screen.getByText("Produção e teste")).toBeInTheDocument();
+  });
+
+  it("novo endpoint vem só com produção e manda os ambientes escolhidos", async () => {
+    const { EndpointDialog } = await import("@/components/integrations/EndpointDialog");
+    const onSave = vi.fn(async (_v: { url: string; environments: string[] }) => ({ ok: true as const }));
+    render(<EndpointDialog target={{ mode: "create" }} existingUrls={[]} onOpenChange={() => {}} onSave={onSave} />);
+    expect(screen.getByRole("checkbox", { name: "Ambiente Produção" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Ambiente Teste" })).not.toBeChecked();
+    fireEvent.change(screen.getByPlaceholderText("https://seusite.com/webhooks/coinpag"), { target: { value: "https://api.loja.com/sub" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Ambiente Teste" }));
+    fireEvent.click(screen.getByRole("button", { name: "Criar endpoint" }));
+    await vi.waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(onSave.mock.calls[0][0]).toMatchObject({ url: "https://api.loja.com/sub", environments: ["producao", "teste"] });
+  });
+});

@@ -72,6 +72,10 @@ Deno.serve(async (req) => {
     }
     const t = await sweepTransfers(admin, g.ok ? g.efi : null, budget);
     Object.assign(out, t);
+    // Webhooks do cliente: evento que não foi distribuído na hora (o gatilho falhou) entra na fila agora.
+    const { data: fan, error: fanErr } = await admin.rpc("sub_svc_webhook_fanout_pending", { _limit: 200 });
+    if (fanErr) console.error("[sub-pix-sweeper] webhooks:", fanErr.message);
+    else if (fan) out.webhooks_enfileirados = Number(fan);
     // Limpeza da API: tokens vencidos, idempotência de 24 h, assinaturas de 10 min e logs de 30 dias.
     const { data: clean } = await admin.rpc("sub_svc_api_cleanup");
     if (clean) out.limpeza_api = JSON.stringify(clean);

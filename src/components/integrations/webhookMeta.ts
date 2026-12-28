@@ -3,6 +3,8 @@ import type { TxTone } from "@/components/seller-ui/txMeta";
 export interface WebhookRow {
   id: string; url: string; events: string[] | null; is_active: boolean;
   created_at: string; updated_at: string | null; secret_masked: string | null;
+  /** Ambientes da Sub que o endpoint recebe. Sem a coluna (banco antigo) vale só produção. */
+  sub_environments?: string[] | null;
 }
 
 export interface DeliveryRow {
@@ -19,19 +21,69 @@ export const MAX_ENDPOINTS = 10;
 export interface EventDef { key: string; label: string; hint: string }
 export interface EventGroup { label: string; events: EventDef[] }
 
-export const EVENT_GROUPS: EventGroup[] = [
+/**
+ * Eventos da Sub: os mesmos nomes que o banco grava em sub_events e que saem pelo webhook-dispatcher
+ * (deploy/banco/sub-2026-12-28-b2-04-webhooks.sql). Os do checkout antigo continuam no fim.
+ */
+export const SUB_EVENT_GROUPS: EventGroup[] = [
   {
-    label: "Pix recebido",
+    label: "Cobranças Pix",
     events: [
-      { key: "payment.created", label: "Cobrança criada", hint: "Um Pix foi gerado para pagamento" },
+      { key: "cobranca.criada", label: "Cobrança criada", hint: "O QR Code ficou pronto para pagar" },
+      { key: "cobranca.paga", label: "Cobrança paga", hint: "O pagador pagou e o valor entrou" },
+      { key: "cobranca.expirada", label: "Cobrança expirada", hint: "Venceu sem pagamento" },
+      { key: "cobranca.cancelada", label: "Cobrança cancelada", hint: "Alguém cancelou antes do pagamento" },
+      { key: "pix.recebido", label: "Pix recebido", hint: "Cada Pix que entra, com o pagador" },
+    ],
+  },
+  {
+    label: "Devoluções",
+    events: [
+      { key: "devolucao.solicitada", label: "Devolução pedida", hint: "O valor saiu do saldo e foi para o banco" },
+      { key: "devolucao.concluida", label: "Devolução concluída", hint: "O pagador recebeu de volta" },
+      { key: "devolucao.falhou", label: "Devolução não feita", hint: "O valor voltou para o seu saldo" },
+    ],
+  },
+  {
+    label: "Envios Pix",
+    events: [
+      { key: "envio.aguardando_aprovacao", label: "Envio aguardando aprovação", hint: "Passou da alçada e espera alguém aprovar" },
+      { key: "envio.aprovado", label: "Envio aprovado", hint: "As aprovações necessárias foram dadas" },
+      { key: "envio.recusado", label: "Envio recusado ou cancelado", hint: "Não vai sair; o valor voltou para o saldo" },
+      { key: "envio.concluido", label: "Envio concluído", hint: "O dinheiro chegou no destino" },
+      { key: "envio.falhou", label: "Envio com falha", hint: "O banco recusou; o valor voltou para o saldo" },
+      { key: "lote.validado", label: "Lote conferido", hint: "O arquivo foi lido e espera confirmação" },
+      { key: "lote.processado", label: "Lote terminado", hint: "Todas as linhas do lote têm resultado" },
+    ],
+  },
+  {
+    label: "MED e subcontas",
+    events: [
+      { key: "med.aberta", label: "MED aberta", hint: "Um Pix foi contestado e o valor ficou bloqueado" },
+      { key: "med.defesa_enviada", label: "Defesa enviada", hint: "A defesa da MED foi registrada" },
+      { key: "med.decidida", label: "MED decidida", hint: "Saiu o resultado da contestação" },
+      { key: "subconta.criada", label: "Subconta criada", hint: "Uma subconta nova entrou em análise" },
+      { key: "subconta.ativada", label: "Subconta ativada", hint: "A subconta já pode operar" },
+      { key: "subconta.bloqueada", label: "Subconta bloqueada", hint: "A subconta parou de operar" },
+      { key: "subconta.desbloqueada", label: "Subconta desbloqueada", hint: "A subconta voltou a operar" },
+    ],
+  },
+];
+
+/** Eventos das vendas pelo checkout e dos saques da conta antiga (gatilhos de transactions e withdrawals). */
+export const LEGACY_EVENT_GROUPS: EventGroup[] = [
+  {
+    label: "Checkout (vendas pela loja)",
+    events: [
+      { key: "payment.created", label: "Pix gerado no checkout", hint: "Um Pix foi gerado para pagamento" },
       { key: "payment.approved", label: "Pix pago", hint: "O dinheiro entrou" },
       { key: "payment.failed", label: "Pagamento com falha", hint: "Erro no processamento do pagamento" },
-      { key: "payment.expired", label: "Cobrança expirada", hint: "O Pix venceu sem pagamento" },
+      { key: "payment.expired", label: "Pix do checkout expirado", hint: "O Pix venceu sem pagamento" },
       { key: "payment.refunded", label: "Devolução", hint: "Valor devolvido ao pagador" },
     ],
   },
   {
-    label: "Contestações e saques",
+    label: "Checkout: contestações e saques",
     events: [
       { key: "chargeback.received", label: "Contestação recebida", hint: "O pagamento foi contestado" },
       { key: "payout.approved", label: "Saque aprovado", hint: "O saque foi liberado" },
@@ -39,6 +91,20 @@ export const EVENT_GROUPS: EventGroup[] = [
     ],
   },
 ];
+
+export const EVENT_GROUPS: EventGroup[] = [...SUB_EVENT_GROUPS, ...LEGACY_EVENT_GROUPS];
+
+/** Ambientes da Sub. Produção é o padrão; o teste só chega para quem pedir. */
+export type SubEnvironment = "producao" | "teste";
+export const SUB_ENVIRONMENTS: Array<{ key: SubEnvironment; label: string; hint: string }> = [
+  { key: "producao", label: "Produção", hint: "Dinheiro de verdade" },
+  { key: "teste", label: "Teste", hint: "Ambiente de teste da API, com dinheiro fictício" },
+];
+export function environmentsLabel(envs: string[] | null | undefined): string {
+  const list = envs && envs.length > 0 ? envs : ["producao"];
+  if (list.includes("producao") && list.includes("teste")) return "Produção e teste";
+  return list.includes("teste") ? "Só teste" : "Só produção";
+}
 
 export const ALL_EVENTS: string[] = EVENT_GROUPS.flatMap((g) => g.events.map((e) => e.key));
 const LABELS: Record<string, string> = { "webhook.test": "Evento de teste", Purchase: "Venda aprovada", InitiateCheckout: "Checkout iniciado", PixGenerated: "PIX gerado", BoletoGenerated: "Boleto gerado", Refund: "Reembolso", Chargeback: "Chargeback", ...Object.fromEntries(EVENT_GROUPS.flatMap((g) => g.events.map((e) => [e.key, e.label]))) };
@@ -67,7 +133,7 @@ export function testableEvents(events: string[] | null): EventDef[] {
 }
 
 /** Evento que o teste manda quando a pessoa não escolhe outro. */
-export const DEFAULT_TEST_EVENT = "payment.approved";
+export const DEFAULT_TEST_EVENT = "cobranca.paga";
 
 /** Chave que assina as entregas. Aparece uma vez, na criação ou ao girar. */
 export function generateWebhookSecret(): string {
