@@ -162,8 +162,8 @@ export default function AdminTransactionsTab({ profiles, products, dateRange, on
   return (
     <FinRoot label="Transações">
       <AdminPageHeader
-        title="Transações"
-        subtitle="Todas as vendas da plataforma no período escolhido no topo. Clique numa transação para ver o detalhe."
+        title="Transações Pix"
+        subtitle="Todas as cobranças de todas as gateways no período escolhido no topo. Clique numa transação para ver o detalhe."
         status={heroStatus}
         actions={<>
           <IconButton label="Atualizar transações" variant="float" busy={q.isFetching && !q.isFetchingNextPage} onClick={() => void q.refetch()}><RefreshCw aria-hidden /></IconButton>

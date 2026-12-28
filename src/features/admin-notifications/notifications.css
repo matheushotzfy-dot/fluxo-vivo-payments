@@ -35,7 +35,7 @@
 [data-cn] .nt-read[data-all] .nt-read-text { color: rgb(var(--cn-ok)); }
 [data-cn] .nt-read-text svg { width: 14px; height: 14px; }
 [data-cn] .nt-read-bar, [data-cn] .nt-hero-bar { height: 10px; border-radius: 99px; background: rgb(var(--cn-surface-2)); box-shadow: inset 0 0 0 1px rgb(var(--cn-line)); overflow: hidden; }
-[data-cn] .nt-read-bar i, [data-cn] .nt-hero-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #63CCFF, #2F86FF 55%, #1550EE); transition: width .6s var(--cn-ease); }
+[data-cn] .nt-read-bar i, [data-cn] .nt-hero-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #F56A08, #FF9A4D); transition: width .6s var(--cn-ease); }
 [data-cn] .nt-read[data-all] .nt-read-bar i { background: linear-gradient(90deg, #5EE2D2, #0DB7A4); }
 [data-cn] .nt-open { flex: none; }
 @media (max-width: 860px) {

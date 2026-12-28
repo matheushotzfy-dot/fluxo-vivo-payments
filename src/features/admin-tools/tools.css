@@ -12,7 +12,7 @@
 [data-cn] .tl-switch { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 28px; background: rgb(var(--cn-surface)); box-shadow: var(--cn-shadow-1); }
 [data-cn] .tl-switch::after { content: ""; position: absolute; right: -50px; top: -50px; width: 160px; height: 160px; border-radius: 50%; background: radial-gradient(closest-side, rgb(var(--cn-ok-fill) / .18), transparent); pointer-events: none; }
 [data-cn] .tl-switch[data-paused] { color: #fff; box-shadow: var(--cn-shadow-2), 0 0 0 2px rgba(255, 93, 115, .55);
-  background: radial-gradient(80% 120% at 100% 0%, rgba(255, 93, 115, .4), transparent 60%), linear-gradient(165deg, #0B2559, #071A3F 60%, #051230); }
+  background: radial-gradient(80% 120% at 100% 0%, rgba(255, 93, 115, .4), transparent 60%), linear-gradient(180deg, #151517, #111113); }
 [data-cn] .tl-switch[data-paused]::after { display: none; }
 [data-cn] .tl-switch-top { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; }
 [data-cn] .tl-switch-ic { display: grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: 18px; color: rgb(var(--cn-ok)); background: rgb(var(--cn-ok-soft)); }
@@ -45,7 +45,7 @@
 [data-cn] .tl-export-desc { font-size: 12.5px; line-height: 1.5; color: rgb(var(--cn-ink-3)); }
 [data-cn] .tl-export-progress { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; font-variant-numeric: tabular-nums; color: rgb(var(--cn-ink-2)); }
 [data-cn] .tl-bar { height: 8px; border-radius: 99px; background: rgb(var(--cn-surface)); overflow: hidden; }
-[data-cn] .tl-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #63CCFF, #2F86FF 55%, #1550EE); transition: width .4s; }
+[data-cn] .tl-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #F56A08, #FF9A4D); transition: width .4s; }
 @media (max-width: 560px) { [data-cn] .tl-export-row { flex-wrap: wrap; } [data-cn] .tl-export-row .cn-btn { width: 100%; } }
 
 /* notas */

@@ -92,8 +92,8 @@ function TopSellersContent({ dateRange }: AdminTopSellersProps) {
 
   return (
     <CnRoot area="admin" className="ts-page">
-      <PageHeader title="Top Sellers" stack
-        subtitle={<>Quem mais vendeu entre <b>{br(from)} e {br(to)}</b>, no horário de Brasília.</>}
+      <PageHeader title="Gateways por volume" stack
+        subtitle={<>Quem mais movimentou entre <b>{br(from)} e {br(to)}</b>, no horário de Brasília.</>}
         actions={<>
           <IconButton label="Atualizar Top Sellers" variant="float" size="lg" busy={busy} onClick={refresh}><RefreshCw aria-hidden /></IconButton>
           <Button icon={<Download />} disabled={busy || failed || !data?.sellers.length} onClick={exportPage}>CSV desta página</Button>

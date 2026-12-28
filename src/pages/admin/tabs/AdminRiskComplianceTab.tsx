@@ -56,8 +56,8 @@ export default function AdminRiskComplianceTab() {
     <CnRoot area="admin">
       <div className="afr">
         <AdminPageHeader
-          title="Anti-fraude"
-          subtitle="O que o servidor barra antes de cobrar, quais sellers estão com chargeback alto e o histórico do que já foi barrado."
+          title="Antifraude"
+          subtitle="O que o servidor barra antes de cobrar, quais gateways estão com contestação alta e o histórico do que já foi barrado."
           status={heroStatus}
           actions={<Button icon={<RefreshCw />} onClick={() => void ov.refetch()} busy={ov.isFetching && !loading}>Atualizar</Button>}
         />

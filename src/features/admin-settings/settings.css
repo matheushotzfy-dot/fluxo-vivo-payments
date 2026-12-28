@@ -10,8 +10,8 @@
   padding: 22px 26px; border-radius: 28px; color: #fff; box-shadow: var(--cn-shadow-2);
   background:
     radial-gradient(70% 140% at 100% 0%, rgba(255, 93, 115, .38), transparent 60%),
-    radial-gradient(60% 120% at 0% 100%, rgba(87, 199, 255, .22), transparent 60%),
-    linear-gradient(165deg, #0B2559, #071A3F 60%, #051230);
+    radial-gradient(60% 120% at 0% 100%, rgba(255, 122, 26, .22), transparent 60%),
+    linear-gradient(180deg, #151517, #111113);
 }
 [data-cn] .st-risk::after { content: ""; position: absolute; right: 180px; top: -70px; width: 150px; height: 150px; border-radius: 40px; transform: rotate(45deg); border: 1.5px solid rgba(255, 255, 255, .1); pointer-events: none; }
 [data-cn] .st-risk-ic { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 18px; background: linear-gradient(135deg, #FF8A9B, #FF5D73); box-shadow: 0 12px 24px -10px rgba(255, 93, 115, .9); }
@@ -128,7 +128,7 @@
 [data-cn] .st-flow { display: flex; flex-direction: column; gap: 6px; }
 [data-cn] .st-flow-bar { display: flex; gap: 3px; height: 12px; }
 [data-cn] .st-flow-bar span { border-radius: 99px; min-width: 8px; }
-[data-cn] .st-flow-seller { background: linear-gradient(100deg, #0B2559, #1B5BFF); }
+[data-cn] .st-flow-seller { background: linear-gradient(100deg, #18181B, #F56A08); }
 [data-cn] .st-flow-platform { background: linear-gradient(100deg, #FFC24D, #FFB020); }
 [data-cn] .st-flow-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: rgb(var(--cn-ink-3)); }
 [data-cn] .st-flow-legend span { display: inline-flex; align-items: center; gap: 6px; }
@@ -149,7 +149,7 @@
 [data-cn] .st-timeline li { position: relative; display: flex; gap: 12px; }
 [data-cn] .st-timeline-dot { position: relative; z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; color: rgb(var(--cn-blue-ink)); background: rgb(var(--cn-blue-soft)); box-shadow: 0 0 0 4px rgb(var(--cn-surface)); }
 [data-cn] .st-timeline-dot svg { width: 14px; height: 14px; }
-[data-cn] .st-timeline li:first-child .st-timeline-dot { color: #fff; background: linear-gradient(135deg, #57C7FF, #1B5BFF); }
+[data-cn] .st-timeline li:first-child .st-timeline-dot { color: #fff; background: var(--cn-grad); }
 [data-cn] .st-timeline-main { min-width: 0; flex: 1; padding-top: 3px; }
 [data-cn] .st-timeline-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
 [data-cn] .st-timeline-title { font-size: 14px; font-weight: 700; color: rgb(var(--cn-ink)); }

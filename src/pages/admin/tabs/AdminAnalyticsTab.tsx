@@ -44,7 +44,7 @@ function AnalyticsContent({ dateRange, fmtCurrency: money }: Props) {
     { key: "g", header: "Movimentado", align: "end", mobileEnd: true, cell: (m) => <b className="whitespace-nowrap tabular-nums">{money(m.gross)}</b> },
   ];
   return <div className="flex flex-col gap-[var(--cn-gap)]">
-    <AdminPageHeader title="Visão completa da operação" subtitle={`De ${period}, horário de Brasília. Só transações reais; venda simulada fica de fora.`}
+    <AdminPageHeader title="Relatórios da operação" subtitle={`De ${period}, horário de Brasília. Só transações reais; venda simulada fica de fora.`}
       status={{ tone: failed ? "warning" : busy ? "info" : "neutral", label: failed ? "Consulta incompleta" : busy ? "Atualizando" : "Dados consultados", pulse: busy }}
       actions={<Button icon={<RefreshCw />} onClick={refresh} disabled={busy}>Atualizar</Button>} />
     {failed && (

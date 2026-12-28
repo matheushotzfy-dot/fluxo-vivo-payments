@@ -97,7 +97,7 @@ function Center({ onNavigate }: { onNavigate?: (tab: string) => void }) {
   return (
     <div className="st">
       <AdminPageHeader title="Configurações" status={status}
-        subtitle="As taxas, o prazo do cartão, a retenção de saldo, o limite por venda e as regras de cadastro de toda a plataforma. Cada mudança pede o motivo e a sua senha, e fica no histórico." />
+        subtitle="As tarifas, a retenção de saldo, o limite por cobrança e as regras de cadastro de toda a sub. Cada mudança pede o motivo e a sua senha, e fica no histórico." />
 
       {q.isError && !q.isFetching && !d ? (
         <Card pad>

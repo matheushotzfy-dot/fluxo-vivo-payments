@@ -119,8 +119,8 @@ function Center() {
 
   return (
     <CnRoot area="admin" className="kq-page">
-      <PageHeader title="Verificações" status={headStatus}
-        subtitle={<>Documentos que os sellers enviaram para liberar a conta. Compare com o cadastro e <b>aprove ou reprove com um motivo</b> que o seller entenda.</>}
+      <PageHeader title="KYB das gateways" status={headStatus}
+        subtitle={<>Documentos que as gateways enviaram para liberar a conta. Compare com o cadastro e <b>aprove ou reprove com um motivo</b> que a gateway entenda.</>}
         actions={<IconButton label="Atualizar a fila" variant="float" size="lg" busy={q.isFetching} onClick={() => void q.refetch()}><RefreshCw aria-hidden /></IconButton>} />
 
       <div className="kq-top">

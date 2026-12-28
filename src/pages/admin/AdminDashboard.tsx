@@ -433,6 +433,7 @@ export default function AdminDashboard() {
 
   const views = item?.views;
   const showViews = views && views.length > 1 && !gatewayKey;
+  const periodOn = usesPeriod(activeTab, activeView) && !gatewayKey;
 
   return (
     <CnRoot area="admin" canvas className="adx-app ao-app">
@@ -453,18 +454,22 @@ export default function AdminDashboard() {
             <button type="button" className="ss-search ao-search" onClick={() => setNavOpen(true)} aria-keyshortcuts="Control+K Meta+K">
               <Search aria-hidden /><span>Buscar tela ou gateway</span><kbd className="cn-kbd">Ctrl K</kbd>
             </button>
-            {usesPeriod(activeTab, activeView) && !gatewayKey && (
-              <AdminDateBar range={dateRange} onChange={setDateRange} className="adx-top-period ao-period"
-                presets={roomyTop ? ["today", "yesterday", "7d", "30d", "90d"] : ["today", "7d", "30d"]} />
-            )}
             {env}
             {bell}
             {me}
           </header>
 
-          {showViews && (
-            <LineTabs label={`Partes de ${item!.label}`} value={activeView ?? views[0]!.id} onChange={(v) => go({ tab: activeTab, view: v })}
-              items={views.map((v) => ({ value: v.id, label: v.label }))} className="ao-views" />
+          {(showViews || periodOn) && (
+            <div className="ao-subbar">
+              {showViews ? (
+                <LineTabs label={`Partes de ${item!.label}`} value={activeView ?? views[0]!.id} onChange={(v) => go({ tab: activeTab, view: v })}
+                  items={views.map((v) => ({ value: v.id, label: v.label }))} className="ao-views" />
+              ) : <span />}
+              {periodOn && (
+                <AdminDateBar range={dateRange} onChange={setDateRange} className="adx-top-period ao-period"
+                  presets={roomyTop ? ["today", "yesterday", "7d", "30d", "90d"] : ["today", "7d", "30d", "90d"]} />
+              )}
+            </div>
           )}
 
           {loadError && activeTab !== "overview" && (

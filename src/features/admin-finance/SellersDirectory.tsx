@@ -103,7 +103,7 @@ export function SellersDirectory({ range, onOpen, enabled }: SellersDirectoryPro
 
   return (
     <section className="sx-dir" aria-label="Gestão de sellers">
-      <PageHeader title="Sellers" subtitle={<>Todas as contas, com vendas, riscos e situação cadastral <b>no período do topo</b>.</>}
+      <PageHeader title="Gateways clientes" subtitle={<>Todas as gateways, com cobranças, riscos e situação do KYB <b>no período do topo</b>. Clique numa para abrir a ficha.</>}
         actions={<IconButton label="Atualizar sellers" variant="float" size="lg" busy={query.isFetching} onClick={() => void query.refetch()}><RefreshCw aria-hidden /></IconButton>} />
 
       <MetricStrip label="Resumo dos sellers" columns={5} className="cn-rise" items={[

@@ -148,8 +148,8 @@ export default function RefundApprovalsTab() {
   return (
     <FinRoot label="Pendentes de aprovação">
       <AdminPageHeader
-        title="Pendentes de aprovação"
-        subtitle="O valor do reembolso já foi descontado do seller. Confirme que a devolução ao comprador foi feita, ou marque como não efetivada para devolver o saldo ao seller."
+        title="Saques e devoluções para aprovar"
+        subtitle="O valor da devolução já foi descontado da gateway. Confirme que a devolução ao pagador foi feita, ou marque como não efetivada para devolver o saldo à gateway."
         status={pendingTotal === null ? undefined : { tone: pendingTotal > 0 ? "warning" : "success", label: pendingTotal > 0 ? `${pendingTotal} aguardando você` : "Nada aguardando você", pulse: pendingTotal > 0 }}
       />
 

@@ -52,7 +52,7 @@ function Center({ dateRange }: { dateRange: Period }) {
   return (
     <div className="tl">
       <AdminPageHeader title="Ferramentas" status={status}
-        subtitle="Pause pagamentos ou saques numa emergência, exporte dados com registro na auditoria e deixe notas internas sobre sellers." />
+        subtitle="Pause pagamentos ou saques numa emergência, exporte dados com registro na auditoria e deixe notas internas sobre as gateways." />
 
       <MetricStrip label="Resumo das ferramentas" columns={4} items={[
         { label: "Pagamentos", icon: <CreditCard />, tone: pay?.paused ? "coral" : "teal", featured: true, loading: q.isPending,

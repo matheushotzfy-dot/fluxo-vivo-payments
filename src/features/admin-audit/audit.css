@@ -21,7 +21,7 @@
 [data-cn] .au-note { max-width: 860px; }
 [data-cn] .au-export { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; font-variant-numeric: tabular-nums; color: rgb(var(--cn-ink-2)); }
 [data-cn] .au-bar { height: 8px; border-radius: 99px; background: rgb(var(--cn-surface-2)); overflow: hidden; }
-[data-cn] .au-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #63CCFF, #2F86FF 55%, #1550EE); transition: width .4s; }
+[data-cn] .au-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #F56A08, #FF9A4D); transition: width .4s; }
 [data-cn] .au-feed-wrap { padding: 8px 12px 4px; }
 [data-cn] .au-stale { opacity: .6; transition: opacity .2s; }
 

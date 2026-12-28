@@ -120,7 +120,7 @@ function Center() {
   return (
     <div className="au">
       <AdminPageHeader title="Auditoria" status={status}
-        subtitle="O que administradores, equipe e vendedores fizeram de importante: quem fez, em quê e o que mudou. Esta tela só lê: não edita nem apaga nada. Senhas, chaves e documentos nunca aparecem."
+        subtitle="O que a administração, a equipe e as gateways clientes fizeram de importante: quem fez, em quê e o que mudou. Esta tela só lê: não edita nem apaga nada. Senhas, chaves e documentos nunca aparecem."
         actions={<Button icon={<FileDown />} busy={!!running} disabled={q.isPending || total === 0} onClick={startExport}>Exportar CSV</Button>} />
 
       <MetricStrip label="Resumo da auditoria" columns={4} items={[

@@ -53,8 +53,8 @@ export default function AdminInactiveSellersTab(_props: AdminInactiveSellersTabP
 
   return (
     <CnRoot area="admin" className="in-page">
-      <PageHeader title="Sellers inativos" stack
-        subtitle={<>Sem login nem tentativa de venda há <b>{filters.days} {filters.days === 1 ? "dia" : "dias"} ou mais</b>. O cadastro inicia a contagem; inatividade não quer dizer bloqueio nem perda confirmada.</>}
+      <PageHeader title="Gateways sem movimento" stack
+        subtitle={<>Sem login nem cobrança há <b>{filters.days} {filters.days === 1 ? "dia" : "dias"} ou mais</b>. O cadastro inicia a contagem; inatividade não quer dizer bloqueio nem perda confirmada.</>}
         actions={<>
           <IconButton label="Atualizar inativos" variant="float" size="lg" busy={busy} onClick={() => void query.refetch()}><RefreshCw aria-hidden /></IconButton>
           <Button icon={<Download />} disabled={!data?.sellers.length || busy || query.isError} onClick={exportPage}>CSV desta página</Button>

@@ -96,7 +96,7 @@ function Center() {
   return (
     <div className="spa">
       <AdminPageHeader title="Suporte" status={heroStatus}
-        subtitle="Os chamados que os sellers abrem no painel. A resposta chega para eles na hora, com aviso, e o chamado volta para a fila quando o seller escreve de novo." />
+        subtitle="Os chamados que as gateways clientes abrem no painel. A resposta chega na hora, com aviso, e o chamado volta para a fila quando a gateway escreve de novo." />
 
       <MetricStrip label="Resumo do suporte" columns={4} items={[
         { label: "Aguardando a equipe", icon: <Clock />, tone: "amber", featured: true, loading: q.isPending, value: n(prog?.waiting),

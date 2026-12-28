@@ -33,7 +33,7 @@
 [data-cn] .dsp-hero {
   position: relative; overflow: hidden; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 24px;
   padding: 20px 22px; border-radius: 26px; color: #fff;
-  background: radial-gradient(110% 100% at 100% 0%, rgba(87, 199, 255, .3), transparent 55%), linear-gradient(165deg, #0B2559, #071A3F 60%, #051230);
+  background: radial-gradient(110% 100% at 100% 0%, rgba(255, 122, 26, .3), transparent 55%), linear-gradient(180deg, #151517, #111113);
 }
 [data-cn] .dsp-hero::after { content: ""; position: absolute; right: -36px; bottom: -60px; width: 170px; height: 170px; border-radius: 46px; transform: rotate(45deg); border: 1.5px solid rgba(255, 255, 255, .13); pointer-events: none; }
 [data-cn] .dsp-hero-main { display: flex; align-items: center; gap: 16px; min-width: 0; }

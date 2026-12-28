@@ -98,8 +98,8 @@ export default function AcquirersPanel({ profiles }: { profiles: Tables<"profile
   return (
     <FinRoot label="Adquirentes">
       <AdminPageHeader
-        title="Adquirentes"
-        subtitle="A padrão é a primeira ativa da lista. Se o seller não tiver adquirente própria, ou ela estiver fora do ar, a venda vai para a próxima reserva."
+        title="Instituições parceiras"
+        subtitle="A padrão é a primeira ativa da lista. Se a gateway não tiver instituição própria, ou ela estiver fora do ar, a cobrança vai para a próxima reserva."
         status={q.data ? (active.length === 0 ? { tone: "warning", label: "Sem adquirente ativa" } : { tone: "success", label: `${active.length} ${active.length === 1 ? "ativa" : "ativas"}` }) : undefined}
         actions={<IconButton label="Atualizar adquirentes" variant="float" busy={q.isFetching} onClick={() => void q.refetch()}><RefreshCw aria-hidden /></IconButton>}
       />

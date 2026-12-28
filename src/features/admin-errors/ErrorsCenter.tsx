@@ -30,7 +30,7 @@ export const AREA_LOOK: Record<AreaKey, { tone: ChipTone; icon: ReactNode }> = {
   unknown: { tone: "coral", icon: <HelpCircle /> },
 };
 
-/** Erros que o site mostrou para vendedores, alunos e compradores. Só administrador. */
+/** Erros que o site mostrou para as gateways, a equipe e os visitantes. Só administrador. */
 export default function ErrorsCenter({ isAdmin = true }: { isAdmin?: boolean }) {
   if (!isAdmin) return <CnRoot area="admin"><Card pad><EmptyState title="Os erros do site são do administrador" text="Peça ao administrador para revisar um erro." /></Card></CnRoot>;
   return <CnRoot area="admin"><Center /></CnRoot>;
@@ -119,8 +119,8 @@ function Center() {
 
   return (
     <div className="er">
-      <AdminPageHeader title="Error Logs" status={heroStatus}
-        subtitle="Erros que o site mostrou para vendedores, alunos e compradores. O mesmo erro repetido vira uma linha só, com a contagem de vezes, e um erro resolvido que volta a acontecer reabre sozinho."
+      <AdminPageHeader title="Erros registrados" status={heroStatus}
+        subtitle="Erros que o site mostrou para as gateways, a equipe e os visitantes. O mesmo erro repetido vira uma linha só, com a contagem de vezes, e um erro resolvido que volta a acontecer reabre sozinho."
         actions={<Button icon={<CheckCheck />} busy={resolvingAll} disabled={!canResolveAll} onClick={() => void resolveAll()}>Resolver abertos</Button>} />
 
       <MetricStrip label="Resumo dos erros" columns={4} items={[

@@ -10,7 +10,7 @@
 [data-cn] .ct-v { grid-area: value; font-family: var(--cn-font-display); font-size: 20px; font-weight: 800; letter-spacing: -.02em; color: rgb(var(--cn-ink)); }
 [data-cn] .ct-hint { grid-area: hint; margin-top: 8px; font-size: 12.5px; line-height: 1.45; color: rgb(var(--cn-ink-3)); }
 [data-cn] .ct-ex { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: 20px; background: rgb(var(--cn-blue-soft)); }
-[data-cn] .ct-ex-ic { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 99px; color: #fff; background: linear-gradient(135deg, #57C7FF, #1B5BFF); }
+[data-cn] .ct-ex-ic { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 99px; color: #fff; background: var(--cn-grad); }
 [data-cn] .ct-ex-ic svg { width: 15px; height: 15px; }
 [data-cn] .ct-ex p { font-size: 13.5px; line-height: 1.55; color: rgb(var(--cn-ink-2)); }
 [data-cn] .ct-ex b { font-weight: 800; color: rgb(var(--cn-ink)); white-space: nowrap; }

@@ -262,7 +262,7 @@ export default function AdminWithdrawalsTab({ withdrawals, profiles, onReload }:
     <FinRoot label="Saques">
       <AdminPageHeader
         title="Saques"
-        subtitle="Fila de pedidos dos sellers, ajustes de saldo e o saque automático de cada seller."
+        subtitle="Fila de saques das gateways, ajustes de saldo e o saque automático de cada gateway."
         status={heroStatus}
         actions={<>
           <IconButton label="Atualizar saques" variant="float" busy={refreshing} onClick={() => void refresh()}><RefreshCw aria-hidden /></IconButton>

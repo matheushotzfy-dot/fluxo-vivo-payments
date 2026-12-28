@@ -90,8 +90,8 @@ function Center() {
 
   return (
     <div className="nt">
-      <AdminPageHeader title="Notificações" status={heroStatus}
-        subtitle="Os avisos que você manda aos sellers e tudo o que o sistema avisa a eles, como venda aprovada e saque pago. Tudo aparece no sino do painel de cada um."
+      <AdminPageHeader title="Avisos" status={heroStatus}
+        subtitle="Os avisos que você manda às gateways clientes e tudo o que o sistema avisa a elas, como Pix recebido e saque pago. Tudo aparece no sino do painel de cada uma."
         actions={<Button variant="primary" icon={<Send />} onClick={() => setComposing(true)}>Novo aviso</Button>} />
 
       <MetricStrip label="Resumo das notificações" columns={4} items={[
