@@ -89,14 +89,14 @@
 [data-cn] .eqp-steps-dot svg { width: 14px; height: 14px; }
 [data-cn] .eqp-steps-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 [data-cn] .eqp-steps li[data-state="now"] { background: rgb(var(--cn-blue-soft)); color: rgb(var(--cn-blue-ink)); }
-[data-cn] .eqp-steps li[data-state="now"] .eqp-steps-dot { color: #fff; background: linear-gradient(100deg, #0B2559, #1B5BFF); box-shadow: none; }
+[data-cn] .eqp-steps li[data-state="now"] .eqp-steps-dot { color: #fff; background: linear-gradient(100deg, #18181B, #F56A08); box-shadow: none; }
 [data-cn] .eqp-steps li[data-state="done"] { color: rgb(var(--cn-ok)); }
 [data-cn] .eqp-steps li[data-state="done"] .eqp-steps-dot { color: #fff; background: rgb(var(--cn-ok-fill)); box-shadow: none; }
 @media (max-width: 760px) { [data-cn] .eqp-steps-label { display: none; } [data-cn] .eqp-steps li { justify-content: center; padding: 6px; } [data-cn] .eqp-steps li[data-state="now"] .eqp-steps-label { display: inline; } [data-cn] .eqp-steps { grid-template-columns: auto auto auto auto; justify-content: start; } }
 [data-cn] .eqp-pw { font-family: var(--cn-font-mono, ui-monospace, monospace); }
 [data-cn] .eqp-pw-tools { display: inline-flex; gap: 2px; margin-right: -6px; }
 [data-cn] .eqp-done { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px 0 4px; text-align: center; }
-[data-cn] .eqp-done-mark { display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: 6px; border-radius: 50%; color: #fff; background: linear-gradient(135deg, #57C7FF, #1B5BFF); box-shadow: 0 0 0 8px rgb(var(--cn-blue-soft)), 0 14px 26px -12px rgb(27 91 255 / .8); }
+[data-cn] .eqp-done-mark { display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: 6px; border-radius: 50%; color: #fff; background: var(--cn-grad); box-shadow: 0 0 0 8px rgb(var(--cn-blue-soft)), 0 14px 26px -12px rgb(255 122 26 / .8); }
 [data-cn] .eqp-done-mark svg { width: 30px; height: 30px; }
 [data-cn] .eqp-done-copy { display: flex; flex-direction: column; gap: 8px; width: min(100%, 380px); margin: 10px 0 4px; }
 [data-cn] .eqp-done-copy .cn-copy { width: 100%; justify-content: space-between; }

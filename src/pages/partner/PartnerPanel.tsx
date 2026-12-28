@@ -1,15 +1,14 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Helmet } from "react-helmet-async";
-import { AlertCircle, BarChart3, ChevronDown, Eye, EyeOff, Loader2, Lock, LogOut, Moon, Send, Sun } from "lucide-react";
+import { AlertCircle, BarChart3, ChevronDown, Eye, EyeOff, Loader2, Lock, LogOut, Send } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { signInSeller } from "@/features/auth/authApi";
 import { useAuth } from "@/hooks/useAuth";
-import { useTheme } from "@/hooks/useTheme";
 import { useSellerSkin } from "@/hooks/useSellerSkin";
 import { BrandLogo } from "@/components/BrandLogo";
-import { Button, CnRoot, Field, IconButton, Input, Notice } from "@/components/kit";
+import { Button, CnRoot, Field, Input, Notice } from "@/components/kit";
 import "./partner.css";
 import { FinancialMetricsPanel } from "@/features/admin-finance/FinancialMetricsPanel";
 import { StaffRequestForm } from "@/features/staff/StaffRequestForm";
@@ -17,13 +16,11 @@ import { validateLoginFields, type LoginFieldErrors } from "@/lib/adminLoginErro
 
 type Tab = "metrics" | "requests";
 
-/** Área do sócio: métricas da plataforma (só leitura) e pedidos ao dono. Sem acesso a contas de sellers. */
+/** Área do sócio: métricas da plataforma (só leitura) e pedidos ao dono. Sem acesso às contas das gateways. */
 export default function PartnerPanel() {
   useSellerSkin();
   const { user, loading } = useAuth();
   const qc = useQueryClient();
-  const { theme, toggleTheme } = useTheme();
-  const dark = theme === "dark";
   const [role, setRole] = useState<"checking" | "ok" | "denied" | "failed">("checking");
   const [tab, setTab] = useState<Tab>("metrics");
   // No celular o "Dia a dia" mostra só os 7 dias mais recentes até a pessoa pedir todos.
@@ -46,14 +43,11 @@ export default function PartnerPanel() {
 
   const signOut = async () => { await supabase.auth.signOut(); qc.clear(); };
 
-  const themeButton = (
-    <IconButton label={dark ? "Usar tema claro" : "Usar tema escuro"} variant="float" size="lg" onClick={toggleTheme}>
-      {dark ? <Sun aria-hidden /> : <Moon aria-hidden />}
-    </IconButton>
-  );
+  // O painel da sub é sempre escuro (tema da sub): sem botão de tema.
+  const themeButton = null;
   const head = (
     <Helmet>
-      <title>Sócio · CoinPag</title>
+      <title>Sócio · CoinPag Sub</title>
       <meta name="robots" content="noindex,nofollow" />
     </Helmet>
   );
@@ -87,7 +81,7 @@ export default function PartnerPanel() {
     <CnRoot area="admin" canvas className="pt">
       {head}
       <header className="pt-top">
-        <div className="pt-brand"><BrandLogo size={36} withWordmark variant="classic" /><span className="pt-role">Sócio</span></div>
+        <div className="pt-brand"><BrandLogo size={32} withWordmark /><span className="pt-role">Sócio</span></div>
         <nav aria-label="Seções" className="pt-tabs">
           {tabs.map((t) => (
             <button key={t.id} type="button" onClick={() => setTab(t.id)} aria-current={tab === t.id ? "page" : undefined} className="pt-tab">
@@ -183,7 +177,7 @@ function PartnerLogin({ head, themeButton }: { head: React.ReactNode; themeButto
     <CnRoot area="admin" canvas className="pt">
       {head}
       <header className="pt-top">
-        <div className="pt-brand"><BrandLogo size={36} withWordmark variant="classic" /><span className="pt-role">Sócio</span></div>
+        <div className="pt-brand"><BrandLogo size={32} withWordmark /><span className="pt-role">Sócio</span></div>
         <div className="pt-actions">{themeButton}</div>
       </header>
       <main className="pt-login">
@@ -191,13 +185,13 @@ function PartnerLogin({ head, themeButton }: { head: React.ReactNode; themeButto
           <span className="pt-login-chip">Área do sócio</span>
           <p className="pt-login-big">Os números da plataforma, sem acesso às contas.</p>
           <ul className="pt-login-list">
-            <li><BarChart3 size={18} /> Métricas da plataforma, só leitura</li>
+            <li><BarChart3 size={18} /> Métricas da sub, só leitura</li>
             <li><Send size={18} /> Pedidos ao dono, com a resposta aqui</li>
           </ul>
         </section>
         <div className="pt-login-card">
           <h1 className="pt-login-title">Entrar</h1>
-          <p className="pt-login-sub">Métricas da plataforma e pedidos ao dono.</p>
+          <p className="pt-login-sub">Métricas da sub e pedidos ao dono.</p>
           <form onSubmit={(e) => void submit(e)} noValidate className="pt-form" aria-busy={busy}>
             {problem && <Notice tone="bad" title={problem} />}
             <Field label="E-mail" error={errors.email}>

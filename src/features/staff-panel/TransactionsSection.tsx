@@ -52,9 +52,9 @@ export default function TransactionsSection({ range }: { range: { from: Date; to
 
   return (
     <div className="stp">
-      <AdminPageHeader title="Vendas" subtitle={platform ? "Todas as tentativas de venda da plataforma no período, pagas ou não." : "Todas as tentativas de venda dos sellers da sua carteira no período, pagas ou não. Venda de antes do vínculo não aparece."} />
+      <AdminPageHeader title="Transações Pix" subtitle={platform ? "Todas as cobranças Pix da sub no período, pagas ou não." : "Todas as cobranças Pix das gateways da sua carteira no período, pagas ou não. O que veio antes do vínculo não aparece."} />
       <Card className="stp-card">
-        <CardHead title={q.data ? `${q.data.total.toLocaleString("pt-BR")} ${q.data.total === 1 ? "venda no período" : "vendas no período"}` : platform ? "Vendas da plataforma" : "Vendas da carteira"} />
+        <CardHead title={q.data ? `${q.data.total.toLocaleString("pt-BR")} ${q.data.total === 1 ? "cobrança no período" : "cobranças no período"}` : platform ? "Cobranças da sub" : "Cobranças da carteira"} />
         <Toolbar end={<>
           <SearchInput className="stp-search" label="Buscar vendas" placeholder="Seller, comprador ou ID da venda" value={text} onChange={(e) => setText(e.target.value)} maxLength={100} />
           {text && <Button variant="ghost" size="sm" icon={<X />} onClick={() => setText("")}>Limpar busca</Button>}
@@ -66,7 +66,7 @@ export default function TransactionsSection({ range }: { range: { from: Date; to
         ) : (
           <div aria-busy={q.isPlaceholderData || undefined} className={q.isPlaceholderData ? "stp-busy" : undefined}>
             <DataTable caption="Vendas da carteira" columns={columns} rows={rows} rowKey={(t) => t.id} empty={{ title: "Nada por aqui" }} />
-            <Pagination page={page} pageSize={q.data?.pageSize ?? 25} total={q.data?.total ?? 0} noun="vendas" onPageChange={setPage} busy={q.isFetching} />
+            <Pagination page={page} pageSize={q.data?.pageSize ?? 25} total={q.data?.total ?? 0} noun="cobranças" onPageChange={setPage} busy={q.isFetching} />
           </div>
         )}
       </Card>

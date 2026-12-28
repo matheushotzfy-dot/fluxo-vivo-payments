@@ -158,7 +158,7 @@ describe("painel da equipe", () => {
     expect(await screen.findByRole("button", { name: /Juliana Prado/ })).toBeInTheDocument();
     expect(screen.getByText("Sua carteira")).toBeInTheDocument();
     const nav = screen.getByRole("navigation", { name: "Seções do painel" });
-    expect(within(nav).getAllByRole("button").map((b) => b.textContent?.replace(/\d+$/, ""))).toEqual(["Carteira", "Sellers", "Vendas", "Suporte", "Comissão", "Pedidos ao dono"]);
+    expect(within(nav).getAllByRole("button").map((b) => b.textContent?.replace(/\d+$/, ""))).toEqual(["Carteira", "Gateways", "Transações Pix", "Suporte", "Comissão", "Pedidos ao dono"]);
     expect(calls("get_staff_portfolio_dashboard")[0]).toMatchObject({ _page: 1, _search: "" });
   });
 
@@ -167,7 +167,7 @@ describe("painel da equipe", () => {
     show("/gerentes/dashboard?s=comissao");
     expect(await screen.findByText(/aparecem aqui quando o dono liberar/)).toBeInTheDocument();
     const nav = screen.getByRole("navigation", { name: "Seções do painel" });
-    expect(within(nav).queryByRole("button", { name: /Vendas|Suporte|Comissão|Pedidos/ })).toBeNull();
+    expect(within(nav).queryByRole("button", { name: /Transações|Suporte|Comissão|Pedidos/ })).toBeNull();
   });
 
   it("funcionário trabalha a plataforma inteira: nada na tela fala em carteira", async () => {
@@ -175,8 +175,8 @@ describe("painel da equipe", () => {
     show();
     expect(await screen.findByRole("heading", { name: "Visão geral", level: 1 })).toBeInTheDocument();
     const nav = screen.getByRole("navigation", { name: "Seções do painel" });
-    expect(within(nav).getAllByRole("button").map((b) => b.textContent?.replace(/\d+$/, ""))).toEqual(["Visão geral", "Sellers", "Vendas", "Suporte"]);
-    expect(screen.getByText(/Todos os sellers da plataforma/)).toBeInTheDocument();
+    expect(within(nav).getAllByRole("button").map((b) => b.textContent?.replace(/\d+$/, ""))).toEqual(["Visão geral", "Gateways", "Transações Pix", "Suporte"]);
+    expect(screen.getByText(/Todas as gateways clientes da sub/)).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/carteira/i);
   });
 

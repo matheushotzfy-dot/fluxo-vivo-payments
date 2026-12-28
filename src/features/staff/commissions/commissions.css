@@ -21,9 +21,9 @@
   position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px 24px; align-items: end;
   padding: 20px 22px; border-radius: 26px; color: #fff;
   background:
-    radial-gradient(120% 90% at 100% 0%, rgba(87, 199, 255, .32), transparent 55%),
+    radial-gradient(120% 90% at 100% 0%, rgba(255, 122, 26, .32), transparent 55%),
     radial-gradient(80% 80% at 0% 100%, rgba(27, 91, 255, .35), transparent 60%),
-    linear-gradient(165deg, #0B2559, #071A3F 60%, #051230);
+    linear-gradient(180deg, #151517, #111113);
   box-shadow: 0 18px 40px -24px rgba(7, 26, 63, .9);
 }
 [data-cn] .cms-scene::after {

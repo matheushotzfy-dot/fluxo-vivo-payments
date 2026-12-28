@@ -15,7 +15,7 @@ html.pt-scroll #root { overflow: visible !important; height: auto !important; }
 [data-cn] .pt-tabs { display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: var(--cn-float); box-shadow: var(--cn-shadow-1); }
 [data-cn] .pt-tab { white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px 0 15px; border: 0; border-radius: 999px; background: none; color: rgb(var(--cn-ink-2)); font-size: 14px; font-weight: 650; cursor: pointer; transition: background var(--cn-fast), color var(--cn-fast); }
 [data-cn] .pt-tab:hover { background: rgb(var(--cn-surface-3)); color: rgb(var(--cn-ink)); }
-[data-cn] .pt-tab[aria-current="page"] { color: #fff; background: linear-gradient(100deg, #0B2559, #1B5BFF); box-shadow: 0 10px 22px -10px rgb(27 91 255 / .8); }
+[data-cn] .pt-tab[aria-current="page"] { color: #fff; background: linear-gradient(100deg, #18181B, #F56A08); box-shadow: 0 10px 22px -10px rgb(255 122 26 / .8); }
 [data-cn] .pt-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
 [data-cn] .pt-main { flex: 1; width: 100%; max-width: 1400px; margin: 0 auto; padding-top: 22px; display: flex; flex-direction: column; gap: var(--cn-gap); }
 [data-cn] .pt-head { display: flex; flex-direction: column; gap: 4px; }
@@ -31,15 +31,15 @@ html.pt-scroll #root { overflow: visible !important; height: auto !important; }
 [data-cn] .pt-login { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: 24px; align-items: stretch; width: 100%; max-width: 1080px; margin: auto; padding: 32px 28px 56px; }
 [data-cn] .pt-login-scene {
   position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 18px; min-height: 440px; padding: 34px; border-radius: 32px; color: #fff;
-  background: radial-gradient(360px 260px at 90% 0%, rgb(87 199 255 / .4), transparent 70%), linear-gradient(165deg, #0B2559, #071A3F 60%, #051230);
-  box-shadow: 0 0 0 1px rgb(255 255 255 / .06) inset, 0 40px 70px -34px rgb(5 18 48 / .7);
+  background: radial-gradient(360px 260px at 90% 0%, rgb(255 154 77 / .4), transparent 70%), linear-gradient(180deg, #151517, #111113);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / .06) inset, 0 40px 70px -34px rgb(0 0 0 / .7);
 }
-[data-cn] .pt-login-scene::after { content: ""; position: absolute; z-index: -1; right: -80px; top: -60px; width: 280px; height: 280px; border-radius: 68px; transform: rotate(45deg); border: 1px solid rgb(139 219 255 / .2); box-shadow: 0 0 0 34px rgb(139 219 255 / .04), 0 0 0 35px rgb(139 219 255 / .1); }
+[data-cn] .pt-login-scene::after { content: ""; position: absolute; z-index: -1; right: -80px; top: -60px; width: 280px; height: 280px; border-radius: 68px; transform: rotate(45deg); border: 1px solid rgb(255 154 77 / .2); box-shadow: 0 0 0 34px rgb(255 154 77 / .04), 0 0 0 35px rgb(255 154 77 / .1); }
 [data-cn] .pt-login-chip { align-self: flex-start; display: inline-flex; align-items: center; height: 30px; padding: 0 13px; border-radius: 999px; background: rgb(255 255 255 / .12); box-shadow: 0 0 0 1px rgb(255 255 255 / .16) inset; font-size: 12.5px; font-weight: 650; }
 [data-cn] .pt-login-big { max-width: 16ch; font-family: var(--cn-font-display); font-size: 38px; font-weight: 800; line-height: 1.02; letter-spacing: -.045em; }
 [data-cn] .pt-login-list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; font-size: 14px; color: #C9D6F2; }
 [data-cn] .pt-login-list li { display: flex; align-items: center; gap: 10px; }
-[data-cn] .pt-login-list svg { color: #57C7FF; }
+[data-cn] .pt-login-list svg { color: #FF9A4D; }
 [data-cn] .pt-login-card { display: flex; flex-direction: column; justify-content: center; padding: 36px 34px; border-radius: 32px; background: rgb(var(--cn-surface)); box-shadow: var(--cn-shadow-1); }
 [data-cn] .pt-login-title { font-family: var(--cn-font-display); font-size: 30px; font-weight: 800; letter-spacing: -.035em; }
 [data-cn] .pt-login-sub { margin-top: 6px; font-size: 14px; color: rgb(var(--cn-ink-3)); }

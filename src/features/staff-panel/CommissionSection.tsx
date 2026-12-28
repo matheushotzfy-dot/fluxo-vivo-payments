@@ -69,12 +69,12 @@ export default function CommissionSection({ data, range }: { data: Portfolio; ra
   return (
     <div className="stp">
       <AdminPageHeader title="Comissão"
-        subtitle={data.commissionPct !== null ? `Você recebe ${data.commissionPct.toLocaleString("pt-BR")}% da taxa que cada venda paga da carteira gera. Reembolso e chargeback estornam a comissão daquela venda.` : "O dono ainda não definiu o seu percentual de comissão."} />
+        subtitle={data.commissionPct !== null ? `Você recebe ${data.commissionPct.toLocaleString("pt-BR")}% da tarifa que cada cobrança paga da carteira gera. Devolução e MED estornam a comissão daquela cobrança.` : "O dono ainda não definiu o seu percentual de comissão."} />
 
       <MetricStrip label="Sua comissão" columns={4} items={[
         { label: "Saldo", icon: <Wallet />, tone: "blue", featured: true, value: <Money size="lg" value={m.commissionBalance} />, foot: "comissão acumulada menos o já pago" },
         { label: "Pode pedir", icon: <Send />, tone: "teal", value: <Money size="lg" value={available} />, foot: pendingTotal > 0 ? <><Money value={pendingTotal} /> já pedidos</> : "nada pedido em aberto" },
-        { label: "Gerada no período", icon: <Coins />, tone: "sky", value: <Money size="lg" value={m.commissionGenerated} />, foot: "comissão das vendas pagas" },
+        { label: "Gerada no período", icon: <Coins />, tone: "sky", value: <Money size="lg" value={m.commissionGenerated} />, foot: "comissão das cobranças pagas" },
         { label: "Estornada no período", icon: <History />, tone: m.commissionReversed > 0 ? "coral" : "slate", value: <Money size="lg" value={m.commissionReversed} tone={m.commissionReversed > 0 ? "bad" : undefined} />, foot: "reembolso e chargeback" },
       ]} />
 

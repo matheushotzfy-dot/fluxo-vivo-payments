@@ -2,9 +2,8 @@ import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { endOfDay, startOfDay, subDays } from "date-fns";
-import { Coins, CreditCard, Gauge, LifeBuoy, LogOut, Moon, RefreshCw, Send, Sun, Users, type LucideIcon } from "lucide-react";
+import { Coins, CreditCard, Gauge, LifeBuoy, LogOut, RefreshCw, Send, Users, type LucideIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { useTheme } from "@/hooks/useTheme";
 import { useSellerSkin } from "@/hooks/useSellerSkin";
 import { useIdleLogout } from "@/hooks/useIdleLogout";
 import { useMinWidth } from "@/hooks/useMinWidth";
@@ -36,9 +35,9 @@ export function sectionsFor(p: Pick<Portfolio, "role" | "flags"> | null): NavEnt
   const platform = p?.role === "employee";
   const all: (NavEntry & { show: boolean })[] = [
     { id: "carteira", label: platform ? "Visão geral" : "Carteira", icon: Gauge, hint: platform ? "A plataforma no período" : "Sua carteira no período", show: true },
-    { id: "sellers", label: "Sellers", icon: Users, hint: platform ? "Todos os sellers da plataforma" : "Sellers da sua carteira", show: true },
-    { id: "vendas", label: "Vendas", icon: CreditCard, hint: platform ? "Vendas da plataforma" : "Vendas da carteira", show: !!p?.flags.viewTransactions },
-    { id: "suporte", label: "Suporte", icon: LifeBuoy, hint: "Chamados dos sellers", show: !!p?.flags.viewSupport },
+    { id: "sellers", label: "Gateways", icon: Users, hint: platform ? "Todas as gateways clientes" : "Gateways da sua carteira", show: true },
+    { id: "vendas", label: "Transações Pix", icon: CreditCard, hint: platform ? "Cobranças de toda a sub" : "Cobranças da carteira", show: !!p?.flags.viewTransactions },
+    { id: "suporte", label: "Suporte", icon: LifeBuoy, hint: "Chamados das gateways", show: !!p?.flags.viewSupport },
     { id: "comissao", label: "Comissão", icon: Coins, hint: "Seu saldo e pagamentos", show: p?.role === "manager" },
     { id: "pedidos", label: "Pedidos ao dono", icon: Send, hint: "Pedidos que só o dono aprova", show: p?.role === "manager" },
   ];
@@ -63,7 +62,6 @@ export default function StaffPanel() {
   }, []);
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const { theme, toggleTheme } = useTheme();
   const [params, setParams] = useSearchParams();
   const [range, setRange] = useState(() => ({ from: startOfDay(subDays(new Date(), 29)), to: endOfDay(new Date()) }));
   const [search, setSearch] = useState("");
@@ -116,15 +114,13 @@ export default function StaffPanel() {
   };
 
   const refreshAll = () => { void qc.invalidateQueries({ queryKey: ["staff-portfolio"] }); void qc.invalidateQueries({ queryKey: ["staff-seller"] }); void qc.invalidateQueries({ queryKey: ["staff-tx"] }); void qc.invalidateQueries({ queryKey: ["staff-commission"] }); };
-  const themeLabel = theme === "dark" ? "Tema claro" : "Tema escuro";
 
   const platform = data?.role === "employee";
   const kyc = data?.metrics.kycPending ?? 0;
   const canReview = !!data && (data.flags.approveKyc || data.flags.rejectKyc);
 
-  const ThemeIcon = theme === "dark" ? Sun : Moon;
   const who = me.data || (data ? ROLE_LABEL[data.role] : "Equipe");
-  const scopeLabel = data ? (platform ? "Toda a plataforma" : "Sellers da carteira") : "Painel da equipe";
+  const scopeLabel = data ? (platform ? "Toda a sub" : "Gateways da carteira") : "Painel da equipe";
   // Barra de baixo: até três seções; o resto vai para o "Mais".
   const barSections = sections.slice(0, 3);
   const moreSections = sections.slice(3);
@@ -135,7 +131,7 @@ export default function StaffPanel() {
     <NavIsland
       label="Menu do painel da equipe"
       className="adx-island"
-      brand={<><BrandLogo size={34} withWordmark inverse plate={false} variant="classic" /><span className="adx-island-tag">equipe</span></>}
+      brand={<><BrandLogo size={30} withWordmark /><span className="adx-island-tag">Equipe</span></>}
       foot={<>
         {canReview && kyc > 0 && (
           <button type="button" className="adx-island-queue" onClick={() => go("sellers")}>
@@ -148,7 +144,6 @@ export default function StaffPanel() {
           <NavUser avatar={<Avatar name={who} />} name={who} status={scopeLabel} aria-label="Conta e preferências" />
         }>
           <MenuLabel>{data ? ROLE_LABEL[data.role] : "Equipe"}</MenuLabel>
-          <MenuItem icon={<ThemeIcon />} onSelect={toggleTheme}>{themeLabel}</MenuItem>
           <MenuSeparator />
           <MenuItem icon={<LogOut />} tone="danger" onSelect={() => void logout()}>Sair do painel</MenuItem>
         </Menu>
@@ -186,7 +181,7 @@ export default function StaffPanel() {
         <main className="cn-page adx-page stx-root">
           <header className="adx-top">
             <div className="adx-top-lead">
-              <span className="cn-brand-tile"><BrandLogo size={28} plate={false} inverse variant="classic" /></span>
+              <span className="cn-brand-tile"><BrandLogo size={28} /></span>
               <div className="min-w-0">
                 <p className="adx-top-eyebrow">{scopeLabel}</p>
                 <p className="adx-top-title">{current?.label ?? (platform ? "Visão geral" : "Carteira")}</p>
@@ -200,7 +195,6 @@ export default function StaffPanel() {
               <IconButton label="Atualizar" title="Atualizar agora. O painel também atualiza sozinho a cada minuto." variant="float" size="lg" onClick={refreshAll} disabled={q.isFetching} className="adx-orb">
                 <RefreshCw className={cn(q.isFetching && "animate-spin")} />
               </IconButton>
-              <IconButton label={themeLabel} title={themeLabel} variant="float" size="lg" onClick={toggleTheme} className="adx-orb adx-orb--wide"><ThemeIcon /></IconButton>
               <IconButton label="Sair do painel" title="Sair" variant="float" size="lg" onClick={() => void logout()} className="adx-orb adx-orb--wide"><LogOut /></IconButton>
             </div>
           </header>
@@ -239,7 +233,6 @@ export default function StaffPanel() {
           ))}
         </div>
         <div className="stx-more-foot">
-          <Button variant="ghost" size="sm" icon={<ThemeIcon />} onClick={toggleTheme}>{themeLabel}</Button>
           <Button variant="danger-quiet" size="sm" icon={<LogOut />} onClick={() => void logout()}>Sair do painel</Button>
         </div>
       </Dialog>

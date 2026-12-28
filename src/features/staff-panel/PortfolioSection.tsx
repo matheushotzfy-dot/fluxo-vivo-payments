@@ -32,14 +32,14 @@ export function PortfolioSection({ data, loading, range, onOpenSeller, onGo, nam
     <div className="stp">
       <AdminPageHeader
         title={name ? `${greeting()}, ${name}` : platform ? "Visão geral" : "Sua carteira"}
-        subtitle={platform ? `Todos os sellers da plataforma e o que fizeram de ${day(range.from)} a ${day(range.to)}. O que você pode abrir e fazer depende das permissões que o dono marcou para você.` : `Sellers ligados a você e o que fizeram de ${day(range.from)} a ${day(range.to)}. Só conta o que aconteceu depois que cada seller entrou na sua carteira.`}
+        subtitle={platform ? `Todas as gateways clientes da sub e o que fizeram de ${day(range.from)} a ${day(range.to)}. O que você pode abrir e fazer depende das permissões que o dono marcou para você.` : `Gateways ligadas a você e o que fizeram de ${day(range.from)} a ${day(range.to)}. Só conta o que aconteceu depois que cada gateway entrou na sua carteira.`}
         status={data ? { tone: "neutral", label: ROLE_LABEL[data.role] } : undefined}
       />
 
       <MetricStrip label="Resumo da carteira" columns={4} items={[
         { label: "Sellers", icon: <Users />, tone: "blue", loading: busy, value: m ? int(m.sellers) : "—", foot: m ? (m.kycPending > 0 ? `${int(m.kycPending)} esperando verificação` : platform ? "contas na plataforma" : "todos na carteira") : pending, onClick: data ? () => onGo("sellers") : undefined },
         { label: "Vendas pagas", icon: <CreditCard />, tone: "sky", loading: busy, value: m ? int(m.sales) : "—", foot: m ? (m.sales > 0 ? <>ticket médio <Money value={m.ticket} /></> : "nenhuma no período") : pending, onClick: data?.flags.viewTransactions ? () => onGo("vendas") : undefined },
-        { label: "Volume pago", icon: <Receipt />, tone: "teal", featured: true, loading: busy, value: m ? <Money size="lg" value={m.volume} /> : "—", foot: m ? "valor bruto das vendas pagas" : pending },
+        { label: "Volume pago", icon: <Receipt />, tone: "teal", featured: true, loading: busy, value: m ? <Money size="lg" value={m.volume} /> : "—", foot: m ? "valor bruto das cobranças pagas" : pending },
         { label: "Contestações", icon: <AlertTriangle />, tone: risk > 0 ? "amber" : "slate", loading: busy, value: m ? int(risk) : "—",
           foot: m ? (risk > 0 ? [plural(m.refunds, "reembolso", "reembolsos"), plural(m.chargebacks, "chargeback", "chargebacks"), plural(m.med, "MED", "MED")].filter(Boolean).join(", ") : "nenhuma no período") : pending },
       ]} />
@@ -47,7 +47,7 @@ export function PortfolioSection({ data, loading, range, onOpenSeller, onGo, nam
       <div className="stp-split">
         <Card className="stp-card">
           <CardHead title="Verificações esperando"
-            description={canReview ? `Sellers${platform ? "" : " da carteira"} que enviaram documentos. Abra para conferir e decidir.` : `Sellers${platform ? "" : " da carteira"} que enviaram documentos. Quem decide é o dono, a não ser que ele libere a verificação para você.`} />
+            description={canReview ? `Gateways${platform ? "" : " da carteira"} que enviaram documentos. Abra para conferir e decidir.` : `Gateways${platform ? "" : " da carteira"} que enviaram documentos. Quem decide é o dono, a não ser que ele libere a verificação para você.`} />
           {!data ? (
             busy ? <SkeletonRows rows={3} className="stp-pad" /> : <p className="stp-note">{pending}</p>
           ) : data.kycQueue.length === 0 ? (
@@ -69,7 +69,7 @@ export function PortfolioSection({ data, loading, range, onOpenSeller, onGo, nam
         </Card>
 
         <Card className="stp-card">
-          <CardHead title="Quem mais vendeu" description={platform ? "Volume pago no período, entre todos os sellers." : "Volume pago no período, entre os sellers da carteira."}
+          <CardHead title="Quem mais movimentou" description={platform ? "Volume pago no período, entre todas as gateways." : "Volume pago no período, entre as gateways da carteira."}
             action={data ? <Button size="sm" variant="soft" onClick={() => onGo("sellers")}>Ver todos</Button> : undefined} />
           {!data ? (
             busy ? <SkeletonRows rows={4} className="stp-pad" /> : <p className="stp-note">{pending}</p>
@@ -94,7 +94,7 @@ export function PortfolioSection({ data, loading, range, onOpenSeller, onGo, nam
 
       {data?.role === "manager" && (
         <Card className="stp-card stp-commission">
-          <CardHead title="Sua comissão" description={data.commissionPct !== null ? `${data.commissionPct.toLocaleString("pt-BR")}% da taxa das vendas pagas da carteira.` : "O dono ainda não definiu o seu percentual de comissão."}
+          <CardHead title="Sua comissão" description={data.commissionPct !== null ? `${data.commissionPct.toLocaleString("pt-BR")}% da tarifa das cobranças pagas da carteira.` : "O dono ainda não definiu o seu percentual de comissão."}
             action={<Button size="sm" variant="soft" icon={<Coins />} onClick={() => onGo("comissao")}>Abrir</Button>} />
           <dl className="stp-figures">
             <div><dt>Disponível</dt><dd><Money size="lg" value={data.metrics.commissionBalance} /></dd></div>

@@ -33,7 +33,7 @@
 [data-cn] .stp-row-end--stack small { font-size: 12px; color: rgb(var(--cn-ink-3)); }
 [data-cn] .stp-row-go { width: 16px; height: 16px; flex: none; color: rgb(var(--cn-ink-4)); }
 [data-cn] .stp-rank { display: grid; place-items: center; width: 26px; height: 26px; flex: none; border-radius: 50%; font-size: 12px; font-weight: 800; color: rgb(var(--cn-ink-3)); background: rgb(var(--cn-surface-2)); }
-[data-cn] .stp-rank[data-top] { color: #fff; background: linear-gradient(135deg, #57C7FF, #1B5BFF); }
+[data-cn] .stp-rank[data-top] { color: #fff; background: var(--cn-grad); }
 
 /* Comissão */
 [data-cn] .stp-figures { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); padding: 4px var(--cn-pad) var(--cn-pad); }

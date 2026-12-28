@@ -32,7 +32,7 @@ export function SellersSection({ data, loading, fetching, search, page, onSearch
   const rows = data?.sellers ?? [];
   const columns: Column<Row>[] = [
     {
-      key: "who", header: "Seller", primary: true,
+      key: "who", header: "Gateway", primary: true,
       cell: (s) => <Cell lead={<Avatar shape="soft" name={s.name} />} main={s.name}
         sub={<>{s.email ?? "Sem e-mail"}{s.since && <span className="stp-since">{platform ? `Conta criada em ${day(s.since)}` : `Na carteira desde ${day(s.since)}`}</span>}</>} />,
     },
@@ -48,7 +48,7 @@ export function SellersSection({ data, loading, fetching, search, page, onSearch
 
   return (
     <div className="stp">
-      <AdminPageHeader title="Sellers" subtitle={platform ? "Todos os sellers da plataforma e quanto venderam no período. Abra um seller para ver a ficha e o que você pode fazer por ele." : "Quem está na sua carteira, desde quando, e quanto vendeu no período. Abra um seller para ver a ficha e o que você pode fazer por ele."} />
+      <AdminPageHeader title="Gateways" subtitle={platform ? "Todas as gateways clientes da sub e quanto movimentaram no período. Abra uma gateway para ver a ficha e o que você pode fazer por ela." : "As gateways da sua carteira, desde quando, e quanto movimentaram no período. Abra uma gateway para ver a ficha e o que você pode fazer por ela."} />
       <Card className="stp-card">
         <CardHead title={data ? `${int(data.metrics.sellers)} ${data.metrics.sellers === 1 ? "seller" : "sellers"} ${platform ? "na plataforma" : "na carteira"}` : platform ? "Sellers da plataforma" : "Sellers da carteira"}
           action={fetching && !loading ? <Spinner label="Atualizando" /> : undefined} />
@@ -58,11 +58,11 @@ export function SellersSection({ data, loading, fetching, search, page, onSearch
         </>} />
         {loading && !data ? <SkeletonRows rows={6} className="stp-pad" /> : rows.length === 0 ? (
           <EmptyState className="stp-empty" title={search ? "Ninguém com essa busca" : platform ? "Nenhum seller cadastrado" : "Sua carteira está vazia"}
-            text={search ? "Confira o nome ou o e-mail." : platform ? "Quando alguém criar conta, aparece aqui." : "O dono é quem liga sellers a você. Quando ligar, eles aparecem aqui."} />
+            text={search ? "Confira o nome ou o e-mail." : platform ? "Quando alguém criar conta, aparece aqui." : "O dono é quem liga gateways a você. Quando ligar, elas aparecem aqui."} />
         ) : (
           <div aria-busy={fetching || undefined} className={fetching ? "stp-busy" : undefined}>
             <DataTable caption={platform ? "Sellers da plataforma" : "Sellers da carteira"} columns={columns} rows={rows} rowKey={(s) => s.id} onRowClick={(s) => onOpen(s.id)} empty={{ title: "Nada por aqui" }} />
-            <Pagination page={page} pageSize={data?.pageSize ?? 25} total={data?.total ?? 0} noun="sellers" onPageChange={onPage} busy={fetching} />
+            <Pagination page={page} pageSize={data?.pageSize ?? 25} total={data?.total ?? 0} noun="gateways" onPageChange={onPage} busy={fetching} />
           </div>
         )}
       </Card>
