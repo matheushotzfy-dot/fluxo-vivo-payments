@@ -32,7 +32,11 @@ const PAGE = 25;
 const brl = (v: number) => `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const int = (v: number) => v.toLocaleString("pt-BR");
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }) : "—");
-const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "—");
+const day = (iso: string | null) => {
+  if (!iso) return "—";
+  const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso); // dia sem hora (o dia de São Paulo que o servidor gravou): não passa por fuso
+  return d ? `${d[3]}/${d[2]}/${d[1]}` : new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+};
 const tone = (t: OpTone) => (t === "neutral" ? "neutral" : t);
 const left = (iso: string | null) => {
   if (!iso) return { text: "sem prazo", tone: "neutral" as OpTone };
@@ -98,7 +102,7 @@ export function CompaniesQueue({ onGo }: { onGo?: (to: OpLink) => void }) {
         { icon: FileText, tone: "warn", label: "Em análise", value: s ? int(s.em_analise) : "—", note: s?.oldestWaitingAt ? `Mais antiga de ${day(s.oldestWaitingAt)}` : "Nenhuma esperando" },
         { icon: CalendarClock, tone: "run", label: "Com pendência", value: s ? int(s.pendencia) : "—", note: "Esperando a gateway corrigir" },
         { icon: Building2, tone: "ok", label: "Ativas", value: s ? int(s.ativa) : "—", note: "Conta de produção liberada" },
-        { icon: Ban, tone: "bad", label: "Bloqueadas e encerradas", value: s ? int(s.bloqueada + s.encerrada) : "—", note: s ? `${int(s.bloqueada)} bloqueadas, ${int(s.encerrada)} encerradas` : undefined },
+        { icon: Ban, tone: "bad", label: "Bloqueadas e encerradas", value: s ? int(s.bloqueada + s.encerrada) : "—", note: s ? `${int(s.bloqueada)} ${s.bloqueada === 1 ? "bloqueada" : "bloqueadas"}, ${int(s.encerrada)} ${s.encerrada === 1 ? "encerrada" : "encerradas"}` : undefined },
       ]} />
       <ListCard
         head={<>
@@ -232,19 +236,19 @@ const SUB_STATUS: Record<string, { label: string; tone: OpTone }> = {
 };
 const KYC_LABEL: Record<string, string> = { pendente: "KYC pendente", basico: "KYC básico", aprovado: "KYC aprovado", recusado: "KYC recusado" };
 
-export function SubaccountsAdmin({ onGo }: { onGo?: (to: OpLink) => void }) {
+export function SubaccountsAdmin({ onGo, companyId, embedded }: { onGo?: (to: OpLink) => void; companyId?: string; embedded?: boolean }) {
   const [status, setStatus] = useState("todas");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  const q = useSubAdminQuery("sub_admin_subaccounts_page", { _status: status, _search: search.trim() || null, _page: page, _page_size: PAGE, _company: null }, parseSubaccountsPage);
+  const q = useSubAdminQuery("sub_admin_subaccounts_page", { _status: status, _search: search.trim() || null, _page: page, _page_size: PAGE, _company: companyId ?? null }, parseSubaccountsPage);
   const act = useSubAdminActions();
   const { run, dialogs } = useStaffAction();
   const s = q.data?.summary;
   return (
     <CnRoot area="admin" className="sa">
-      <AdminPageHeader title="Subcontas" subtitle="As subcontas que as gateways abrem para as gateways delas. A CoinPag Sub analisa o KYC, ativa e bloqueia quando precisa; o bloqueio da CoinPag a gateway não tira." />
+      {!embedded && <AdminPageHeader title="Subcontas" subtitle="As subcontas que as gateways abrem para os clientes delas. A CoinPag Sub analisa o KYC, ativa e bloqueia quando precisa; o bloqueio da CoinPag a gateway não tira." />}
       <Stats items={[
-        { icon: Users, tone: "or", label: "Subcontas", value: s ? int(s.total) : "—", note: "Em produção, de todas as gateways" },
+        { icon: Users, tone: "or", label: "Subcontas", value: s ? int(s.total) : "—", note: companyId ? "Em produção, desta gateway" : "Em produção, de todas as gateways" },
         { icon: FileText, tone: "warn", label: "Em análise", value: s ? int(s.analise) : "—", note: "Esperando o KYC" },
         { icon: Check, tone: "ok", label: "Ativas", value: s ? int(s.ativa) : "—" },
         { icon: Lock, tone: "bad", label: "Bloqueadas", value: s ? int(s.bloqueada) : "—", note: "Pela gateway ou pela CoinPag" },
@@ -263,14 +267,14 @@ export function SubaccountsAdmin({ onGo }: { onGo?: (to: OpLink) => void }) {
             : q.data!.items.length === 0 ? <div className="sa-pad"><EmptyState title="Nenhuma subconta aqui." text={search ? "Confira o que foi digitado." : "Quando uma gateway criar subcontas, elas aparecem aqui."} /></div>
               : (
                 <table data-table="wide">
-                  <thead><tr><th>Subconta</th><th className="oc-h">Gateway</th><th className="oc-n oc-h">Saldo</th><th className="oc-n oc-h">Pix em 30 dias</th><th>Situação</th><th aria-label="Ações" /></tr></thead>
+                  <thead><tr><th>Subconta</th><th className="oc-h">{companyId ? "E-mail" : "Gateway"}</th><th className="oc-n oc-h">Saldo</th><th className="oc-n oc-h">Pix em 30 dias</th><th>Situação</th><th aria-label="Ações" /></tr></thead>
                   <tbody>
                     {q.data!.items.map((x) => {
                       const st = SUB_STATUS[x.status] ?? { label: x.status, tone: "neutral" as OpTone };
                       return (
                         <tr key={x.id}>
                           <td><div className="sa-two"><b>{x.name}</b><small>{x.ref ?? "—"}, {x.doc ?? "sem documento"}</small></div></td>
-                          <td className="oc-h"><GatewayLink c={x.company} onGo={onGo} /></td>
+                          <td className="oc-h">{companyId ? <span className="sa-muted">{x.email ?? "—"}</span> : <GatewayLink c={x.company} onGo={onGo} />}</td>
                           <td className="oc-n oc-h"><div className="sa-two sa-two--end"><b>{brl(x.balance)}</b><small>{x.blocked > 0 ? `${brl(x.blocked)} bloqueados` : x.toSettle > 0 ? `${brl(x.toSettle)} a liberar` : ""}</small></div></td>
                           <td className="oc-n oc-h"><div className="sa-two sa-two--end"><b>{brl(x.volume30)}</b><small>{int(x.count30)} Pix{x.medOpen ? `, ${x.medOpen} MED` : ""}</small></div></td>
                           <td><div className="sa-two"><StatusChip tone={tone(st.tone)}>{st.label}</StatusChip><small>{KYC_LABEL[x.kyc] ?? x.kyc}{x.blockOrigin === "coinpag" ? ", pela CoinPag" : x.blockOrigin === "cliente" ? ", pela gateway" : ""}</small></div></td>
@@ -371,7 +375,7 @@ export function SettlementsAdmin({ onGo }: { onGo?: (to: OpLink) => void }) {
         <section className="cn-card oc-pad sa-buckets" aria-label="Saldos das gateways por balde">
           <div className="oc-hd"><h3>Saldos das gateways</h3><p>Soma do livro-razão de todas as gateways e subcontas</p></div>
           <dl>{BUCKET_LABEL.map(([k, l]) => <div key={k}><dt>{l}</dt><dd>{brl(b[k])}</dd></div>)}</dl>
-          <p className="sa-muted">A conferência contra o saldo guardado na instituição parceira começa quando a conta na parceira estiver ligada.</p>
+          <p className="sa-muted">A conferência com o saldo guardado na instituição parceira fica em Conciliação com a parceira, uma vez por dia.</p>
         </section>
       )}
       <ListCard
@@ -574,10 +578,9 @@ export function RulesDialog({ company, onClose }: { company: Pick<Company, "id" 
         footer={<><Button variant="ghost" type="button" onClick={onClose}>Cancelar</Button><Button variant="primary" type="submit" disabled={!ok}>Continuar</Button></>}>
         <div className="sa-form">
           <h3 className="sa-h3">Envios Pix</h3>
-          <div className="cn-form-cols">{fld("perTx", "Por envio", "Em branco = sem limite")}{fld("daily", "Por dia", "Soma dos envios do dia (São Paulo)")}</div>
-          <div className="cn-form-cols">{fld("nightly", "À noite", "Das 20h às 6h; a gateway pode usar menos")}<span /></div>
+          <div className="sa-cols sa-cols--3">{fld("perTx", "Por envio", "Em branco = sem limite")}{fld("daily", "Por dia", "Soma dos envios do dia (São Paulo)")}{fld("nightly", "À noite", "Das 20h às 6h; a gateway pode usar menos")}</div>
           <h3 className="sa-h3">Liquidação do que ela recebe</h3>
-          <div className="cn-form-cols cn-form-cols--3">{fld("days", "Prazo D+N", "Dias até cair no disponível", false)}{fld("pct", "Reserva (%)", "Parte de cada Pix que fica presa", false)}{fld("rdays", "Dias da reserva", "Quando a reserva é solta", false)}</div>
+          <div className="sa-cols sa-cols--3">{fld("days", "Prazo D+N", "Dias até cair no disponível", false)}{fld("pct", "Reserva (%)", "Parte de cada Pix que fica presa", false)}{fld("rdays", "Dias da reserva", "Quando a reserva é solta", false)}</div>
         </div>
       </Dialog>
       {dialogs}
@@ -602,7 +605,7 @@ export function ReconAdmin() {
             { icon: Landmark, tone: last ? tone(RECON_STATUS[last.status].tone) : "neutral", label: "Última conferência", value: last ? RECON_STATUS[last.status].label : "Nenhuma ainda", note: last ? `${day(last.day)}, ${when(last.checkedAt)}` : "Roda uma vez por dia" },
             { icon: Wallet, tone: "neutral", label: "Saldo na parceira", value: last?.partnerTotal != null ? brl(last.partnerTotal) : "—", note: last?.partnerTotal != null ? `${brl(last.partnerBlocked ?? 0)} bloqueados lá` : "Sem leitura da parceira" },
             { icon: Building2, tone: "or", label: "O que a Sub deve agora", value: brl(expectedNow), note: `${brl(n!.clients)} das gateways` },
-            { icon: TriangleAlert, tone: last?.diff ? "bad" : "ok", label: "Diferença", value: last?.diff != null ? brl(last.diff) : "—", note: n!.ledgerMismatches > 0 ? `${int(n!.ledgerMismatches)} caixinhas não batem com o razão` : "O razão fecha em todas as caixinhas" },
+            { icon: TriangleAlert, tone: !last || !last.diff ? "ok" : last.status === "com_pendencias" ? "warn" : "bad", label: "Diferença", value: last?.diff != null ? brl(last.diff) : "—", note: n!.ledgerMismatches > 0 ? `${int(n!.ledgerMismatches)} caixinhas não batem com o razão` : "O razão fecha em todas as caixinhas" },
           ]} />
           <section className="cn-card oc-pad sa-buckets" aria-label="Agora">
             <div className="oc-hd"><h3>Agora</h3><p>Números do razão neste momento, sem esperar a conferência do dia</p></div>

@@ -138,6 +138,7 @@ export function withCompany(f: FichaData, c: CompanyDetail): FichaData {
   const facts = f.facts.filter((x) => !["CPF", "CNPJ", "Conta"].includes(x.label));
   return {
     ...f,
+    companyId: c.id,
     legalName: c.legalName, shortName: c.tradeName || c.legalName, status: { tone: st.tone, label: st.label },
     facts: [
       { label: "CNPJ", value: c.cnpj ?? "Não informado" },

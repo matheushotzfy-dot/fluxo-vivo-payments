@@ -41,9 +41,10 @@ const EXTRA = ["Vértice Pay", "Opala Pagamentos", "Rumo Checkout", "Fênix Pay"
   "Nuvem Checkout", "Brasa Pay", "Ponte Pagamentos", "Delta Recebe", "Aurum Pay", "Vela Pagamentos", "Órbita Pay", "Cais Pagamentos", "Faro Pay", "Mira Checkout", "Selo Pay", "Tríade Pagamentos",
   "Rota Pay", "Ágata Pagamentos", "Pulso Pay", "Riva Checkout", "Âmbar Pay", "Novo Rumo Pagamentos", "Trevo Pay", "Bússola Pay", "Ipanema Pagamentos", "Quartzo Pay", "Sextante Pay", "Arco Pagamentos", "Jade Checkout", "Zênite Pay", "Maré Alta Pay"];
 const QUEUE: Array<{ name: string; legal: string; status: "em_analise" | "pendencia"; h: number; docs: [number, number, number]; reason?: string }> = [
-  { name: "Lótus Pay", legal: "Lótus Pay Tecnologia em Pagamentos Ltda", status: "em_analise", h: 52, docs: [7, 0, 0] },
-  { name: "Caravela Pagamentos", legal: "Caravela Pagamentos Digitais Ltda", status: "em_analise", h: 30, docs: [7, 0, 0] },
-  { name: "Ônix Checkout", legal: "Ônix Checkout e Meios de Pagamento Ltda", status: "em_analise", h: 9, docs: [6, 0, 0] },
+  // as três mais antigas são as do cartão "KYB para aprovar" da Central
+  { name: "Vexa Pagamentos", legal: "Vexa Pagamentos Ltda", status: "em_analise", h: 50, docs: [7, 0, 0] },
+  { name: "Orbe Pay", legal: "Orbe Pay S.A.", status: "em_analise", h: 26, docs: [7, 0, 0] },
+  { name: "Trilha Meios de Pgto", legal: "Trilha Meios de Pagamento Ltda", status: "em_analise", h: 6, docs: [6, 0, 0] },
   { name: "Viva Recebe", legal: "Viva Recebe Serviços de Pagamento Ltda", status: "em_analise", h: 3, docs: [7, 0, 0] },
   { name: "Tropa Pay", legal: "Tropa Pay Ltda", status: "pendencia", h: 76, docs: [5, 2, 0], reason: "Contrato social ilegível. Envie de novo em PDF, com todas as páginas." },
   { name: "Ninho Pagamentos", legal: "Ninho Pagamentos Ltda", status: "pendencia", h: 120, docs: [6, 1, 0], reason: "Falta o documento com foto do sócio Paulo Andrade." },
@@ -140,9 +141,10 @@ function subaccountsPage(a: Args) {
     };
   });
   const st = String(a._status ?? "todas");
-  const rows = all.filter((s) => s.status !== "encerrada" || st === "encerrada").filter((s) => st === "todas" || s.status === st).filter((s) => has(a._search, s.name, s.id, s.email, s.doc_masked));
+  if (a._company && a._company !== exemplo.id) return { items: [], total: 0, summary: { total: 0, ativa: 0, analise: 0, bloqueada: 0, encerrada: 0 } };
+  const rows = all.filter((s) => st === "todas" || s.status === st).filter((s) => has(a._search, s.name, s.id, s.email, s.doc_masked));
   const n = (x: string) => all.filter((s) => s.status === x).length;
-  return { ...page(rows, a), summary: { total: all.length - n("encerrada"), ativa: n("ativa"), analise: n("analise"), bloqueada: n("bloqueada"), encerrada: n("encerrada") } };
+  return { ...page(rows, a), summary: { total: all.length, ativa: n("ativa"), analise: n("analise"), bloqueada: n("bloqueada"), encerrada: n("encerrada") } };
 }
 
 /* ── MED: as 3 da Gateway Exemplo + as das outras gateways (37 abertas, como na Central) ── */
@@ -277,7 +279,7 @@ function reconciliations(a: Args) {
       clients_cents: c(clients), sub_fees_cents: c(k === 0 ? SUB_FEES : own - UNIDENT + IN_FLIGHT), unidentified_cents: c(UNIDENT), transfers_in_flight_cents: c(k === 0 || status === "com_pendencias" ? IN_FLIGHT : 0),
       refunds_in_flight_cents: 0, expected_cents: c(clients + own), diff_cents: c(diff), ledger_mismatches: 0, pending_events: status === "com_pendencias" ? 2 : 0,
       note: status === "com_pendencias" ? "Há envios, devoluções ou avisos da parceira em andamento; a diferença pode ser deles. Conferir de novo depois."
-        : status === "divergente" ? "Tarifa da parceira de 26/12 lançada só no dia seguinte; resolvido na conferência seguinte." : null,
+        : status === "divergente" ? "Tarifa da parceira lançada só no dia seguinte; resolvido na conferência do outro dia." : null,
       checks: k === 0 ? 3 : 1, checked_at: k === 0 ? new Date(NOW - 120_000).toISOString() : new Date(NOW - k * 24 * H).toISOString(),
     };
   });

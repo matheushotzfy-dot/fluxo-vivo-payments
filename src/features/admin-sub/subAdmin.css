@@ -37,9 +37,11 @@
 [data-cn] .sa-rows > li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--cn-hair); flex-wrap: wrap; }
 [data-cn] .sa-rows > li:last-child { border-bottom: 0; }
 [data-cn] .sa-rows > li > b { font-size: 13px; color: rgb(var(--cn-ink)); font-weight: 600; }
-[data-cn] .sa-rows > li > span { font-size: 12px; color: rgb(var(--cn-ink-3)); flex: 1 1 200px; min-width: 0; }
+[data-cn] .sa-rows > li > span:not(.cn-st) { font-size: 12px; color: rgb(var(--cn-ink-3)); flex: 1 1 200px; min-width: 0; }
 [data-cn] .sa-rows--small > li { padding: 7px 0; }
 [data-cn] .sa-form { display: flex; flex-direction: column; gap: 12px; }
+[data-cn] .sa-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+[data-cn] .sa-cols--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 @media (max-width: 1279px) {
   [data-cn] .sa-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -50,8 +52,20 @@
   [data-cn] .sa-list-ft { padding: 10px 16px; }
   [data-cn] .sa-search { min-width: 0; max-width: none; margin-left: 0; flex-basis: 100%; }
   [data-cn] .sa-pad { padding: 8px 16px 18px; }
-  [data-cn] .sa-stat strong { font-size: 20px; }
+  [data-cn] .sa-stat strong { font-size: 17px; }
+  [data-cn] .sa-two--end b { white-space: nowrap; }
   [data-cn] .sa-buckets dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   [data-cn] .sa-kv { grid-template-columns: minmax(0, 1fr); }
-  [data-cn] .sa-two small { max-width: 180px; }
+  [data-cn] .sa-cols, [data-cn] .sa-cols--3 { grid-template-columns: minmax(0, 1fr); }
+  [data-cn] .sa-two small { max-width: none; }
+  [data-cn] .sa .oc-lbl { white-space: normal; }
+  [data-cn] .sa .oc-tbl td { white-space: normal; }
+  [data-cn] .sa .oc-tbl td:last-child { width: 1%; }
+  [data-cn] .sa .oc-tbl td:last-child:has(> .cn-btn), [data-cn] .sa .oc-tbl th:last-child:empty { display: none; }
+  [data-cn] .sa-acts { flex-wrap: wrap; }
 }
+
+/* Campo com "R$" na frente: o anel de foco é do grupo, não do campo de dentro (uma regra antiga dos diálogos do admin desenhava os dois). */
+[data-cn] .sa-form .cn-group > input.cn-input,
+[data-cn] .sa-form .cn-group > input.cn-input:focus,
+[data-cn] .sa-form .cn-group > input.cn-input:focus-visible { box-shadow: none !important; outline: none !important; border-color: transparent !important; background: transparent !important; }

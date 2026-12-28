@@ -13,6 +13,7 @@ import { OpChart, axisMoney, shortMoney } from "./OpChart";
 import { opIcon } from "./opIcons";
 import { initialsOf } from "./centralReal";
 import type { FichaData, OpTone } from "./types";
+import { SubaccountsAdmin } from "./SubAdminScreens";
 import "./central.css";
 import "./ficha.css";
 
@@ -112,7 +113,8 @@ export function GatewayFicha({ data, loading, error, onRetry, tab, onTab, sectio
       </section>
 
       {tab === "subaccounts" ? (
-        <NotYetCard icon={opIcon("users")} lead="As subcontas que esta gateway cria para as gateways dela aparecem aqui quando o livro-razão por subconta entrar no ar no servidor." points={["Saldo, situação e KYC de cada subconta", "Bloquear e liberar com motivo e senha", "MED e histórico por subconta"]} />
+        d.companyId ? <SubaccountsAdmin companyId={d.companyId} embedded />
+          : <NotYetCard icon={opIcon("users")} lead="Esta conta ainda não tem empresa na Sub. As subcontas que a gateway abrir para os clientes dela aparecem aqui depois que o cadastro da empresa for enviado." points={["Saldo, situação e KYC de cada subconta", "Bloquear e liberar com motivo e senha", "MED por subconta"]} />
       ) : tab !== "resumo" ? (
         <div className="gf-section">{section}</div>
       ) : (

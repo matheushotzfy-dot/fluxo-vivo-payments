@@ -40,7 +40,7 @@ export default function SettingsCenter({ isAdmin = true, onNavigate }: { isAdmin
 function indexOf(d: SettingsData) {
   return [
     { id: "st-cadastro", icon: <MailCheck />, tone: (d.signup.requireEmailVerification ? "teal" : "coral") as ChipTone, label: "E-mail no cadastro", sub: d.signup.requireEmailVerification ? "confirmação ligada" : "confirmação desligada", alert: !d.signup.requireEmailVerification },
-    { id: "st-limite", icon: <Ticket />, tone: "sky" as ChipTone, label: "Limite", sub: `até ${formatBRL(d.maxTicket.value)} por venda` },
+    { id: "st-limite", icon: <Ticket />, tone: "sky" as ChipTone, label: "Limite", sub: `até ${formatBRL(d.maxTicket.value)} por cobrança` },
     { id: "st-taxas", icon: <Percent />, tone: "blue" as ChipTone, label: "Tarifas do Pix", sub: "Pix recebido e Pix enviado" },
     { id: "st-individuais", icon: <Users />, tone: "amber" as ChipTone, label: "Tarifas próprias", sub: d.individualFeeSellers === 0 ? "ninguém fora do padrão" : `${d.individualFeeSellers} ${d.individualFeeSellers === 1 ? "conta" : "contas"} fora do padrão` },
     { id: "st-reembolso", icon: <Undo2 />, tone: "coral" as ChipTone, label: "Devolução e MED", sub: "quem paga a nossa tarifa" },

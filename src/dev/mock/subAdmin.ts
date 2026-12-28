@@ -135,7 +135,7 @@ function exemploFicha(): FichaData {
   const medRate = 0.04;
   const med30 = Math.round((in30 * medRate) / 100);
   return {
-    key: EXEMPLO_KEY, userId: EXEMPLO_KEY,
+    key: EXEMPLO_KEY, userId: EXEMPLO_KEY, companyId: "co_gw_0031",
     legalName: "Gateway Exemplo Ltda", shortName: "Gateway Exemplo",
     status: { tone: "ok", label: "Ativa" },
     idLine: "Nome fantasia Gateway Exemplo, gw_0031, cliente desde março de 2026",
@@ -188,7 +188,7 @@ function sampleFicha(g: Gw): FichaData {
   const scale = (n: number) => round2(n * f);
   return {
     ...base,
-    key: g.key, userId: null, legalName: g.legal, shortName: g.name,
+    key: g.key, userId: null, companyId: `co_${g.code}`, legalName: g.legal, shortName: g.name,
     status: { tone: g.health === "bad" ? "bad" : "ok", label: g.health === "bad" ? "Ativa, em observação" : "Ativa" },
     idLine: `Nome fantasia ${g.name}, ${g.code}, cliente desde ${g.since}`,
     facts: [

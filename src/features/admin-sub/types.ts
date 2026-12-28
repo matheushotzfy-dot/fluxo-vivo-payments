@@ -81,6 +81,8 @@ export interface FichaData {
   opsNote: string;
   docs: null | { note: string; items: Array<{ icon: OpIcon; title: string; sub: string; tone: OpTone; status: string }> };
   note: null | { who: string; text: string };
+  /** Empresa na Sub (`sub_companies.id`), quando já existe: liga a aba Subcontas às subcontas dela. */
+  companyId?: string;
   /** Contagens nas abas da ficha. */
   counts: { kyb?: number; subaccounts?: number; med?: number; notes?: number };
 }
