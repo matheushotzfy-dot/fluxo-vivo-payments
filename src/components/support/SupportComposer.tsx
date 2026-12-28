@@ -150,7 +150,8 @@ export function SupportComposer({ open, draft, submitting, startAt, onOpenChange
             aria-invalid={show('message') ? true : undefined} aria-describedby="sp-message-hint" onChange={(e) => set({ message: e.target.value })} />
           <p id="sp-message-hint" className="sp-count">
             <span className={show('message') ? 'cn-error' : 'cn-hint'}>{show('message') ?? 'O que você tentou, o que apareceu na tela e desde quando.'}</span>
-            <span>{draft.message.length}/{budget}</span>
+            {/* O limite muda com o assunto e a referência (vão juntos no mesmo texto): mostrar "0/1969" desde o começo parecia erro. */}
+            {draft.message.length > budget - 300 && <span>{budget - draft.message.length === 1 ? "Falta 1 caractere" : `Faltam ${(budget - draft.message.length).toLocaleString("pt-BR")} caracteres`}</span>}
           </p>
         </div>
 
