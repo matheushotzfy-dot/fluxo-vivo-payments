@@ -10,6 +10,7 @@ import { usePrivacyMode } from "@/hooks/usePrivacyMode";
 import { useLedgerBalance, usePixKeys, useWithdrawals } from "@/hooks/useQueryData";
 import { useSaquesVitrine } from "@/features/sub/useSubMoney";
 import {
+  FitLine,
   Amount, Button, Card, CnRoot, DataTable, Grid, IconButton, IdMask, KvList, Notice, PageHeader, Pagination, SearchInput, Skeleton, StatusChip, TileIcon,
   formatBRL, type Column,
 } from "@/components/kit";
@@ -232,14 +233,14 @@ export default function Saques({ tabs }: { tabs?: ReactNode } = {}) {
                     : <>Taxa por saque <b className="cn-v">{formatBRL(fee)}</b></>}
                 </span>
               </div>
-              <div className="sq2-big ox-big">
+              <FitLine className="sq2-big ox-big">
                 {balancePending ? <Skeleton width={320} height={56} /> : balanceError ? (
                   <div className="sq2-bal-err" role="alert">
                     <p>Não conseguimos ler o saldo agora.</p>
                     <Button size="sm" busy={balanceQ.isFetching} onClick={() => void balanceQ.refetch()}>Tentar de novo</Button>
                   </div>
                 ) : <Amount value={balance ?? 0} />}
-              </div>
+              </FitLine>
               <p className="sq2-sub">
                 {balance != null && balance < 0
                   ? <span className="cn-tone-bad">Saldo negativo. <Link to="/suporte?novo=payouts" className="ox-link">Fale com o suporte</Link> se não souber o motivo.</span>

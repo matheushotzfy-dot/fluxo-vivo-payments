@@ -24,3 +24,4 @@ export * from "./StatusTag";
 export * from "./Money";
 export * from "./Misc";
 export * from "./Sub";
+export * from "./FitLine";

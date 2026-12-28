@@ -1,4 +1,5 @@
 import { forwardRef, useId, useMemo, useState, type ReactNode } from "react";
+import { FitLine } from "./FitLine";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Check, Copy, Megaphone, X, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -140,7 +141,7 @@ export function Stat({ icon, tone, label, value, desc, right, small, children, c
         <div className="cn-stat-lb">{icon && <TileIcon icon={icon} tone={tone ?? "neutral"} size="sm" />}<span className="truncate">{label}</span></div>
         {right}
       </div>
-      <div className="cn-stat-v" data-size={small ? "sm" : undefined}>{value}</div>
+      <FitLine className="cn-stat-v" data-size={small ? "sm" : undefined}>{value}</FitLine>
       {desc && <div className="cn-stat-d">{desc}</div>}
       {children}
     </section>

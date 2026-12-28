@@ -6,7 +6,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Check, type LucideIcon } from "lucide-react";
-import { StatusChip, TileIcon } from "@/components/kit";
+import { FitLine, StatusChip, TileIcon } from "@/components/kit";
 import { cn } from "@/lib/utils";
 import "./opsv2.css";
 
@@ -43,22 +43,24 @@ export interface TrioItem { key: string; label: ReactNode; value: ReactNode; des
 /** Faixa de três (ou quatro) números com fio entre eles, no pé de um cartão. No celular vira lista. */
 export function Trio({ items, className, cols, descBelow }: { items: TrioItem[]; className?: string; cols?: number; /** Apoio embaixo do número (Sacar) em vez de embaixo do rótulo (Liquidação). */ descBelow?: boolean }) {
   return (
+    <div className="ox-trio-box">
     <div className={cn("ox-trio", className)} style={{ "--n": cols ?? items.length } as CSSProperties}>
       {items.map((it) => (
         <div key={it.key}>
           {descBelow ? (
             <>
               <div className="ox-trio-k">{it.label}</div>
-              <div className="ox-trio-r"><div className="ox-trio-v">{it.value}</div>{it.desc && <div className="ox-trio-d ox-trio-d--below">{it.desc}</div>}</div>
+              <div className="ox-trio-r"><FitLine className="ox-trio-v">{it.value}</FitLine>{it.desc && <div className="ox-trio-d ox-trio-d--below">{it.desc}</div>}</div>
             </>
           ) : (
             <>
               <div className="ox-trio-l"><div className="ox-trio-k">{it.label}</div>{it.desc && <div className="ox-trio-d">{it.desc}</div>}</div>
-              <div className="ox-trio-v">{it.value}</div>
+              <FitLine className="ox-trio-v">{it.value}</FitLine>
             </>
           )}
         </div>
       ))}
+    </div>
     </div>
   );
 }

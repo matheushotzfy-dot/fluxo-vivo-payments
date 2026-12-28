@@ -24,6 +24,16 @@
   [data-cn] .ox-trio-d { display: none; }
 }
 
+/* Cartão estreito no computador (1024 a 1200 px, ao lado de uma coluna de 360): três colunas de ~100 px cortavam os
+   números ("R$ 318.85…"). Abaixo de 560 px de largura a faixa vira linhas, rótulo à esquerda e número à direita. */
+[data-cn] .ox-trio-box { container-type: inline-size; container-name: oxtrio; }
+@container oxtrio (max-width: 560px) {
+  [data-cn] .ox-trio { grid-template-columns: minmax(0, 1fr); }
+  [data-cn] .ox-trio > div { padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  [data-cn] .ox-trio-v { margin: 0; text-align: right; }
+  [data-cn] .ox-trio-r { text-align: right; }
+}
+
 /* linha de lista com ladrilho */
 [data-cn] .ox-li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--cn-hair); min-width: 0; }
 [data-cn] .ox-li:last-child { border-bottom: 0; }

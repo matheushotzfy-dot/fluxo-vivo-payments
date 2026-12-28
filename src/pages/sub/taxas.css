@@ -21,7 +21,7 @@
 [data-cn] .tx-sec small { font-size: 13px; font-weight: 400; color: rgb(var(--cn-ink-3)); margin-top: 2px; letter-spacing: 0; }
 [data-cn] .tx-lim { display: flex; flex-direction: column; gap: 14px; }
 [data-cn] .tx-lim-t { font-weight: 600; }
-[data-cn] .tx-lim-v { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 4px; }
+[data-cn] .tx-lim-v { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; margin-top: 4px; }
 [data-cn] .tx-lim-v > span { font-size: 20px; font-weight: 600; letter-spacing: -.02em; white-space: nowrap; }
 [data-cn] .tx-lim-v small { font-size: 13px; color: rgb(var(--cn-ink-3)); white-space: nowrap; }
 [data-cn] .tx-lim-f { font-size: 12px; color: rgb(var(--cn-ink-3)); }

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { CalendarDays, CircleCheck, Hourglass, TriangleAlert, type LucideIcon } from "lucide-react";
-import { Amount, Button, StatusChip, TileIcon, type SubTone } from "@/components/kit";
+import { Amount, Button, FitLine, StatusChip, TileIcon, type SubTone } from "@/components/kit";
 import { PeriodPicker } from "@/components/PeriodPicker";
 import { buildPeriod, type PeriodPresetId, type PeriodValue } from "@/components/period/periodMeta";
 import { cn } from "@/lib/utils";
@@ -60,7 +60,7 @@ export function FlowSummary({ cells, loading, error, onRetry }: { cells: FlowCel
           <div key={c.key} className="mv-sum-c" data-last={i === cells.length - 1 || undefined} data-k={c.key}>
             {c.op && <span className="mv-sum-op" aria-hidden>{c.op}</span>}
             <div className="mv-sum-l">{Glyph && <Glyph aria-hidden />}{c.label}</div>
-            <div className={cn("mv-sum-v", c.tone === "ok" && "cn-tone-ok")}>{loading || c.value === null ? <span className="cn-mut">—</span> : <Amount value={c.value} />}</div>
+            <FitLine className={cn("mv-sum-v", c.tone === "ok" && "cn-tone-ok")}>{loading || c.value === null ? <span className="cn-mut">—</span> : <Amount value={c.value} />}</FitLine>
             {c.foot && <div className="mv-sum-f">{c.foot}</div>}
           </div>
         );
