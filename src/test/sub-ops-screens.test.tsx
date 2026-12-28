@@ -24,7 +24,7 @@ function show(Page: ComponentType) {
 /** Fora do modo vitrine (sem VITE_MOCK) as telas sem servidor dizem "Em implantação" e não mostram dado de exemplo. */
 describe("telas de operação no site real", () => {
   it.each([
-    ["Relatórios", Relatorios], ["Logs da API", ApiLogs],
+    ["Relatórios", Relatorios],
   ] as const)("%s mostra Em implantação, sem números inventados", (title, Page) => {
     const { container } = show(Page);
     expect(screen.getByRole("heading", { level: 1, name: title })).toBeTruthy();
@@ -113,5 +113,20 @@ describe("IP liberado", () => {
     expect(ipProblem("300.1.1.1")).toBe("IP inválido.");
     expect(ipProblem("203.0.113.0/4")).toMatch(/\/8 a \/32/);
     expect(ipProblem("servidor")).toMatch(/Use um IPv4/);
+  });
+});
+
+describe("Logs da API no site real", () => {
+  it("lê as chamadas do servidor (sub_api_logs_page) e mostra só o que veio de lá", async () => {
+    rpc.mockImplementation(async (name: string) => name === "sub_api_logs_page"
+      ? { data: { rows: [{ id: 7, created_at: new Date().toISOString(), method: "POST", route: "/v1/pix/envios", path: "/v1/pix/envios", status: 403, latency_ms: 18, ip: "200.1.2.3",
+          credential_name: "Produção", client_id_prefix: "cps_live_AbCd", environment: "producao", request_id: "req_abc123", idempotency_key: null, error_code: "ip_nao_liberado",
+          request_masked: { valor: 1500 }, response_masked: { erro: { codigo: "ip_nao_liberado" } }, user_agent: "curl" }], total: 1 }, error: null }
+      : { data: null, error: null });
+    const { container } = show(ApiLogs);
+    expect(await screen.findAllByText("ip_nao_liberado")).not.toHaveLength(0);
+    expect(rpc).toHaveBeenCalledWith("sub_api_logs_page", expect.objectContaining({ _page: 1 }));
+    expect(container.textContent ?? "").not.toMatch(/Loja Aurora|Gateway Exemplo|Em implantação/);
+    rpc.mockReset();
   });
 });

@@ -1,6 +1,6 @@
 # CoinPag Sub — API pública para gateways (desenho)
 
-Versão 0.1 — 20/12/2026. Desenho, não implementado. **[a confirmar]** = depende de decisão do dono ou da parceira. Números sem fonte são propostas.
+Versão 0.1 — 20/12/2026. Desenho. **Implementação (28/12/2026):** a função `sub-api` atende as rotas de `API_ROUTES` (`supabase/functions/_shared/sub-core.ts`) — cobranças imediatas e com vencimento, consulta/lista/cancelamento, Pix recebido, devolução, envios, lotes, saldo, extrato e as rotas de sandbox de cobrança; MED, subcontas, split, transferências internas, exportações, webhooks pela API, envio por dados bancários e consulta de chave (501) ainda não. Diferenças em relação ao desenho: o ambiente vem da credencial (`cps_test_`/`cps_live_`), não do host; o endereço é `<funções>/sub-api/v1/...`; o caminho assinado começa em `/v1/`; o token é opaco (`cpst_…`), guardado só como hash. **[a confirmar]** = depende de decisão do dono ou da parceira. Números sem fonte são propostas.
 
 Tela correspondente: `especificacao.md` (seção 13, Desenvolvedores). Tabelas: `banco.md`.
 

@@ -125,45 +125,7 @@ $evento = json_decode($raw, true);
 // guarde X-CoinPag-Delivery para ignorar repetidos e trate $evento['event']
 http_response_code(200);`;
 
-/**
- * Prévia da API Pix da CoinPag Sub (desenho em `docs/sub/api.md`). Nada aqui responde hoje: as rotas, os campos e os
- * códigos podem mudar antes da abertura. A tela mostra tudo marcado "Em breve".
- */
-export interface ApiRoute { method: "GET" | "POST" | "DELETE"; path: string; desc: string; money?: boolean }
-export interface ApiGroup { id: string; title: string; text: string; routes: ApiRoute[] }
-
-export const API_PREVIEW: ApiGroup[] = [
-  {
-    id: "cobrancas", title: "Cobranças Pix (entrada)", text: "QR Code dinâmico para os compradores dos seus sellers, consulta do Pix recebido e devolução.",
-    routes: [
-      { method: "POST", path: "/v1/pix/cobrancas", desc: "Cria cobrança imediata, com expiração" },
-      { method: "GET", path: "/v1/pix/cobrancas/{id}", desc: "Consulta por ID, txid ou id_externo" },
-      { method: "GET", path: "/v1/pix/cobrancas", desc: "Lista com filtros" },
-      { method: "POST", path: "/v1/pix/cobrancas/{id}/cancelar", desc: "Cancela cobrança ainda não paga" },
-      { method: "POST", path: "/v1/pix/recebidos/{e2e_id}/devolucoes", desc: "Devolve total ou parcial", money: true },
-    ],
-  },
-  {
-    id: "envios", title: "Envios Pix (saída)", text: "Saque do seller e pagamento a fornecedor por chave, QR Code ou dados bancários, um a um ou em lote.",
-    routes: [
-      { method: "POST", path: "/v1/pix/envios", desc: "Envia por chave, QR Code ou dados bancários", money: true },
-      { method: "GET", path: "/v1/pix/envios/{id}", desc: "Consulta por ID, e2e_id ou id_externo" },
-      { method: "GET", path: "/v1/pix/envios", desc: "Lista" },
-      { method: "POST", path: "/v1/pix/lotes", desc: "Cria lote de envios e valida as linhas", money: true },
-    ],
-  },
-  {
-    id: "conta", title: "Saldo, extrato e MED", text: "O que a conta tem, cada lançamento e as infrações Pix com prazo de defesa.",
-    routes: [
-      { method: "GET", path: "/v1/saldo", desc: "Disponível, a liberar e bloqueios" },
-      { method: "GET", path: "/v1/extrato", desc: "Lançamentos por período" },
-      { method: "GET", path: "/v1/med/infracoes", desc: "MEDs abertos e encerrados" },
-      { method: "POST", path: "/v1/med/infracoes/{id}/defesa", desc: "Envia a defesa com anexos" },
-    ],
-  },
-];
-
-/** Formato do erro na API Pix (prévia). */
+/** Formato do erro na API Pix. */
 export const API_ERROR_EXAMPLE = `{
   "erro": {
     "codigo": "limite_diario_excedido",
@@ -175,19 +137,22 @@ export const API_ERROR_EXAMPLE = `{
 
 export const API_ERRORS: Array<[string, string, string]> = [
   ["400", "campo_obrigatorio", "Campo faltando ou malformado. Também: json_invalido, formato_invalido, idempotencia_obrigatoria."],
-  ["401", "token_invalido", "Sem autenticação válida. Também: token_expirado, assinatura_invalida."],
+  ["401", "token_invalido", "Sem autenticação válida. Também: token_expirado, credencial_invalida, assinatura_invalida, assinatura_repetida."],
   ["403", "escopo_insuficiente", "Autenticado, mas sem permissão. Também: ip_nao_liberado, empresa_nao_aprovada, subconta_bloqueada."],
   ["404", "nao_encontrado", "Não existe na sua conta."],
   ["409", "conflito_idempotencia", "A mesma Idempotency-Key com outro corpo. Também: requisicao_em_andamento, id_externo_repetido."],
   ["422", "saldo_insuficiente", "Regra de negócio. Também: limite_diario_excedido, favorecido_bloqueado, prazo_encerrado."],
   ["429", "muitas_requisicoes", "Passou do limite de chamadas. Respeite o Retry-After."],
   ["500", "erro_interno", "Erro nosso. Fale com o suporte e informe o request_id."],
-  ["503", "provedor_indisponivel", "A instituição parceira está fora. Em envio de Pix, consulte antes de reenviar."],
+  ["501", "nao_suportado", "A rota existe no desenho, mas a instituição parceira não oferece (consulta do dono da chave)."],
+  ["502", "provedor_indisponivel", "A instituição parceira não respondeu. Em envio de Pix, consulte antes de reenviar."],
+  ["503", "provedor_nao_configurado", "A instituição parceira ainda não foi ligada em produção. Use o ambiente de teste."],
 ];
 
+/** Os mesmos números de `rateGroup` em `supabase/functions/_shared/sub-core.ts` (por minuto, por credencial). */
 export const RATE_LIMITS: Array<[string, string, string]> = [
-  ["Criar cobrança", "50 por segundo, rajada de 200", "Por credencial."],
-  ["Consultas (GET)", "100 por segundo", "Por credencial."],
-  ["Envio de Pix", "20 por segundo, rajada de 50", "Por credencial."],
-  ["Lotes", "5 lotes por minuto", "Por credencial."],
+  ["Criar cobrança e outras escritas", "3.000 por minuto", "Por credencial."],
+  ["Consultas (GET)", "6.000 por minuto", "Por credencial."],
+  ["Envio de Pix e devoluções", "1.200 por minuto", "Por credencial."],
+  ["Lotes", "5 por minuto", "Por credencial. Pedido de token: 30 por minuto."],
 ];

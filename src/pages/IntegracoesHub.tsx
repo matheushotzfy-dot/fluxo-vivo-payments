@@ -10,8 +10,11 @@ import { parseIntegrationTab, type IntegrationTab } from "@/components/integrati
 import Webhooks from "./vendas/Webhooks";
 import Documentacao from "./vendas/Documentacao";
 import ApiKeys from "./vendas/ApiKeys";
+import SubCredenciais from "./vendas/SubCredenciais";
+import { SHOWCASE_ON } from "@/features/sub/useSubShowcase";
 
-const PAGES: Record<IntegrationTab, React.FC> = { webhooks: Webhooks, keys: ApiKeys, api: Documentacao };
+// Site real: credenciais da API da Sub (por empresa e ambiente). Vitrine: a tela de exemplo de antes.
+const PAGES: Record<IntegrationTab, React.FC> = { webhooks: Webhooks, keys: SHOWCASE_ON ? ApiKeys : SubCredenciais, api: Documentacao };
 
 export default function IntegracoesHub() {
   const [params] = useSearchParams();

@@ -6,6 +6,8 @@
  *  - charge_status   { id }                                                                  permissão `ver`
  *  - cancel_charge   { id }                                                                  permissão `cobrar`
  *  - refund          { e2e_id, amount_cents, reason?, description? }  senha recente            permissão `devolver`
+ *  - credential_create { env, name, scopes[], days? }  senha recente                          permissão `dev`
+ *  - envios e lotes: ver `transfers.ts`
  * Tudo falha fechado: sem Efí configurada, produção responde 503 `provedor_nao_configurado`.
  */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -14,6 +16,7 @@ import { isRecentAuth, REAUTH_MESSAGE } from "../_shared/recent-auth.ts";
 import { fail, parseChargeInput, parseRefundInput, translateDbError, type ApiError, type SubEnv } from "../_shared/sub-core.ts";
 import { cancelCharge, createCharge, refreshCharge, refundPix, type Actor, type Admin, type ChargeRow } from "../_shared/sub-money.ts";
 import { handleTransferAction, TRANSFER_ACTIONS } from "./transfers.ts";
+import { createCredential } from "./credentials.ts";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -92,6 +95,9 @@ Deno.serve(async (req) => {
         const idem = typeof body.idempotency_key === "string" && /^[A-Za-z0-9_.:-]{10,64}$/.test(body.idempotency_key) ? body.idempotency_key : null;
         return reply(req, await refundPix(admin, c.actor, body.e2e_id, parsed.data, idem));
       }
+      case "credential_create":
+        // Papel `dev`, senha recente e limite de 10 por ambiente: a RPC confere.
+        return reply(req, await createCredential(user, body));
       default:
         if (TRANSFER_ACTIONS.has(body.action)) return reply(req, await handleTransferAction({ req, auth, body, env, user, admin, userId: u.user.id }));
         return reply(req, fail(400, "acao_desconhecida", "Ação desconhecida."));

@@ -1,8 +1,8 @@
 /**
  * Documentação da API (aba Integrações > Documentação e /documentacao, a versão pública).
- * Só descreve o que existe: os webhooks (eventos, formato e assinatura iguais aos do worker) e as chaves.
- * A API Pix da sub (cobranças, envios, saldo, extrato, MED; desenho em docs/sub/api.md) aparece só como prévia
- * "Em breve": nenhuma dessas rotas existe no servidor ainda.
+ * Só descreve o que existe: os webhooks (eventos, formato e assinatura iguais aos do worker) e a API Pix da Sub
+ * (função `sub-api`): as rotas listadas vêm de `API_ROUTES`, a mesma lista que o servidor atende; o que ainda não
+ * responde (MED, subcontas, split…) fica em "Ainda não disponível".
  */
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -12,8 +12,9 @@ import { Button, Card, CardHead, Grid, StatusChip, TileIcon } from "@/components
 import { SideRow } from "@/components/integrations/devParts";
 import { IntegrationsHead } from "@/components/integrations/IntegrationsHead";
 import { C, CodeBlock, CodeTabs, DocSection, Endpoint, Note, ParamList, Prose, Steps, Sub } from "@/components/integrations/docs/DocBlocks";
+import { API_NOT_YET, API_REFERENCE, CHARGE_SNIPPET, SIGN_SNIPPET, TOKEN_SNIPPET } from "@/features/sub/apiDocs";
 import {
-  API_ERRORS, API_ERROR_EXAMPLE, API_PREVIEW, NODE_RECEIVER, PAYMENT_EVENT_EXAMPLE, PAYMENT_FIELDS,
+  API_ERRORS, API_ERROR_EXAMPLE, NODE_RECEIVER, PAYMENT_EVENT_EXAMPLE, PAYMENT_FIELDS,
   PAYOUT_EVENT_EXAMPLE, PHP_RECEIVER, PYTHON_RECEIVER, RATE_LIMITS, WEBHOOK_HEADERS,
 } from "@/components/integrations/docs/docsData";
 import { EVENT_GROUPS, MAX_ATTEMPTS, RETRY_PLAN } from "@/components/integrations/webhookMeta";
@@ -22,7 +23,7 @@ export const DOC_SECTIONS = [
   { id: "comecar", label: "Comece aqui", group: "Primeiros passos" },
   { id: "autenticacao", label: "Autenticação", group: "Primeiros passos" },
   { id: "webhooks", label: "Webhooks", group: "Referência" },
-  { id: "cobrancas", label: "API Pix (prévia)", group: "Referência" },
+  { id: "cobrancas", label: "API Pix", group: "Referência" },
   { id: "erros", label: "Erros e limites", group: "Referência" },
   { id: "valores", label: "Valores e taxas", group: "Referência" },
 ] as const;
@@ -133,31 +134,40 @@ export default function Documentacao({ standalone = false }: { standalone?: bool
               <CardHead title="O que já funciona" description="Pode integrar hoje" />
               <div className="cn-card-body">
                 <SideRow lead={<TileIcon icon={Webhook} tone="ok" size="sm" />} title="Webhooks assinados" sub={`Pix pago, devolução, chargeback e saque. Até ${MAX_ATTEMPTS} tentativas por entrega.`} end={<StatusChip tone="ok">No ar</StatusChip>} />
-                <SideRow lead={<TileIcon icon={KeyRound} tone="neutral" size="sm" />} title="Credenciais de API" sub="Já dá para criar e guardar. Passam a valer quando a API abrir." end={<StatusChip>Pronto</StatusChip>} />
+                <SideRow lead={<TileIcon icon={KeyRound} tone="ok" size="sm" />} title="API Pix" sub="Cobranças, devoluções, envios, lotes, saldo e extrato, com ambiente de teste que não move dinheiro." end={<StatusChip tone="ok">No ar</StatusChip>} />
               </div>
             </Card>
             <Card aria-label="O que vem">
-              <CardHead title="O que vem" description="Desenho da API, pode mudar antes de abrir" />
+              <CardHead title="O que vem" description="Está no desenho e ainda não responde" />
               <div className="cn-card-body">
-                <SideRow lead={<TileIcon icon={ArrowRight} tone="warn" size="sm" />} title="Cobranças e envios Pix" sub="Criar cobrança, enviar Pix, lotes, saldo e extrato pelo seu servidor." end={<StatusChip tone="warn">Em breve</StatusChip>} />
-                <SideRow lead={<TileIcon icon={BookOpenText} tone="neutral" size="sm" />} title="Prévia das rotas" sub="Caminhos, campos e códigos de erro previstos." end={<button type="button" className="cn-link" onClick={() => go("cobrancas")}>Ver</button>} />
+                <SideRow lead={<TileIcon icon={ArrowRight} tone="warn" size="sm" />} title="MED, subcontas e split pela API" sub="Hoje pelo painel. Veja a lista completa na seção API Pix." end={<StatusChip tone="warn">Em breve</StatusChip>} />
+                <SideRow lead={<TileIcon icon={BookOpenText} tone="neutral" size="sm" />} title="Rotas da API" sub="Caminhos, permissões e quais movem dinheiro." end={<button type="button" className="cn-link" onClick={() => go("cobrancas")}>Ver</button>} />
               </div>
             </Card>
           </Grid>
 
-          <DocSection id="autenticacao" title="Autenticação" intro="As chaves de API vão identificar o servidor da sua gateway na API Pix. Os webhooks não usam essas chaves: eles usam a chave secreta de cada endpoint.">
-            <Sub title="Suas chaves">
-              <ParamList plain label="Sobre as chaves de API" rows={[
-                { name: "Chave pública", type: "pk_live_…", desc: "Identifica a chave. Pode aparecer em logs." },
-                { name: "Chave secreta", type: "sk_live_…", desc: "Autentica as chamadas. Aparece uma única vez, quando você cria a chave." },
-                { name: "Validade", desc: "Cada chave vale 90 dias. Em Chaves de API você vê quanto falta." },
-                { name: "Limite", desc: "Até 5 chaves por conta. Pausar bloqueia a chave sem apagar. Revogar é definitivo." },
+          <DocSection id="autenticacao" title="Autenticação" status={{ label: "Disponível", tone: "ok" }} intro="A API usa credenciais da empresa, uma por sistema e por ambiente. Os webhooks não usam essas credenciais: eles usam a chave secreta de cada endpoint.">
+            <Sub title="Sua credencial">
+              <ParamList plain label="Partes da credencial" rows={[
+                { name: "client_id", type: "cps_test_… / cps_live_…", desc: "Identifica a credencial e o ambiente: teste (simulador, nada sai de verdade) ou produção." },
+                { name: "client_secret", type: "cpss_…", desc: "Troca por um token. Aparece uma única vez, quando você cria a credencial." },
+                { name: "Segredo de assinatura", type: "cpsig_…", desc: "Assina as rotas que movem dinheiro (devolução, envio e lote). Também aparece uma vez só." },
+                { name: "Permissões", desc: "Cada credencial só faz o que você marcou ao criar (cobrancas.ler, envios.escrever…)." },
               ]} />
             </Sub>
-            <Sub title="Como enviar a chave">
-              <Prose>Mande a chave secreta em um destes cabeçalhos. Os dois funcionam do mesmo jeito.</Prose>
-              <CodeBlock label="Cabeçalho" code={`Authorization: Bearer sk_live_suachave\n# ou\nX-API-Key: sk_live_suachave`} />
-              <Note tone="warn" title="Só no seu servidor">Nunca coloque a chave secreta no navegador, em app de celular ou em repositório. Se ela vazar, revogue em Credenciais de API e crie outra.</Note>
+            <Sub title="1. Peça um token">
+              <Prose>O token vale 1 hora. Mande o client_id e o client_secret em Basic, no endereço <C>{"<funções>/sub-api"}</C>.</Prose>
+              <CodeBlock label="Token" code={TOKEN_SNIPPET} />
+            </Sub>
+            <Sub title="2. Chame a API">
+              <Prose>Mande <C>Authorization: Bearer</C> com o token e, em todo <C>POST</C>, uma <C>Idempotency-Key</C> única.</Prose>
+              <CodeBlock label="Criar cobrança" code={CHARGE_SNIPPET} />
+            </Sub>
+            <Sub title="3. Assine o que move dinheiro">
+              <Prose>Devolução, envio e lote também levam <C>X-CPS-Timestamp</C> e <C>X-CPS-Signature</C>: HMAC-SHA256 em hexadecimal de <C>{"<timestamp>.<MÉTODO>.<caminho com query>.<sha256 do corpo>"}</C> com o segredo de assinatura. O caminho começa em <C>/v1/</C>. A janela é de 5 minutos e a mesma assinatura não vale duas vezes.</Prose>
+              <CodeBlock label="Assinatura em Node.js" code={SIGN_SNIPPET} />
+              <Note tone="warn" title="IPs liberados">Em produção, as rotas de dinheiro só aceitam chamadas dos IPs liberados em Configurações. Sem nenhum IP liberado, elas são recusadas com <C>ip_nao_liberado</C>.</Note>
+              <Note tone="warn" title="Só no seu servidor">Nunca coloque os segredos no navegador, em app de celular ou em repositório. Se vazarem, revogue em Credenciais e crie outra.</Note>
             </Sub>
           </DocSection>
 
@@ -220,22 +230,25 @@ export default function Documentacao({ standalone = false }: { standalone?: bool
             </Sub>
           </DocSection>
 
-          <DocSection id="cobrancas" title="API Pix (prévia)" status={{ label: "Em breve", tone: "wait" }} intro="Como a sua gateway vai criar cobranças, enviar Pix e acompanhar o saldo pela API da CoinPag Sub.">
-            <Note tone="warn" title="Ainda não está no ar">Nenhuma rota desta seção responde hoje. É o desenho da API e os caminhos, campos e códigos podem mudar antes da abertura. Para saber quando um Pix entrou ou um saque saiu, use os webhooks acima.</Note>
-            {API_PREVIEW.map((g) => (
+          <DocSection id="cobrancas" title="API Pix" status={{ label: "Disponível", tone: "ok" }} intro="Como a sua gateway cria cobranças, devolve, envia Pix e acompanha o saldo pela API da CoinPag Sub.">
+            <Note title="Ambiente de teste">Com a credencial <C>cps_test_</C> nada é cobrado nem enviado. A empresa recebe R$ 100.000,00 fictícios no primeiro token; cobrança de até R$ 10,00 é paga sozinha em segundos; envio de até R$ 10,00 conclui, de R$ 10,01 a R$ 20,00 falha depois e acima disso falha na hora.</Note>
+            {API_REFERENCE.map((g) => (
               <Sub key={g.id} title={g.title}>
                 <Prose>{g.text}</Prose>
                 <div className="dc-endpoints">
-                  {g.routes.map((r) => <Endpoint key={r.method + r.path} method={r.method} path={r.path} desc={r.money ? `${r.desc} (move dinheiro)` : r.desc} />)}
+                  {g.routes.map((r) => <Endpoint key={r.method + r.path} method={r.method as "GET" | "POST"} path={r.path} desc={`${r.desc}${r.money ? " (move dinheiro: assinatura e IP liberado)" : ""}${r.scope ? `. Permissão ${r.scope}` : ""}`} />)}
                 </div>
               </Sub>
             ))}
             <Sub title="Idempotência">
-              <Prose>Todo <C>POST</C> vai exigir o cabeçalho <C>Idempotency-Key</C> (de 10 a 64 caracteres; recomendamos um UUID). A mesma chave com o mesmo corpo devolve a resposta original, sem criar nada de novo. Num envio de Pix, isso garante que uma queda de conexão não manda o dinheiro duas vezes. Valores vão em centavos.</Prose>
+              <Prose>Todo <C>POST</C> exige o cabeçalho <C>Idempotency-Key</C> (de 10 a 64 caracteres; recomendamos um UUID). A mesma chave com o mesmo corpo devolve a resposta original com <C>Idempotent-Replayed: true</C>; com corpo diferente, 409. Num envio de Pix, isso garante que uma queda de conexão não manda o dinheiro duas vezes: em erro 5XX, consulte o envio antes de tentar de novo, com a MESMA chave. Valores vão em centavos.</Prose>
+            </Sub>
+            <Sub title="Ainda não disponível">
+              <ul className="dc-bullets">{API_NOT_YET.map((x) => <li key={x}>{x}</li>)}</ul>
             </Sub>
           </DocSection>
 
-          <DocSection id="erros" title="Erros e limites" status={{ label: "Em breve", tone: "wait" }} intro="Valem para a API Pix, quando ela abrir. As mensagens vêm em português; o código é o que não muda.">
+          <DocSection id="erros" title="Erros e limites" status={{ label: "Disponível", tone: "ok" }} intro="Valem para a API Pix. As mensagens vêm em português; o código é o que não muda.">
             <Sub title="Formato do erro">
               <Prose>Todo erro vem no mesmo envelope. Guarde o <C>request_id</C>: o suporte usa ele para achar a chamada.</Prose>
               <CodeBlock label="Regra de negócio, 422" code={API_ERROR_EXAMPLE} />
@@ -245,7 +258,7 @@ export default function Documentacao({ standalone = false }: { standalone?: bool
             </Sub>
             <Sub title="Limites de chamadas">
               <ParamList label="Limites de chamadas" rows={RATE_LIMITS.map(([name, limit, why]) => ({ name, desc: `${limit}. ${why}` }))} />
-              <Prose>Ao passar do limite, a resposta é 429 com o cabeçalho <C>Retry-After</C>. Valores propostos, a ajustar antes da abertura; gateways grandes podem pedir aumento ao gerente.</Prose>
+              <Prose>Toda resposta traz <C>RateLimit-Limit</C>, <C>RateLimit-Remaining</C> e <C>RateLimit-Reset</C>. Ao passar do limite, a resposta é 429 com <C>Retry-After</C>. Gateways grandes podem pedir aumento ao gerente.</Prose>
             </Sub>
           </DocSection>
 

@@ -1,8 +1,8 @@
 /**
  * Logs da API (`/desenvolvedores/logs`, docs/sub/especificacao.md §13.4): cada chamada feita à API com método,
  * rota, status, tempo, IP, chave e ambiente; filtros e detalhe com cabeçalhos e corpos, dados pessoais e segredos
- * mascarados (`logsModel.ts`, testado). A API pública da Sub ainda não está aberta, então no site real nada é
- * registrado e a tela diz "Em implantação"; o vitrine mostra requisições de exemplo.
+ * mascarados (`logsModel.ts`, testado). Site real: `sub_api_logs` (gravado pela função `sub-api`, corpos já
+ * mascarados no servidor, 30 dias; só quem tem o papel `dev`), as 500 chamadas mais recentes. Vitrine: exemplos.
  */
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -13,7 +13,9 @@ import {
 import { copyText } from "@/components/seller-ui/copy";
 import { CodeCard, JsonView, Method, Mono, Pills } from "@/components/integrations/devParts";
 import { Seo } from "@/components/Seo";
-import { useOpsShowcase } from "@/features/sub/ops/useOpsShowcase";
+import { OPS_SHOWCASE_ON, useOpsShowcase } from "@/features/sub/ops/useOpsShowcase";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import type { ApiLog } from "@/features/sub/ops/opsTypes";
 import { EMPTY_LOG_FILTER, filterLogs, maskSensitive, statusTone, summarizeLogs, type LogFilter, type StatusGroup } from "@/features/sub/ops/logsModel";
 import { fmtAgo, fmtDate, fmtInt, fmtTimeSec, qty } from "@/features/sub/ops/opsFormat";
@@ -36,8 +38,39 @@ const toCsv = (rows: ApiLog[]) => {
   return [head.join(";"), ...rows.map((l) => [l.at, l.method, l.route, String(l.status), String(l.latency), l.key.name, l.ip, l.env, l.requestId, l.errorCode ?? ""].map(esc).join(";"))].join("\n");
 };
 
+interface LogRowApi { id: number; created_at: string; method: ApiLog["method"]; route: string; path: string | null; status: number; latency_ms: number | null; ip: string | null;
+  credential_name: string | null; client_id_prefix: string | null; environment: ApiLog["env"] | null; request_id: string; idempotency_key: string | null; error_code: string | null;
+  request_masked: unknown; response_masked: unknown; user_agent: string | null }
+
+/** Site real: as 500 chamadas mais recentes da empresa (RPC `sub_api_logs_page`). */
+function useRealLogs() {
+  return useQuery<ApiLog[]>({
+    queryKey: ["sub-api-logs"],
+    enabled: !OPS_SHOWCASE_ON,
+    staleTime: 15_000,
+    queryFn: async () => {
+      const out: ApiLog[] = [];
+      for (let pg = 1; pg <= 5; pg++) {
+        const { data, error } = await supabase.rpc("sub_api_logs_page" as never, { _env: "todos", _status: "all", _search: null, _page: pg, _page_size: 100 } as never);
+        if (error) throw error;
+        const d = data as unknown as { rows: LogRowApi[]; total: number };
+        out.push(...d.rows.map((r) => ({
+          id: String(r.id), at: r.created_at, method: r.method, route: r.path ?? r.route, status: r.status, latency: r.latency_ms ?? 0, ip: r.ip ?? "—",
+          key: { name: r.credential_name ?? "Sem credencial", prefix: r.client_id_prefix ?? "—" }, env: r.environment ?? "teste", requestId: r.request_id,
+          idempotencyKey: r.idempotency_key, errorCode: r.error_code, headers: r.user_agent ? { "User-Agent": r.user_agent } : {}, request: r.request_masked, response: r.response_masked,
+        } satisfies ApiLog)));
+        if (out.length >= d.total) break;
+      }
+      return out;
+    },
+  });
+}
+
 export default function ApiLogs() {
-  const { data, loading } = useOpsShowcase();
+  const showcase = useOpsShowcase();
+  const realQ = useRealLogs();
+  const data = OPS_SHOWCASE_ON ? showcase.data : realQ.data ? { logs: realQ.data } : null;
+  const loading = OPS_SHOWCASE_ON ? showcase.loading : realQ.isLoading;
   const [f, setF] = useState<LogFilter>(EMPTY_LOG_FILTER);
   const [page, setPage] = useState(1);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -51,15 +84,15 @@ export default function ApiLogs() {
   const set = (patch: Partial<LogFilter>) => { setF((x) => ({ ...x, ...patch })); setPage(1); };
   const open = all.find((l) => l.id === openId) ?? null;
 
-  if (!data && !loading) {
+  if (!OPS_SHOWCASE_ON && realQ.isError) {
     return (
       <CnRoot area="seller">
         <Seo title="Logs da API | CoinPag Sub" description="Requisições feitas à API." path="/desenvolvedores/logs" noindex />
         <main className="cn-page op-page">
           <PageHeader className="cn-rise" title="Logs da API" subtitle="Cada chamada feita à API, com resposta, tempo e a chave usada." />
-          <NotYet icon={<FileCode2 />} lead="A API pública da CoinPag Sub ainda não está aberta, então não há requisições para registrar. Quando abrir, cada chamada aparece aqui por 30 dias."
-            points={["Método, rota, status, tempo, IP, chave e ambiente", "Filtros por status, chave, ambiente e busca por request_id", "Cabeçalhos e corpos com dados pessoais e segredos mascarados"]}
-            now={[{ label: "Ver webhooks", to: "/integracoes?tab=webhooks" }, { label: "Chaves de API", to: "/integracoes?tab=keys" }]} />
+          <NotYet icon={<FileCode2 />} lead="Não conseguimos carregar os logs agora. Só quem tem o papel Desenvolvedor ou Administrador na empresa vê os logs."
+            points={["Cada chamada à API fica aqui por 30 dias", "Corpos com dados pessoais e segredos mascarados no servidor"]}
+            now={[{ label: "Tentar de novo", to: "/desenvolvedores/logs" }, { label: "Credenciais", to: "/integracoes?tab=keys" }]} />
         </main>
       </CnRoot>
     );

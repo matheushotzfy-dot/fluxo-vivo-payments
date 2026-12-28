@@ -126,3 +126,31 @@ describe("Sub: lote conferido no servidor", () => {
     expect(validateBatchRows(Array.from({ length: 1001 }, () => ({}))).ok).toBe(false);
   });
 });
+
+import { apiPath, dayRange, decodeCursor, encodeCursor, matchRoute } from "../../supabase/functions/_shared/sub-core";
+
+describe("Sub: rotas da API", () => {
+  it("acha a rota, os parâmetros e quem move dinheiro", () => {
+    expect(apiPath("/functions/v1/sub-api/v1/pix/envios/")).toBe("/v1/pix/envios");
+    const a = matchRoute("POST", "/v1/pix/envios") as { route: { name: string; money: boolean } };
+    expect(a.route.name).toBe("envio_criar");
+    expect(a.route.money).toBe(true);
+    const b = matchRoute("GET", "/v1/pix/cobrancas/txid/abc123") as { route: { name: string }; params: Record<string, string> };
+    expect(b.route.name).toBe("cobranca_txid");
+    expect(b.params).toEqual({ txid: "abc123" });
+    const c = matchRoute("GET", "/v1/pix/cobrancas/cob_1") as { route: { name: string }; params: Record<string, string> };
+    expect(c.route.name).toBe("cobranca_ver");
+    expect(matchRoute("DELETE", "/v1/pix/envios")).toEqual({ route: null, methodNotAllowed: true });
+    expect(matchRoute("GET", "/v1/nada")).toEqual({ route: null, methodNotAllowed: false });
+    expect(matchRoute("GET", "/v1/pix/cobrancas/a%20b")).toEqual({ route: null, methodNotAllowed: false });
+  });
+
+  it("cursor e período em dias de São Paulo", () => {
+    const iso = "2026-12-28T12:00:00.123Z";
+    expect(decodeCursor(encodeCursor(iso))).toBe(iso);
+    expect(decodeCursor("lixo!!")).toBeNull();
+    const r = dayRange("2026-12-01", "2026-12-20") as { ok: true; data: { from: string; to: string } };
+    expect(r.data).toEqual({ from: "2026-12-01T03:00:00.000Z", to: "2026-12-21T02:59:59.999Z" });
+    expect(dayRange("2026-10-01", "2026-12-20").ok).toBe(false);
+  });
+});

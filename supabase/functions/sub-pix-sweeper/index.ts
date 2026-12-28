@@ -4,7 +4,8 @@
  *  1. vence cobranças imediatas que passaram do prazo;
  *  2. ambiente de teste: paga sozinho cobranças de até R$ 10,00 (regra do sandbox) e conclui/falha envios simulados;
  *  3. reprocessa eventos da Efí gravados e ainda não aplicados (sempre consultando a API antes);
- *  4. consulta na Efí cobranças 'criando'/'ativa' recentes, devoluções e envios 'em processamento'.
+ *  4. consulta na Efí cobranças 'criando'/'ativa' recentes, devoluções e envios 'em processamento';
+ *  5. manda os envios 'prontos' (lotes inclusive) aos poucos e limpa o que venceu na API.
  * Sem credencial da Efí, só os passos 1 e 2 rodam.
  */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -71,6 +72,9 @@ Deno.serve(async (req) => {
     }
     const t = await sweepTransfers(admin, g.ok ? g.efi : null, budget);
     Object.assign(out, t);
+    // Limpeza da API: tokens vencidos, idempotência de 24 h, assinaturas de 10 min e logs de 30 dias.
+    const { data: clean } = await admin.rpc("sub_svc_api_cleanup");
+    if (clean) out.limpeza_api = JSON.stringify(clean);
     return new Response(JSON.stringify({ ok: true, ...out }), { headers: { "Content-Type": "application/json" } });
   } catch (e) {
     safeError("sub-pix-sweeper", e);

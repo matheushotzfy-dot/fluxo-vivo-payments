@@ -1,11 +1,13 @@
 import crypto, { createHmac } from "node:crypto";
+import { API_NOT_YET, API_REFERENCE } from "@/features/sub/apiDocs";
+import { API_ROUTES } from "../../supabase/functions/_shared/sub-core";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Documentacao, { DOC_SECTIONS } from "@/pages/vendas/Documentacao";
 import { CodeTabs } from "@/components/integrations/docs/DocBlocks";
 import {
-  API_ERRORS, API_ERROR_EXAMPLE, API_PREVIEW, NODE_RECEIVER, PAYMENT_EVENT_EXAMPLE, PAYMENT_FIELDS, PAYOUT_EVENT_EXAMPLE,
+  API_ERRORS, API_ERROR_EXAMPLE, NODE_RECEIVER, PAYMENT_EVENT_EXAMPLE, PAYMENT_FIELDS, PAYOUT_EVENT_EXAMPLE,
   PHP_RECEIVER, PYTHON_RECEIVER, RATE_LIMITS, WEBHOOK_HEADERS,
 } from "@/components/integrations/docs/docsData";
 import { VERIFY_SNIPPET } from "@/components/integrations/SignatureGuide";
@@ -88,12 +90,13 @@ describe("formato dos eventos", () => {
   });
 });
 
-describe("prévia da API Pix da sub", () => {
-  it("lista cobranças e envios com rotas únicas, e o erro de exemplo é JSON com código conhecido", () => {
-    const paths = API_PREVIEW.flatMap((g) => g.routes.map((r) => `${r.method} ${r.path}`));
-    expect(new Set(paths).size).toBe(paths.length);
-    expect(paths).toContain("POST /v1/pix/cobrancas");
-    expect(paths).toContain("POST /v1/pix/envios");
+describe("API Pix da sub", () => {
+  it("a documentação lista exatamente as rotas que o servidor atende, sem repetir", () => {
+    const docs = API_REFERENCE.flatMap((g) => g.routes.map((r) => `${r.method} ${r.path}`));
+    expect(new Set(docs).size).toBe(docs.length);
+    expect(docs.sort()).toEqual(API_ROUTES.map((r) => `${r.method} ${r.pattern}`).sort());
+    expect(docs).toContain("POST /v1/pix/cobrancas");
+    expect(docs).toContain("POST /v1/pix/envios");
     const err = JSON.parse(API_ERROR_EXAMPLE).erro;
     expect(err.request_id).toBeTruthy();
     expect(Number(err.status)).toBeGreaterThanOrEqual(400);
@@ -123,11 +126,12 @@ describe("página de documentação", () => {
     expect(screen.getByText(new RegExp(`Até ${MAX_ATTEMPTS} tentativas no total, esperando ${RETRY_PLAN}`))).toBeTruthy();
   });
 
-  it("deixa claro que a API de cobranças ainda não está no ar", () => {
+  it("a API Pix aparece como disponível e diz de frente o que ainda não responde", () => {
     renderDocs();
     const section = document.getElementById("cobrancas")!;
-    expect(within(section).getByText("Em breve")).toBeTruthy();
-    expect(within(section).getByText("Ainda não está no ar")).toBeTruthy();
+    expect(within(section).getByText("Disponível")).toBeTruthy();
+    expect(within(section).getByText("Ainda não disponível")).toBeTruthy();
+    for (const x of API_NOT_YET) expect(within(section).getByText(x)).toBeTruthy();
     expect(screen.queryByText(/pix-api/)).toBeNull();
   });
 

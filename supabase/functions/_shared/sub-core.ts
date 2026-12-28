@@ -404,3 +404,82 @@ export function validateBatchRows(rows: unknown): Result<{ items: BatchItem[]; v
   const ok = items.filter((x) => !x.errors.length);
   return { ok: true, data: { items, validos: ok.length, invalidos: items.length - ok.length, total: ok.reduce((s, x) => s + (x.amount_cents ?? 0), 0) } };
 }
+
+/* ── Rotas da API ────────────────────────────────────────────────── */
+
+export interface RouteDef { method: string; pattern: string; name: string; scope: string | null; money: boolean; sandboxOnly?: boolean }
+
+/** As rotas que funcionam nesta versão (api.md 5). 💸 = `money` (assinatura HMAC + IP + escopo de escrita). */
+export const API_ROUTES: RouteDef[] = [
+  { method: "POST", pattern: "/v1/pix/cobrancas", name: "cobranca_criar", scope: "cobrancas.escrever", money: false },
+  { method: "POST", pattern: "/v1/pix/cobrancas-vencimento", name: "cobrancav_criar", scope: "cobrancas.escrever", money: false },
+  { method: "GET", pattern: "/v1/pix/cobrancas", name: "cobranca_listar", scope: "cobrancas.ler", money: false },
+  { method: "GET", pattern: "/v1/pix/cobrancas/txid/{txid}", name: "cobranca_txid", scope: "cobrancas.ler", money: false },
+  { method: "GET", pattern: "/v1/pix/cobrancas/externo/{externo}", name: "cobranca_externo", scope: "cobrancas.ler", money: false },
+  { method: "GET", pattern: "/v1/pix/cobrancas/{id}", name: "cobranca_ver", scope: "cobrancas.ler", money: false },
+  { method: "POST", pattern: "/v1/pix/cobrancas/{id}/cancelar", name: "cobranca_cancelar", scope: "cobrancas.escrever", money: false },
+  { method: "GET", pattern: "/v1/pix/recebidos/{e2e}", name: "recebido_ver", scope: "cobrancas.ler", money: false },
+  { method: "POST", pattern: "/v1/pix/recebidos/{e2e}/devolucoes", name: "devolucao_criar", scope: "devolucoes.escrever", money: true },
+  { method: "GET", pattern: "/v1/pix/devolucoes/{id}", name: "devolucao_ver", scope: "cobrancas.ler", money: false },
+  { method: "POST", pattern: "/v1/pix/envios", name: "envio_criar", scope: "envios.escrever", money: true },
+  { method: "GET", pattern: "/v1/pix/envios", name: "envio_listar", scope: "envios.ler", money: false },
+  { method: "GET", pattern: "/v1/pix/envios/{id}", name: "envio_ver", scope: "envios.ler", money: false },
+  { method: "POST", pattern: "/v1/pix/envios/{id}/cancelar", name: "envio_cancelar", scope: "envios.escrever", money: true },
+  { method: "POST", pattern: "/v1/pix/chaves/consultar", name: "chave_consultar", scope: "envios.ler", money: false },
+  { method: "POST", pattern: "/v1/pix/lotes", name: "lote_criar", scope: "lotes.escrever", money: true },
+  { method: "POST", pattern: "/v1/pix/lotes/{id}/confirmar", name: "lote_confirmar", scope: "lotes.escrever", money: true },
+  { method: "GET", pattern: "/v1/pix/lotes/{id}", name: "lote_ver", scope: "envios.ler", money: false },
+  { method: "GET", pattern: "/v1/pix/lotes/{id}/itens", name: "lote_itens", scope: "envios.ler", money: false },
+  { method: "POST", pattern: "/v1/pix/lotes/{id}/cancelar", name: "lote_cancelar", scope: "lotes.escrever", money: true },
+  { method: "GET", pattern: "/v1/saldo", name: "saldo", scope: "saldo.ler", money: false },
+  { method: "GET", pattern: "/v1/extrato", name: "extrato", scope: "extrato.ler", money: false },
+  { method: "POST", pattern: "/v1/sandbox/cobrancas/{id}/pagar", name: "sandbox_pagar", scope: "cobrancas.escrever", money: false, sandboxOnly: true },
+];
+
+/** Caminho da API a partir do endereço da função (`/functions/v1/sub-api/v1/...` ou `/sub-api/v1/...`). */
+export function apiPath(pathname: string): string {
+  const i = pathname.indexOf("/sub-api");
+  const p = i >= 0 ? pathname.slice(i + "/sub-api".length) : pathname;
+  return (p || "/").replace(/\/+$/, "") || "/";
+}
+
+export function matchRoute(method: string, path: string): { route: RouteDef; params: Record<string, string> } | { route: null; methodNotAllowed: boolean } {
+  let pathKnown = false;
+  for (const r of API_ROUTES) {
+    const pp = r.pattern.split("/"), sp = path.split("/");
+    if (pp.length !== sp.length) continue;
+    const params: Record<string, string> = {};
+    let ok = true;
+    for (let i = 0; i < pp.length; i++) {
+      if (pp[i].startsWith("{")) {
+        if (!/^[A-Za-z0-9._:-]{1,80}$/.test(sp[i])) { ok = false; break; }
+        params[pp[i].slice(1, -1)] = decodeURIComponent(sp[i]);
+      } else if (pp[i] !== sp[i]) { ok = false; break; }
+    }
+    if (!ok) continue;
+    // Rota fixa ganha da com parâmetro ("txid/{txid}" antes de "{id}"): a lista já está nessa ordem.
+    if (r.method === method) return { route: r, params };
+    pathKnown = true;
+  }
+  return { route: null, methodNotAllowed: pathKnown };
+}
+
+/** Cursor opaco das listas: a data do último item (base64url). */
+export const encodeCursor = (iso: string) => btoa(iso).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+export function decodeCursor(c: string | null): string | null {
+  if (!c) return null;
+  try { const s = atob(c.replace(/-/g, "+").replace(/_/g, "/")); return Number.isNaN(Date.parse(s)) ? null : s; } catch { return null; }
+}
+
+/** `inicio`/`fim` (AAAA-MM-DD, dia de São Paulo) → intervalo ISO; no máximo 31 dias; padrão: últimos 7 dias. */
+export function dayRange(inicio: string | null, fim: string | null, now = new Date()): Result<{ from: string; to: string }> {
+  const re = /^\d{4}-\d{2}-\d{2}$/;
+  if ((inicio && !re.test(inicio)) || (fim && !re.test(fim))) return fail(400, "formato_invalido", "Use datas no formato AAAA-MM-DD.");
+  const sp = (d: string, end: boolean) => new Date(`${d}T${end ? "23:59:59.999" : "00:00:00.000"}-03:00`).toISOString();
+  const today = new Date(now.getTime() - 3 * 3600_000).toISOString().slice(0, 10);
+  const f = fim ?? today;
+  const i = inicio ?? new Date(Date.parse(`${f}T12:00:00Z`) - 6 * 86_400_000).toISOString().slice(0, 10);
+  if (i > f) return fail(400, "formato_invalido", "`inicio` precisa ser antes de `fim`.");
+  if ((Date.parse(f) - Date.parse(i)) / 86_400_000 > 31) return fail(400, "intervalo_grande_demais", "O intervalo máximo é de 31 dias.");
+  return { ok: true, data: { from: sp(i, false), to: sp(f, true) } };
+}
