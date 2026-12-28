@@ -11,6 +11,7 @@ import { staffHandlers } from "./rpcs.staff";
 import { riskHandlers } from "./rpcs.risk";
 import { financeHandlers } from "./rpcs.finance";
 import { subAdminHandlers } from "./rpcs.subAdmin";
+import { subContaHandlers } from "./rpcs.subConta";
 
 type Args = Record<string, any>;
 type Handler = (args: Args) => unknown;
@@ -204,6 +205,7 @@ export const handlers: Record<string, Handler> = {
   ...riskHandlers,
   ...financeHandlers,
   ...subAdminHandlers,
+  ...subContaHandlers,
 };
 
 const WRITE = /^(admin_(set|save|delete|move|add|approve|ban|blacklist|cancel|clean|clear|complete|configure|create|decide|disable|freeze|open|refund|reject|release|reply|request|resolve|restore|retry|send|update|abuse|mark|reset|retract)|set_|mark_|log_|request_|resend_|register_|increment_|snooze_|acknowledge_|remove_|transfer_|seller_re|staff_review|enqueue_|claim_)/;

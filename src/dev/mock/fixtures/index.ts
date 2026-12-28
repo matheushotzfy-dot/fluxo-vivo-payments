@@ -23,4 +23,8 @@ export const handTables: Record<string, () => Row[]> = {
   ...engagementTables,
   ...memberTables,
   ...teamTables,
+  // Tabelas da Sub que a conta nova (persona `seller-novo`, que vê o site real) lê direto: vazias, como numa
+  // empresa recém-aberta (sem saldo no razão e sem credencial de API). O vitrine da gateway de exemplo não as lê.
+  sub_balances: () => [],
+  sub_api_credentials: () => [],
 };
