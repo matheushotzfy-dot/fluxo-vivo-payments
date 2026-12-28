@@ -10,15 +10,14 @@ import { PixChargeDialog } from "@/features/pix-charge/PixChargeDialog";
 import { maskBRL, parseBRL } from "@/components/seller-ui/money";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import type { Tables } from "@/integrations/supabase/types";
-import { TransactionDetailPanel } from "@/components/transactions/TransactionDetailPanel";
-import { SellerRefundDialog } from "@/components/transactions/SellerRefundDialog";
-import { useSalesExport } from "@/components/transactions/useSalesExport";
+import { useQueryClient } from "@tanstack/react-query";
+import { useSensitiveConfirm } from "@/features/admin-finance/useSensitiveConfirm";
+import { callSubPix, needsPassword } from "@/features/sub/subPixApi";
 import { spDayKey } from "@/components/home/time";
 import { NUM, brl, fmtCompleto } from "@/components/sub-money/parts";
 import { COBRANCA_STATUS, devolvivel } from "@/features/sub/agendaModel";
 import { baixarArquivo, cobrancasCsv } from "@/features/sub/extratoModel";
-import { useCobrancasView, useVitrine } from "@/features/sub/useSubMoney";
+import { cobrancaDoBanco, PANEL_ENV, useCobrancasView, useVitrine, type ChargeRowApi } from "@/features/sub/useSubMoney";
 import type { CobFiltro, Cobranca, CobrancaStatus } from "@/features/sub/moneyTypes";
 
 const PAGE = 20;
@@ -53,13 +52,17 @@ function validade(c: Cobranca, hidden: boolean): string {
 /** No vitrine a exportação gera o arquivo no navegador: até este tanto de linhas. */
 const VITRINE_EXPORT_MAX = 10_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const NO_PRODUCTS: Record<string, string> = {};
+/** Exportação no site real: até este tanto de linhas do período (páginas de 200 do servidor). */
+const REAL_EXPORT_MAX = 5_000;
+const MOTIVOS: Record<string, string> = {
+  "Pedido do pagador": "pedido_do_cliente", "Produto não entregue": "produto_nao_entregue", "Cobrança em duplicidade": "cobranca_duplicada", Outro: "outro",
+};
 
 /**
  * Cobranças Pix (cash-in): lista com situação, subconta e vencimento; nova cobrança; detalhe com linha do tempo e
  * devolução; exportação. É também a antiga tela Transações Pix (`/vendas` leva para cá): `?venda=<id>` (avisos do
- * sino) abre o detalhe e `?search=` (busca global) já abre buscando no último ano. Site real: lista paginada no
- * servidor, detalhe e reembolso da venda (`TransactionDetailPanel`), exportação CSV/Excel com auditoria.
+ * sino) abre o detalhe e `?search=` (busca global) já abre buscando no último ano. Site real: `sub_pix_charges`
+ * paginada no servidor, devolução pela função `sub-pix` (senha de novo se a última foi há mais de 10 min) e CSV.
  */
 export default function PixCobrancas() {
   const { hidden } = usePrivacyMode();
@@ -79,8 +82,9 @@ export default function PixCobrancas() {
   const [nova, setNova] = useState(false);
   const [devolver, setDevolver] = useState<Cobranca | null>(null);
   const [local, setLocal] = useState<Record<string, Partial<Cobranca>>>({});
-  const [detailTx, setDetailTx] = useState<Tables<"transactions"> | null>(null);
-  const [refundTx, setRefundTx] = useState<Tables<"transactions"> | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const qc = useQueryClient();
+  const sensitive = useSensitiveConfirm("Confirme sua senha para devolver");
 
   // Cada tecla da busca vira uma consulta no servidor: espera a pessoa parar de digitar.
   useEffect(() => { const t = window.setTimeout(() => setTermo(busca.trim()), 350); return () => window.clearTimeout(t); }, [busca]);
@@ -93,7 +97,6 @@ export default function PixCobrancas() {
   const rows = useMemo(() => (data?.rows ?? []).map((c) => (local[c.id] ? { ...c, ...local[c.id] } as Cobranca : c)), [data, local]);
   const loading = q.loading || (!data && !q.error);
   const current = open ? (local[open.id] ? { ...open, ...local[open.id] } as Cobranca : open) : null;
-  const exp = useSalesExport({ from: period.from, to: period.to, rangeLabel: label, hasSearch: !!termo, privacy: hidden });
 
   // `?venda=<id>`: abre o detalhe daquela cobrança. No site real a RLS só devolve venda da própria conta.
   useEffect(() => {
@@ -106,19 +109,18 @@ export default function PixCobrancas() {
     }
     if (!UUID.test(linked)) { toast.error("Não encontramos essa cobrança na sua conta."); return; }
     let alive = true;
-    void supabase.from("transactions").select("*").eq("id", linked).maybeSingle().then(({ data: tx, error }) => {
-      if (!alive) return;
-      if (tx) setDetailTx(tx as Tables<"transactions">);
-      else toast.error(error ? "Não foi possível abrir a cobrança agora." : "Não encontramos essa cobrança na sua conta.");
-    });
+    // A RLS só devolve cobrança da empresa do membro.
+    void supabase.from("sub_pix_charges" as never).select("id, public_id, txid, external_id, subaccount_id, kind, amount_cents, paid_cents, refunded_cents, fee_cents, status, created_at, expires_at, due_date, paid_at, payer_name, payer_doc_masked, payer_bank, e2e_id, payer_message, split_rule_id, origin")
+      .eq("id", linked).maybeSingle().then(({ data: row, error }) => {
+        if (!alive) return;
+        const r = row as unknown as (ChargeRowApi & { split_rule_id: string | null }) | null;
+        if (r) setOpen(cobrancaDoBanco({ ...r, split: !!r.split_rule_id }));
+        else toast.error(error ? "Não foi possível abrir a cobrança agora." : "Não encontramos essa cobrança na sua conta.");
+      });
     return () => { alive = false; };
   }, [linked, vitrine, v]);
 
-  const openRow = (c: Cobranca) => {
-    if (vitrine) { setOpen(c); return; }
-    const tx = q.txs.get(c.id);
-    if (tx) setDetailTx(tx);
-  };
+  const openRow = (c: Cobranca) => setOpen(c);
 
   const oneDay = spDayKey(period.from) === spDayKey(period.to);
   const tile = (c: Cobranca) => <TileIcon icon={QrCode} tone={c.pagaEm && c.status !== "devolvida" ? "ok" : "neutral"} />;
@@ -135,6 +137,29 @@ export default function PixCobrancas() {
     { key: "v", header: "Valor (R$)", align: "end", width: "120px", cell: val },
   ];
 
+  /** Site real: a devolução sai do saldo na hora (e volta se a instituição recusar). Vitrine: só muda a tela. */
+  const devolverReal = async (c: Cobranca, valor: number, motivo: string, texto: string): Promise<string | null> => {
+    if (!c.e2e) return "Este Pix não tem o identificador fim a fim: fale com o suporte.";
+    const payload = { env: PANEL_ENV, e2e_id: c.e2e, amount_cents: Math.round(valor * 100), reason: MOTIVOS[motivo] ?? "outro", description: texto.trim() || null, idempotency_key: `painel-${c.id.slice(0, 8)}-${Date.now()}` };
+    const run = async () => {
+      const r = await callSubPix<{ status: string }>("refund", payload);
+      if (!r.ok) return r;
+      toast.success(r.data?.status === "devolvida" ? `Devolução de ${brl(valor, false)} feita.` : `Devolução de ${brl(valor, false)} pedida. Avisamos quando a instituição confirmar.`);
+      setOpen(null);
+      void qc.invalidateQueries({ queryKey: ["sub-cobrancas"] });
+      return r;
+    };
+    const first = await run();
+    if (first.ok) return null;
+    if (!needsPassword(first)) return first.erro?.mensagem ?? "Não foi possível devolver agora.";
+    return await new Promise<string | null>((resolve) => {
+      sensitive.confirm("A devolução tira dinheiro do saldo. Digite sua senha para continuar.", async () => {
+        const again = await run();
+        resolve(again.ok ? null : again.erro?.mensagem ?? "Não foi possível devolver agora.");
+      }, () => resolve("Devolução cancelada."));
+    });
+  };
+
   const onDevolvido = (c: Cobranca, valor: number) => {
     const devolvido = Math.round((c.devolvido + valor) * 100) / 100;
     const status: CobrancaStatus = devolvido >= c.valor ? "devolvida" : "devolvida_parcial";
@@ -143,8 +168,27 @@ export default function PixCobrancas() {
     toast.success(`Devolução de ${brl(valor, false)} pedida. No vitrine nada sai de verdade.`);
   };
 
-  const exportar = () => {
-    if (!vitrine) { exp.openExport(); return; }
+  const exportar = async () => {
+    if (!vitrine) {
+      if (!data?.total) { toast.error("Nada para exportar neste filtro."); return; }
+      setExporting(true);
+      try {
+        const all: Cobranca[] = [];
+        for (let pg = 1; all.length < Math.min(data.total, REAL_EXPORT_MAX); pg++) {
+          const { data: d, error } = await supabase.rpc("sub_pix_charges_page" as never, { _env: PANEL_ENV, _from: period.from.toISOString(), _to: period.to.toISOString(),
+            _status: st, _kind: tipo, _subaccount: sub, _search: termo || null, _page: pg, _page_size: 200 } as never);
+          if (error) throw error;
+          const rowsPg = (d as unknown as { rows: ChargeRowApi[] }).rows;
+          all.push(...rowsPg.map(cobrancaDoBanco));
+          if (rowsPg.length < 200) break;
+        }
+        baixarArquivo(`cobrancas-${spDayKey(period.from)}-a-${spDayKey(period.to)}.csv`, cobrancasCsv(all));
+        toast.success(data.total > REAL_EXPORT_MAX ? `${NUM.format(all.length)} cobranças exportadas (as mais recentes do filtro).` : `${NUM.format(all.length)} ${all.length === 1 ? "cobrança exportada" : "cobranças exportadas"}.`);
+      } catch {
+        toast.error("Não foi possível exportar agora. Tente de novo.");
+      } finally { setExporting(false); }
+      return;
+    }
     if (!v || !data?.total) { toast.error("Nada para exportar neste filtro."); return; }
     const all = v.cobrancasQuery({ from: period.from, to: period.to, st, tipo, sub, busca: termo, page: 1, pageSize: VITRINE_EXPORT_MAX }).rows;
     baixarArquivo(`cobrancas-${spDayKey(period.from)}-a-${spDayKey(period.to)}.csv`, cobrancasCsv(all));
@@ -164,7 +208,7 @@ export default function PixCobrancas() {
         subtitle="Cada QR Code criado pelo painel ou pela API, com o pagador e a situação."
         actions={(
           <>
-            <Button icon={<Download aria-hidden />} disabled={exp.exporting || (!!data && data.all === 0)} onClick={exportar}>Exportar</Button>
+            <Button icon={<Download aria-hidden />} disabled={exporting || (!!data && data.all === 0)} onClick={() => { void exportar(); }}>Exportar</Button>
             <Button variant="primary" icon={<Plus aria-hidden />} onClick={() => setNova(true)}>Nova cobrança</Button>
           </>
         )}
@@ -189,13 +233,12 @@ export default function PixCobrancas() {
             {([
               ["todas", "Todas", counts.todas], ["ativa", "Aguardando", counts.ativa], ["paga", "Pagas", counts.paga],
               ["expirada", "Expiradas", counts.expirada], ["devolvida", "Devolvidas", counts.devolvida],
-              ...(vitrine ? [] : [["contestada", "Em MED", counts.contestada]]),
             ] as Array<[CobFiltro, string, number | undefined]>).map(([k, t, n]) => (
               <button key={k} type="button" className="cn-chip" aria-pressed={st === k} onClick={() => setSt(k)}>{t}{n != null && <span className="cn-count">{NUM.format(n)}</span>}</button>
             ))}
           </div>
-          {vitrine && <div className="cn-only-d"><Select aria-label="Tipo" size="sm" value={tipo} onValueChange={(x) => setTipo(x as typeof tipo)} options={[{ value: "todas", label: "Todos os tipos" }, { value: "imediata", label: "Imediata" }, { value: "vencimento", label: "Com vencimento" }]} /></div>}
-          <div className="cn-fbar-search"><SearchInput label="Buscar cobranças" size="sm" placeholder={vitrine ? "txid, ID externo, pagador ou valor" : "ID, ID externo, pagador ou e-mail"} value={busca} onChange={(e) => setBusca(e.target.value)} /></div>
+          {<div className="cn-only-d"><Select aria-label="Tipo" size="sm" value={tipo} onValueChange={(x) => setTipo(x as typeof tipo)} options={[{ value: "todas", label: "Todos os tipos" }, { value: "imediata", label: "Imediata" }, { value: "vencimento", label: "Com vencimento" }]} /></div>}
+          <div className="cn-fbar-search"><SearchInput label="Buscar cobranças" size="sm" placeholder={vitrine ? "txid, ID externo, pagador ou valor" : "txid, ID externo, pagador ou ID fim a fim"} value={busca} onChange={(e) => setBusca(e.target.value)} /></div>
         </div>
         <DataTable
           caption="Cobranças Pix"
@@ -203,7 +246,7 @@ export default function PixCobrancas() {
           rows={rows}
           rowKey={(c) => c.id}
           onRowClick={(c) => openRow(c)}
-          selectedKey={open?.id ?? detailTx?.id ?? null}
+          selectedKey={open?.id ?? null}
           loading={loading}
           skeletonRows={8}
           error={q.error && !data ? { title: "Não foi possível carregar as cobranças", text: "Nada foi alterado. Confira sua conexão e tente de novo.", onRetry: q.refetch } : null}
@@ -216,7 +259,7 @@ export default function PixCobrancas() {
           mobileRow={(c) => ({ lead: tile(c), title: payer(c), sub: `${c.subconta?.nome ?? "Conta principal"}, ${validade(c, hidden)}`, value: val(c), valueSub: <StatusChip tone={SIT[c.status].tone}>{SIT[c.status].label}</StatusChip> })}
         />
         {(data?.total ?? 0) > PAGE && <Pagination page={page} pageSize={PAGE} total={data!.total} onPageChange={setPage} noun="cobranças" />}
-        {!vitrine && <p className="px-6 pb-5 text-[12px] cn-mut">A lista mostra os Pix recebidos da conta. Cobrança com vencimento, subcontas e criação pela API da Sub: em implantação.</p>}
+        {!vitrine && <p className="px-6 pb-5 text-[12px] cn-mut">Cobranças criadas pelo painel e pela API da Sub, com a situação confirmada na instituição parceira. Cobrança com vencimento é criada pela API.</p>}
       </section>
 
       <Drawer open={!!current} onOpenChange={(o) => { if (!o) setOpen(null); }} title={current ? TITLE[current.status] : ""}
@@ -231,31 +274,38 @@ export default function PixCobrancas() {
       </Drawer>
 
       <PixChargeDialog open={nova} onOpenChange={setNova} />
-      {devolver && <DevolverDialog c={devolver} hidden={hidden} onClose={() => setDevolver(null)} onDone={(x) => { onDevolvido(devolver, x); setDevolver(null); }} />}
-      {!vitrine && exp.dialog}
-      {!vitrine && <SellerRefundDialog tx={refundTx} onClose={() => setRefundTx(null)} onDone={() => setDetailTx(null)} />}
-      {!vitrine && <TransactionDetailPanel tx={detailTx} products={NO_PRODUCTS} onClose={() => setDetailTx(null)} onRefund={(t) => setRefundTx(t as Tables<"transactions">)} />}
+      {devolver && <DevolverDialog c={devolver} hidden={hidden} onClose={() => setDevolver(null)}
+        onDone={async (x, motivo, texto) => {
+          if (vitrine) { onDevolvido(devolver, x); setDevolver(null); return null; }
+          const err = await devolverReal(devolver, x, motivo, texto);
+          if (!err) setDevolver(null);
+          return err;
+        }} />}
+      {sensitive.dialog}
     </CnRoot>
   );
 }
 
-/** Devolução total ou parcial (só no vitrine; no site real a tela diz "em breve"). */
-function DevolverDialog({ c, hidden, onClose, onDone }: { c: Cobranca; hidden: boolean; onClose: () => void; onDone: (valor: number) => void }) {
+/** Devolução total ou parcial. No site real `onDone` chama o servidor e devolve a mensagem de erro (ou null). */
+function DevolverDialog({ c, hidden, onClose, onDone }: { c: Cobranca; hidden: boolean; onClose: () => void; onDone: (valor: number, motivo: string, texto: string) => Promise<string | null> }) {
   const max = devolvivel(c);
   const [valor, setValor] = useState(maskBRL(String(Math.round(max * 100))));
   const [motivo, setMotivo] = useState("Pedido do pagador");
   const [texto, setTexto] = useState("");
   const [err, setErr] = useState<string | null>(null);
-  const submit = (e: React.FormEvent) => {
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     const v = parseBRL(valor);
     if (!(v > 0)) { setErr("Digite o valor da devolução."); return; }
     if (v > max + 0.001) { setErr(`Dá para devolver até ${brl(max, false)}.`); return; }
-    onDone(v);
+    setBusy(true); setErr(null);
+    try { const m = await onDone(v, motivo, texto); if (m) setErr(m); } finally { setBusy(false); }
   };
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }} title="Devolver Pix" description={`Até ${hidden ? "R$ ••••" : brl(max, false)}, em até 90 dias do pagamento.`} size="sm" onSubmit={submit} error={err}
-      footer={<><Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button><Button type="submit" variant="primary">Devolver</Button></>}>
+      footer={<><Button type="button" variant="ghost" onClick={onClose} disabled={busy}>Cancelar</Button><Button type="submit" variant="primary" disabled={busy}>{busy ? "Devolvendo…" : "Devolver"}</Button></>}>
       <Field label="Valor">{(ctl) => <Input {...ctl} size="lg" money prefix="R$" inputMode="numeric" value={valor} onChange={(e) => setValor(maskBRL(e.target.value))} />}</Field>
       <Field label="Motivo">{(ctl) => <Select {...ctl} value={motivo} onValueChange={setMotivo} options={["Pedido do pagador", "Produto não entregue", "Cobrança em duplicidade", "Outro"].map((m) => ({ value: m, label: m }))} />}</Field>
       <Field label="Detalhe" optional>{(ctl) => <Textarea {...ctl} rows={2} maxLength={140} value={texto} onChange={(e) => setTexto(e.target.value)} />}</Field>

@@ -6,8 +6,11 @@ import "./index.css";
 import "./styles/coinpag-seller.css";
 import "./styles/coinpag-admin.css";
 import { initAntiTamper } from "./lib/antiTamper";
+import { registerServerPixCharge } from "./features/pix-charge/serverPixCharge";
 
 initAntiTamper();
+// "Cobrar via Pix" passa a falar com a função `sub-pix` (no vitrine o processador de exemplo já foi posto e fica).
+registerServerPixCharge();
 
 const clearDevelopmentServiceWorkers = async () => {
   const registrations = await navigator.serviceWorker.getRegistrations();

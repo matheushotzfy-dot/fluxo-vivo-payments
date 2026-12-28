@@ -6,7 +6,7 @@
  *
  * Real hoje:
  *  - Extrato: o razão `financial_ledger` da conta (saldo após cada linha) + o nome de quem pagou em `transactions`.
- *  - Cobranças: `transactions` da conta, paginadas no servidor (antes era a tela Transações Pix, `/vendas`).
+ *  - Cobranças: `sub_pix_charges` da empresa (RPC `sub_pix_charges_page`), criadas pela função `sub-pix` / API `sub-api`.
  *  - Transferências: `withdrawals` (o saque para a própria conta é a única saída que existe).
  *  - Liquidação: `transactions.retained_amount` / `retained_until` (o que ainda está preso por reserva).
  */
@@ -15,9 +15,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { deriveTransactionStatus } from "@/lib/utils";
-import { useDashboardStats, useTransactionsPage } from "@/hooks/useQueryData";
 import type { Tables } from "@/integrations/supabase/types";
-import type { SalesStatusKey } from "@/lib/sales-status-filter";
 import { loadAllPages } from "@/components/financeiro/saquesModel";
 import { SHOWCASE_ON, useSubShowcase as useSubShowcaseData } from "./useSubShowcase";
 import { filtrarExtrato, grupoDe, lancamentoDoRazao, totaisDoPeriodo, type LedgerRow } from "./extratoModel";
@@ -158,49 +156,71 @@ export function cobrancaDaVenda(t: Pick<Tables<"transactions">, "id" | "status" 
   };
 }
 
-/** Filtro da tela → filtro de status resolvido no servidor (a mesma régua da antiga Transações Pix). */
-const COB_STATUS_KEY: Record<CobFiltro, SalesStatusKey> = { todas: "all", ativa: "pending", paga: "paid", devolvida: "refunded", expirada: "expired", contestada: "disputed" };
-
-export interface CobrancasView extends ListResult<CobrancasPage> {
-  /** Site real: a venda completa de cada linha da página (o detalhe e o reembolso usam a venda). */
-  txs: Map<string, Tables<"transactions">>;
+/** Linha de `sub_pix_charges_page` (centavos). */
+export interface ChargeRowApi {
+  id: string; public_id: string; txid: string; external_id: string | null; subaccount_id: string | null; kind: "imediata" | "vencimento";
+  amount_cents: number; paid_cents: number; refunded_cents: number; fee_cents: number; status: string; created_at: string;
+  expires_at: string | null; due_date: string | null; paid_at: string | null; payer_name: string | null; payer_doc_masked: string | null;
+  payer_bank: string | null; e2e_id: string | null; payer_message: string | null; split: boolean; origin: "painel" | "api";
 }
 
+const COB_STATUS_DB: Record<string, CobrancaStatus> = {
+  ativa: "ativa", criando: "ativa", paga: "paga", devolvida_parcial: "devolvida_parcial", devolvida: "devolvida",
+  expirada: "expirada", cancelada: "cancelada", falhou: "cancelada",
+};
+
+/** Uma cobrança do banco (`sub_pix_charges`) no formato da tela (reais). */
+export function cobrancaDoBanco(r: ChargeRowApi): Cobranca {
+  const status = COB_STATUS_DB[r.status] ?? "cancelada";
+  const linha: Cobranca["linha"] = [{ label: r.origin === "api" ? "Criada pela API" : "Criada pelo painel", at: r.created_at }];
+  if (r.paid_at) linha.push({ label: "Pix recebido", at: r.paid_at, tone: "ok" });
+  if (r.refunded_cents > 0) linha.push({ label: status === "devolvida" ? "Devolvida inteira" : "Devolução parcial", at: r.paid_at ?? r.created_at, tone: "run" });
+  if (status === "expirada" && r.expires_at) linha.push({ label: "Expirou sem pagamento", at: r.expires_at });
+  return {
+    id: r.id, txid: r.txid, externo: r.external_id, subconta: r.subaccount_id ? { id: r.subaccount_id, nome: `Subconta ${r.subaccount_id.slice(0, 8)}` } : null,
+    tipo: r.kind, valor: r.amount_cents / 100, devolvido: r.refunded_cents / 100, status, criadaEm: r.created_at, expiraEm: r.expires_at,
+    vencimento: r.due_date, pagaEm: r.paid_at,
+    pagador: r.payer_name || r.payer_doc_masked ? { nome: r.payer_name ?? "Pagador", doc: r.payer_doc_masked, banco: r.payer_bank } : null,
+    e2e: r.e2e_id, mensagem: r.payer_message, split: r.split, linha,
+  };
+}
+
+export type CobrancasView = ListResult<CobrancasPage>;
+
+/** Ambiente do painel: produção (a conta de verdade na instituição parceira). O de teste é só da API. */
+export const PANEL_ENV = "producao";
+
 /**
- * Lista de cobranças, uma página por vez. Site real: a página, a busca e a situação são resolvidas no servidor
- * (`useTransactionsPage`, sem teto de linhas) e os números do topo vêm do agregado `get_seller_dashboard_stats`.
- * Vitrine: `cobrancasQuery` do módulo de exemplo (gerado por dia, na escala da Visão geral).
+ * Lista de cobranças, uma página por vez. Site real: `sub_pix_charges_page` (página, busca, situação e totais
+ * resolvidos no servidor, só da empresa do membro). Vitrine: `cobrancasQuery` do módulo de exemplo.
  */
 export function useCobrancasView(p: CobrancasParams): CobrancasView {
   const v = useVitrine();
+  const { user } = useAuth();
   const real = !SHOWCASE_ON;
-  const span = Math.round((p.to.getTime() - p.from.getTime()) / 86_400_000);
-  const pageQ = useTransactionsPage({ from: p.from, to: p.to, page: p.page, pageSize: p.pageSize, search: p.busca, status: COB_STATUS_KEY[p.st], enabled: real });
-  const statsQ = useDashboardStats(p.from, p.to, span <= 1 ? "hour" : span > 60 ? "month" : "day", real);
+  const q = useQuery<CobrancasPage>({
+    queryKey: ["sub-cobrancas", user?.id, p.from.toISOString(), p.to.toISOString(), p.st, p.tipo, p.sub, p.busca, p.page, p.pageSize],
+    enabled: real && !!user?.id,
+    staleTime: 15_000,
+    placeholderData: (prev) => prev,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("sub_pix_charges_page" as never, {
+        _env: PANEL_ENV, _from: p.from.toISOString(), _to: p.to.toISOString(), _status: p.st === "contestada" ? "todas" : p.st, _kind: p.tipo,
+        _subaccount: p.sub, _search: p.busca || null, _page: p.page, _page_size: p.pageSize,
+      } as never);
+      if (error) throw error;
+      const d = data as unknown as { rows: ChargeRowApi[]; total: number; all: number; counts: Partial<Record<CobFiltro, number>>; resumo: { criadas: number; pagas: number; recebido_cents: number } };
+      return {
+        rows: d.rows.map(cobrancaDoBanco), total: d.total, all: d.all, counts: d.counts,
+        resumo: { criadas: d.resumo.criadas, pagas: d.resumo.pagas, conversao: d.resumo.criadas ? (d.resumo.pagas / d.resumo.criadas) * 100 : null, recebido: d.resumo.recebido_cents / 100 },
+      };
+    },
+  });
   const vit = useMemo(() => (SHOWCASE_ON && v ? v.cobrancasQuery(p) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [v, p.from.getTime(), p.to.getTime(), p.st, p.tipo, p.sub, p.busca, p.page, p.pageSize]);
-  const realData = useMemo<CobrancasPage | undefined>(() => {
-    if (!pageQ.data) return undefined;
-    const cur = statsQ.data?.current;
-    const criadas = cur ? Number(cur.total_count || 0) : null;
-    const pagas = cur ? Number(cur.approved_count || 0) : 0;
-    return {
-      rows: pageQ.data.rows.map(cobrancaDaVenda),
-      total: pageQ.data.total,
-      all: criadas ?? pageQ.data.total,
-      counts: criadas != null ? { todas: criadas, paga: pagas } : {},
-      resumo: { criadas: criadas ?? 0, pagas, conversao: criadas ? (pagas / criadas) * 100 : null, recebido: Math.round(Number(cur?.revenue ?? 0) * 100) / 100 },
-    };
-  }, [pageQ.data, statsQ.data]);
-  const txs = useMemo(() => new Map((pageQ.data?.rows ?? []).map((t) => [t.id, t])), [pageQ.data]);
-  if (!real) {
-    return { data: vit ?? undefined, loading: !vit, error: false, fetching: false, refetch: () => {}, source: "vitrine", txs };
-  }
-  return {
-    data: realData, loading: pageQ.isLoading, error: pageQ.isError, fetching: pageQ.isFetching || statsQ.isFetching,
-    refetch: () => { void pageQ.refetch(); void statsQ.refetch(); }, source: "real", txs,
-  };
+  if (!real) return { data: vit ?? undefined, loading: !vit, error: false, fetching: false, refetch: () => {}, source: "vitrine" };
+  return wrap(q, "real");
 }
 
 /* ── Transferências ────────────────────────────────────────────────── */

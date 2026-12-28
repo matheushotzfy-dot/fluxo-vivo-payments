@@ -24,9 +24,8 @@ const BASE = { EFI_CLIENT_ID: "Client_Id_x", EFI_CLIENT_SECRET: "Client_Secret_y
 
 describe("Efí: configuração", () => {
   it("sem segredo nenhum falha fechada e diz só os NOMES do que falta", () => {
-    const r = efiConfigFromEnv(env({}));
+    const r = efiConfigFromEnv(env({})) as { ok: false; message: string; missing: string[] };
     expect(r.ok).toBe(false);
-    if (r.ok) return;
     expect(r.message).toBe(EFI_NOT_CONFIGURED);
     expect(r.missing).toEqual(["EFI_CLIENT_ID", "EFI_CLIENT_SECRET", "EFI_ENV", "EFI_PIX_KEY", "EFI_CERT_P12_BASE64"]);
   });
