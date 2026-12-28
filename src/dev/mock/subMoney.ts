@@ -229,9 +229,11 @@ export function cobrancasQuery(p: CobrancasParams): CobrancasPage {
       const t = d.t[i]!;
       if (t < from || t > to) continue;
       const g = cobGrupo(d.st[i]!);
+      const paga = d.pay[i]! > 0;
       criadas++; counts[g]!++;
-      if (d.pay[i]! > 0) { pagas++; recebido += d.cents[i]!; }
-      if (p.st !== "todas" && g !== p.st) continue;
+      if (paga) { pagas++; recebido += d.cents[i]!; }
+      // "Pagas" (aba e indicador) = toda cobrança paga, inclusive as devolvidas depois: a mesma regra do servidor.
+      if (p.st === "paga" ? !paga : p.st !== "todas" && g !== p.st) continue;
       if (p.tipo !== "todas" && (d.venc[i] === 1) !== (p.tipo === "vencimento")) continue;
       if (subIdx !== -1 && d.sub[i] !== subIdx) continue;
       let row: Cobranca | null = null;
@@ -249,6 +251,7 @@ export function cobrancasQuery(p: CobrancasParams): CobrancasPage {
     }
   }
   counts.todas = criadas;
+  counts.paga = pagas;
   return { rows, total, all: criadas, counts, resumo: { criadas, pagas, conversao: criadas ? (pagas / criadas) * 100 : null, recebido: recebido / 100 } };
 }
 

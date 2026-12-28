@@ -187,3 +187,7 @@ Aplicado no banco do projeto "sub gateway" em 28/12/2026 pela ferramenta do Lova
 ### `sub-2026-12-28-12-03-cadastro-sem-cnpj-aberto.sql` (CNPJ fora do metadado do login)
 - Conferido: o CNPJ de `sub_companies` é cifrado de fato (`cnpj_enc`) e o do perfil também; mas o cadastro deixava o documento aberto em `auth.users.raw_user_meta_data->document_number`. O `handle_new_user` (mesmo corpo) agora tira `document_number` junto com `sub_kyb` depois de gravar as versões cifradas.
 - Conferido numa transação desfeita: empresa criada, metadado sem documento e sem KYB (o nome fica), CNPJ da empresa e do perfil abrem com a chave do cofre, CNPJ repetido continua recusado, chave Pix cifrada e lida pelo destino do saque. Não havia conta antiga para limpar (o banco não tem nenhuma conta).
+
+### `sub-2026-12-28-12-04-cobrancas-pagas.sql` (Cobranças: "Pagas" com uma regra só)
+- `sub_pix_charges_page` (mesma assinatura, só leitura): a aba "Pagas" (`_status = 'paga'`) e `counts.paga` passaram a contar `paid_cents > 0`, a mesma regra do indicador `resumo.pagas`: toda cobrança paga, inclusive as devolvidas depois. As outras abas não mudaram.
+- Conferido numa transação desfeita com 5 cobranças (paga, devolvida, devolvida em parte, ativa, expirada): `counts.paga = 3`, `resumo.pagas = 3`, aba Pagas com 3 linhas, Aguardando 1, Devolvidas 2, Expiradas 1.

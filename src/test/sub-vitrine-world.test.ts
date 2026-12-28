@@ -71,4 +71,15 @@ describe("vitrine da Sub: tudo na mesma escala", () => {
     expect(ult).toHaveLength(3);
     for (const c of ult) expect(cobrancaById(c.id)?.pagaEm).toBe(c.pagaEm);
   });
+
+  it("Cobranças: o indicador Pagas, a contagem e a aba Pagas usam a mesma regra (paga, inclusive devolvida depois)", () => {
+    const base = { from: day(6), to: endToday(), tipo: "todas" as const, sub: "todas", busca: "", page: 1, pageSize: 20 };
+    const all = cobrancasQuery({ ...base, st: "todas" });
+    const pagas = cobrancasQuery({ ...base, st: "paga" });
+    expect(all.counts.paga).toBe(all.resumo.pagas);
+    expect(pagas.total).toBe(all.resumo.pagas);
+    // as devolvidas também foram pagas: cabem dentro de "Pagas"
+    expect(pagas.total).toBeGreaterThanOrEqual(all.counts.devolvida ?? 0);
+    expect(pagas.rows.every((r) => !!r.pagaEm)).toBe(true);
+  });
 });

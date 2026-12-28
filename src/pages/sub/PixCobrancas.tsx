@@ -234,7 +234,7 @@ export default function PixCobrancas() {
               ["todas", "Todas", counts.todas], ["ativa", "Aguardando", counts.ativa], ["paga", "Pagas", counts.paga],
               ["expirada", "Expiradas", counts.expirada], ["devolvida", "Devolvidas", counts.devolvida],
             ] as Array<[CobFiltro, string, number | undefined]>).map(([k, t, n]) => (
-              <button key={k} type="button" className="cn-chip" aria-pressed={st === k} onClick={() => setSt(k)}>{t}{n != null && <span className="cn-count">{NUM.format(n)}</span>}</button>
+              <button key={k} type="button" className="cn-chip" aria-pressed={st === k} onClick={() => setSt(k)} title={k === "paga" ? "Toda cobrança paga, inclusive as devolvidas depois (a mesma conta do indicador)" : undefined}>{t}{n != null && <span className="cn-count">{NUM.format(n)}</span>}</button>
             ))}
           </div>
           {<div className="cn-only-d"><Select aria-label="Tipo" size="sm" value={tipo} onValueChange={(x) => setTipo(x as typeof tipo)} options={[{ value: "todas", label: "Todos os tipos" }, { value: "imediata", label: "Imediata" }, { value: "vencimento", label: "Com vencimento" }]} /></div>}
