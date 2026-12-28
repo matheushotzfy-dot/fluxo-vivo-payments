@@ -100,7 +100,7 @@ Hoje (28/12/2026) **nenhuma tarefa está agendada** neste banco (nem as antigas 
 
 **O que ainda não foi conferido:** o servidor de funções do Lovable Cloud (Supabase Edge Runtime) não é o Deno puro. A documentação dele mostra `Deno.createHttpClient` em uso (proxy), mas não achei confirmação escrita de que aceita `cert`/`key`. Por isso:
 
-- Na primeira configuração, use o botão **Testar conexão** (admin → Instituição parceira; função `sub-efi-admin`, ação `status`). Ele pede o token à Efí. Se responder "conectado", o mTLS funciona e acabou.
+- Na primeira configuração, rode a `sub-reconcile` uma vez (seção 5). Ela pede o token à Efí com o certificado; se a conta aparecer sem erro em `sub_partner_accounts` (e no painel da operação, Conciliação com a parceira), o mTLS funciona e acabou. (A função `sub-efi-admin` citada em versões antigas deste texto não existe nesta cópia.)
 - Se responder que o servidor não aceita certificado de cliente, **use a sua VPS (OceanicHost) como proxy mTLS**: um nginx que recebe da função por HTTPS comum, confere um cabeçalho secreto e repassa para a Efí apresentando o certificado. Exemplo:
 
 ```nginx
