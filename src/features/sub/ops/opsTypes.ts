@@ -12,6 +12,8 @@ export interface SubcontaLimits { perTx: number; daily: number; nightly: number 
 export interface SubcontaMove { id: string; at: string; dir: "in" | "out"; desc: string; amount: number; status: OpsTone }
 export interface Subconta {
   id: string;
+  /** Código público da subconta (sc_…) no site real, onde `id` é o uuid do banco. */
+  ref?: string;
   name: string;
   kind: "pf" | "pj";
   /** Documento já mascarado ("***.456.789-**" ou "12.345.•••/0001-••"). */

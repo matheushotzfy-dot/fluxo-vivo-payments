@@ -22,3 +22,31 @@ Lovable falhar por "objeto já existe", é por causa disto.
 - RPCs (wrapper público): `get_my_sub_company()`, `sub_update_company(jsonb)`, `sub_add_partner(text,text,numeric)`, `sub_remove_partner(uuid)`, `sub_register_kyb_document(text,text,uuid,text)`.
 - Storage: políticas novas no bucket `kyc-documents` para `kyb/<empresa>/<tipo>_<token>.<ext>` (enviar: Administrador da empresa em análise/pendência; ler: Administrador da empresa e admin da Sub).
 - Conferido numa transação desfeita: cadastro com KYB cria empresa (conta 001001), dono, 2 sócios válidos (o inválido é ignorado), endereço; `sub_kyb` sai do metadado; outra conta não vê empresa nem sócios; cadastro sem metadado não quebra; CNPJ repetido continua recusado pelo índice do perfil.
+
+## Banco 2 — dinheiro e API (`deploy/banco/sub-2026-12-28-b2-*.sql`)
+
+Aplicado no banco do projeto "sub gateway" em 28/12/2026 pela ferramenta do Lovable (não vira migration do Lovable).
+
+### Dinheiro e cobranças (`sub-2026-12-28-b2-01-dinheiro-cobrancas.sql`)
+
+- **Modelo de conta:** hoje UMA conta da Sub na Efí (`sub_partner_accounts` com `company_id` nulo) e o razão interno diz de quem é cada centavo. A mesma tabela aceita uma linha por empresa (ou subconta) quando cada gateway tiver conta própria na parceira; `sub_pix_charges.partner_account_id` guarda em qual conta a cobrança nasceu. Ver o risco de conta-bolsão em `riscos-e-regras.md`.
+- **`sub_ledger`** (livro-razão, só inserção; gatilho barra UPDATE/DELETE) e **`sub_balances`** (saldo por empresa, subconta, ambiente e balde: `disponivel`, `a_liberar`, `bloqueado_med`, `bloqueado_judicial`, `reserva`, `reservado_envio`; nunca negativo).
+- **`app_private.sub_ledger_post(_company, _subaccount, _env, _bucket, _amount, _kind, _ref_type, _ref_id, _group, _key, _description, _e2e)`**: uma perna, idempotente pela `_key`, trava o saldo (`FOR UPDATE`), recusa saldo negativo (`saldo_insuficiente`). `app_private.sub_ledger_move(...)` move entre baldes (duas pernas). Usadas também pelo banco 1 (split, MED, liquidação).
+- **`app_private.sub_fee_cents(_company, _op, _amount)`**: tarifa da Sub; hoje devolve 0 (o banco 1 troca quando criar as taxas).
+- **`sub_events`** + `app_private.sub_emit_event(...)`: caixa de saída dos webhooks das gateways (deduplicada por `dedup_key`).
+- **`sub_partner_events`**: aviso bruto da Efí gravado antes de processar (chave única por fato).
+- **`sub_pix_charges`** (cobranças, valor e txid imutáveis, situação só anda para frente), **`sub_pix_received`** (Pix recebidos, únicos pelo e2e; sem cobrança conhecida = `sem_dono`, não credita ninguém), **`sub_pix_refunds`** (devoluções; o `id` mandado à Efí é o UUID sem hífens).
+- Funções (todas `app_private`, SECURITY DEFINER, EXECUTE só `service_role`; as edge functions chamam pelos embrulhos `public.sub_svc_*`): `sub_pix_charge_open` → `sub_pix_charge_activated` (cria antes de chamar a Efí), `sub_pix_receive` (credita no razão, tarifa, split/liquidação do banco 1 se existirem, eventos `cobranca.paga` e `pix.recebido`), `sub_pix_charge_close` (cancelada/expirada), `sub_pix_charges_expire`, `sub_pix_refund_open` (debita ANTES de chamar a Efí) → `sub_pix_refund_result` (devolvida fecha; não realizada estorna).
+- Painel: `public.sub_money_context(_perm, _env)` (empresa, papel, alçada; recusa produção para empresa não aprovada) e `public.sub_pix_charges_page(...)` (lista paginada com totais), só para `authenticated` com a permissão.
+- RLS: o cliente só LÊ (`sub_can(company_id,'ver')`); `debtor_doc_enc` não tem GRANT de coluna; `sub_partner_*` sem acesso do cliente.
+- Conferido numa transação desfeita (dono, outra empresa, anônimo): Pix creditado uma vez só (o repetido volta "repetido"), devolução idempotente pela chave, acima do devolvível recusada, devolução não realizada devolve o saldo, devolvida atualiza a cobrança, razão imutável, sem saldo negativo; outra empresa não vê nada nem devolve; anônimo sem acesso; o dono não chama `sub_svc_*`, não insere no razão nem lê o documento cifrado.
+
+### `sub-2026-12-28-02-subcontas.sql` (item 2: subcontas)
+- `sub_companies` ganhou `limit_per_tx_cents`, `limit_daily_cents`, `limit_nightly_cents` (nulo = a CoinPag Sub ainda não definiu).
+- Tabelas: `sub_subaccounts` (documento e chave Pix cifrados + mascarados; status `analise|ativa|bloqueada|encerrada`; KYC `pendente|basico|aprovado|recusado` com pendências; bloqueio com escopo `envios|tudo`, origem `cliente|coinpag` e motivo; limites próprios; `split_rule_id`; `partner_account_id` para o modelo A) e `sub_subaccount_events` (histórico, só inserção). Gatilho impede trocar documento, tipo, empresa e ambiente.
+- Saldo da subconta = `sub_balances` do banco 2 (Disponível = `disponivel`; A liberar = `a_liberar` + `reserva`; Bloqueado = `bloqueado_med` + `bloqueado_judicial` + `reservado_envio`). Volume de 30 dias = `sub_pix_received`.
+- FKs compostas `(company_id, subaccount_id) → sub_subaccounts(company_id, id)` em `sub_ledger`, `sub_pix_charges`, `sub_pix_received`, `sub_pix_refunds` (subconta precisa ser da mesma empresa; nulo = conta principal).
+- RPCs: `sub_list_subaccounts(_status, _search, _page, _page_size, _env)` (paginada, busca por nome/ID/ID externo/e-mail e por CPF/CNPJ exato via impressão digital, resumo e limites da empresa), `sub_get_subaccount(_id)` (com 10 últimas movimentações do razão e histórico), `sub_create_subaccount(jsonb)` (valida tudo de novo, blacklist global, documento e ID externo únicos, nasce "Em análise"), `sub_block_subaccount`, `sub_unblock_subaccount` (senha recente, motivo 10 a 300, bloqueio da CoinPag não sai pelo cliente), `sub_set_subaccount_limits` (senha recente, nunca acima do da empresa).
+- Só service role / equipe da Sub (para o admin embrulhar): `app_private.sub_review_subaccount(_id, _kyc, _pendencias, _ativar, _nota)` e `app_private.sub_staff_block_subaccount(_id, _bloquear, _escopo, _motivo)`.
+- Eventos de webhook (pelo `sub_emit_event` do banco 2): `subconta.criada`, `subconta.bloqueada`, `subconta.desbloqueada`, `subconta.ativada`.
+- Conferido numa transação desfeita: dono cria (em análise, documento e chave mascarados), documento repetido e chave de outro CPF recusados, bloquear em análise recusado, depois de ativada bloqueia/desbloqueia, busca por CPF acha; outra empresa não vê nem mexe; anônimo sem acesso à função e à tabela.

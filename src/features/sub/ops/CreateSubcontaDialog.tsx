@@ -17,8 +17,10 @@ const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", curren
  * sem erro; "Voltar" não perde nada. No vitrine a subconta entra na lista como "Em análise" (KYC básico na fila),
  * como a API responde (`status: pendente`).
  */
-export function CreateSubcontaDialog({ open, onOpenChange, company, docsInUse, onCreated }: {
+export function CreateSubcontaDialog({ open, onOpenChange, company, docsInUse, onCreated, submit }: {
   open: boolean; onOpenChange: (o: boolean) => void; company: SubcontaLimits; docsInUse: string[]; onCreated: (s: Subconta) => void;
+  /** Site real: cria no servidor (`sub_create_subaccount`). Sem isto (vitrine), cria só na tela. */
+  submit?: (d: SubcontaDraft) => Promise<Subconta>;
 }) {
   const [step, setStep] = useState(0);
   const [d, setD] = useState<SubcontaDraft>(EMPTY_DRAFT);
@@ -41,6 +43,18 @@ export function CreateSubcontaDialog({ open, onOpenChange, company, docsInUse, o
       return;
     }
     setBusy(true);
+    if (submit) {
+      void submit(d).then((s) => {
+        setBusy(false);
+        onCreated(s);
+        onOpenChange(false);
+        toast.success("Subconta criada. Ela fica em análise até o KYC básico sair.");
+      }, (err) => {
+        setBusy(false);
+        toast.error(err instanceof Error ? err.message : "Não foi possível criar a subconta.");
+      });
+      return;
+    }
     window.setTimeout(() => {
       const n = Math.floor(215 + Math.random() * 50);
       const now = new Date().toISOString();
@@ -59,7 +73,7 @@ export function CreateSubcontaDialog({ open, onOpenChange, company, docsInUse, o
   };
 
   const moneyField = (k: "perTx" | "daily" | "nightly", label: string) => (
-    <Field label={label} optional error={errors[k]} hint={`Até ${brl(company[k])} (limite da empresa).`}>
+    <Field label={label} optional error={errors[k]} hint={Number.isFinite(company[k]) ? `Até ${brl(company[k])} (limite da empresa).` : "Vazio = sem limite próprio (vale o da empresa, quando a CoinPag Sub definir)."}>
       {(c) => <Input {...c} money prefix="R$" inputMode="decimal" placeholder={money(Math.min(company[k], k === "perTx" ? 20_000 : k === "daily" ? 100_000 : 10_000))}
         value={raw[k]} onChange={(e) => { const v = e.target.value.replace(/[^\d.,]/g, ""); setRaw((r) => ({ ...r, [k]: v })); set(k, parseMoney(v)); }} />}
     </Field>
@@ -159,8 +173,8 @@ export function CreateSubcontaDialog({ open, onOpenChange, company, docsInUse, o
               <KvList box items={[
                 { label: "Chave Pix", value: `${PIX_TYPES.find((t) => t.value === d.pixType)?.label}` },
                 { label: "Chave", value: <span className="sc2-trunc">{d.pixKey}</span> },
-                { label: "Por transação", value: brl(d.perTx ?? Math.min(20_000, company.perTx)) },
-                { label: "Por dia", value: brl(d.daily ?? Math.min(100_000, company.daily)) },
+                { label: "Por transação", value: d.perTx != null ? brl(d.perTx) : submit ? "Sem limite próprio" : brl(Math.min(20_000, company.perTx)) },
+                { label: "Por dia", value: d.daily != null ? brl(d.daily) : submit ? "Sem limite próprio" : brl(Math.min(100_000, company.daily)) },
               ]} />
             </div>
           </div>
