@@ -1,0 +1,8 @@
+{
+  "parametros": { "inicio": "2026-12-01T00:00:00Z", "fim": "2026-12-28T00:00:00Z", "paginacao": { "paginaAtual": 0, "itensPorPagina": 100, "quantidadeDePaginas": 1, "quantidadeTotalDeItens": 1 } },
+  "infracoes": [
+    { "idInfracao": "inf-0001", "endToEndId": "E12345678202612281200abcdefghijk", "protocolo": "202612280001", "dataTransacao": "2026-12-28T12:05:00.000Z",
+      "valor": "37.00", "status": "ABERTA", "razao": "Golpe do falso produto", "tipoSituacao": "SCAM", "tipoFraude": "SCAM", "identificadorTicket": "T-99",
+      "dadosAnalise": { "abertura": "2026-12-28T15:00:00.000Z", "prazoFinalizacao": "2027-01-04T15:00:00.000Z" }, "criadoEm": "2026-12-28T15:00:00.000Z", "atualizadoEm": "2026-12-28T15:00:00.000Z" }
+  ]
+}

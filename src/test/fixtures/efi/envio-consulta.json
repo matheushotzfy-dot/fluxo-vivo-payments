@@ -1,0 +1,6 @@
+{
+  "endToEndId": "E09089356202612281400a1b2c3d4e5f", "idEnvio": "a1b2c3d4e5f60718293a4b5c6d7e8f90", "valor": "5.00",
+  "chave": "7d9f0335-8dcc-4054-9bf9-0dbd61d36906", "status": "REALIZADO", "infoPagador": "Saque 554",
+  "horario": { "solicitacao": "2026-12-28T14:00:00.000Z", "liquidacao": "2026-12-28T14:00:02.000Z" },
+  "favorecido": { "chave": "joao@exemplo.com", "identificacao": { "nome": "JOAO DA SILVA", "cpf": "***.456.789-**" }, "contaBanco": { "codigoBanco": "09089356" } }
+}

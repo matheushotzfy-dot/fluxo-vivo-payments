@@ -1,0 +1,10 @@
+{
+  "calendario": { "criacao": "2026-12-28T12:00:00.000Z", "expiracao": 3600 },
+  "txid": "7978c0c97ea847e78e8849634473c1f1",
+  "revisao": 0,
+  "loc": { "id": 789, "location": "pix.example.com/qr/v2/9d36b84fc70b478fb95c12729b90ca25", "tipoCob": "cob" },
+  "status": "CONCLUIDA",
+  "valor": { "original": "37.00" },
+  "chave": "7d9f0335-8dcc-4054-9bf9-0dbd61d36906",
+  "pix": [ { "endToEndId": "E12345678202612281200abcdefghijk", "txid": "7978c0c97ea847e78e8849634473c1f1", "valor": "37.00", "horario": "2026-12-28T12:05:00.000Z" } ]
+}

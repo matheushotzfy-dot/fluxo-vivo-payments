@@ -1,0 +1,16 @@
+{
+  "pix": [
+    {
+      "endToEndId": "E12345678202612281200abcdefghijk",
+      "txid": "7978c0c97ea847e78e8849634473c1f1",
+      "chave": "7d9f0335-8dcc-4054-9bf9-0dbd61d36906",
+      "valor": "37.00",
+      "horario": "2026-12-28T12:05:00.000Z",
+      "infoPagador": "pagamento da cobrança",
+      "gnExtras": {
+        "pagador": { "nome": "GORBADOCK OLDBUCK", "cpf": "12345678909", "codigoBanco": "09089356" },
+        "tarifa": "0.43"
+      }
+    }
+  ]
+}

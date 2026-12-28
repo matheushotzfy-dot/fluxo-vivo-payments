@@ -1,0 +1,13 @@
+{
+  "pix": [
+    {
+      "endToEndId": "E09089356202612281400a1b2c3d4e5f",
+      "chave": "7d9f0335-8dcc-4054-9bf9-0dbd61d36906",
+      "tipo": "SOLICITACAO",
+      "status": "REALIZADO",
+      "valor": "5.00",
+      "horario": "2026-12-28T14:00:00.000Z",
+      "gnExtras": { "idEnvio": "a1b2c3d4e5f60718293a4b5c6d7e8f90", "tarifa": "0.00" }
+    }
+  ]
+}
