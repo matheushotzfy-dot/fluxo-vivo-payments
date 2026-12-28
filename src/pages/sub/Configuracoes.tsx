@@ -9,12 +9,13 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowRight, Ban, Bell, FlaskConical, Globe, Moon, Plus, ShieldCheck, Trash2, TriangleAlert } from "lucide-react";
+import { ArrowLeft, ArrowRight, Ban, Bell, Building2, ChevronRight, FlaskConical, Globe, Moon, Plus, ShieldCheck, Trash2, TriangleAlert, type LucideIcon } from "lucide-react";
 import { Button, Card, CardHead, CnRoot, Dialog, Field, Grid, Input, LabelTag, LineTabs, Menu, MenuItem, Note, Notice, PageHeader, Select, Skeleton, StatusChip, Switch, TileIcon } from "@/components/kit";
 import { Mono } from "@/components/integrations/devParts";
 import { Seo } from "@/components/Seo";
 import { useAuth } from "@/hooks/useAuth";
 import { useProfile } from "@/hooks/useProfile";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useSensitiveConfirm } from "@/features/admin-finance/useSensitiveConfirm";
 import { useOpsShowcase } from "@/features/sub/ops/useOpsShowcase";
 import type { IpRule, NotifyRule, SubOpsShowcase } from "@/features/sub/ops/opsTypes";
@@ -31,9 +32,12 @@ import "@/features/sub/ops/ops.css";
 import "./config.css";
 
 type Sec = "empresa" | "avisos" | "noturno" | "ips" | "teste";
-const SECS: Array<{ value: Sec; label: string }> = [
-  { value: "empresa", label: "Dados da conta" }, { value: "avisos", label: "Notificações" }, { value: "noturno", label: "Horário noturno" },
-  { value: "ips", label: "IPs liberados" }, { value: "teste", label: "Ambiente de teste" },
+const SECS: Array<{ value: Sec; label: string; desc: string; icon: LucideIcon }> = [
+  { value: "empresa", label: "Dados da conta", desc: "Razão social, CNPJ, contato e endereço", icon: Building2 },
+  { value: "avisos", label: "Notificações", desc: "O que avisar por e-mail e para quem", icon: Bell },
+  { value: "noturno", label: "Horário noturno", desc: "Limite menor para envios à noite", icon: Moon },
+  { value: "ips", label: "IPs liberados", desc: "Endereços que podem chamar a API", icon: Globe },
+  { value: "teste", label: "Ambiente de teste", desc: "Chaves e simulador do sandbox", icon: FlaskConical },
 ];
 const STATUS_LABEL: Record<string, string> = { approved: "Aprovada", pending: "Documentos pendentes", pending_review: "Em análise", rejected: "Reprovada", blocked: "Bloqueada" };
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -42,14 +46,44 @@ export default function Configuracoes() {
   const { data, loading } = useOpsShowcase();
   const real = SUB_REAL || (!data && !loading);
   const [params] = useSearchParams();
-  const [sec, setSec] = useState<Sec>(() => (SECS.find((x) => x.value === params.get("aba"))?.value ?? "empresa"));
+  const fromUrl = SECS.find((x) => x.value === params.get("aba"))?.value ?? null;
+  const [sec, setSec] = useState<Sec>(fromUrl ?? "empresa");
+  // Celular (menos de 768 px): primeiro a lista de seções; tocar abre a seção, com "Voltar" para a lista.
+  const mobile = useIsMobile();
+  const [mOpen, setMOpen] = useState<Sec | null>(fromUrl);
+  const open = (v: Sec) => { setSec(v); setMOpen(v); window.scrollTo({ top: 0 }); };
+  const current = SECS.find((x) => x.value === sec)!;
+  const content = SUB_REAL ? <ServerSection sec={sec} /> : real ? <RealSection sec={sec} /> : !data ? <Card><div className="op-card-b" style={{ paddingTop: 22 }}><Skeleton height={220} /></div></Card> : <ShowSection sec={sec} s={data.settings} />;
   return (
     <CnRoot area="seller">
       <Seo title="Configurações | CoinPag Sub" description="Dados da empresa, IPs e avisos." path="/configuracoes" noindex />
       <main className="cn-page op-page">
-        <PageHeader className="cn-rise" title="Configurações" subtitle="Dados da conta, avisos, horário noturno, os IPs que podem chamar a API e o ambiente de teste." />
-        <LineTabs<Sec> label="Seções das configurações" value={sec} onChange={setSec} items={SECS} className="cf-tabs cn-rise" />
-        {SUB_REAL ? <ServerSection sec={sec} /> : real ? <RealSection sec={sec} /> : !data ? <Card><div className="op-card-b" style={{ paddingTop: 22 }}><Skeleton height={220} /></div></Card> : <ShowSection sec={sec} s={data.settings} />}
+        {mobile && mOpen ? (
+          <div className="cf-mhead cn-rise">
+            <Button variant="ghost" size="sm" icon={<ArrowLeft aria-hidden />} onClick={() => setMOpen(null)}>Configurações</Button>
+            <h1 className="cf-mtitle">{current.label}</h1>
+          </div>
+        ) : (
+          <PageHeader className="cn-rise" title="Configurações" subtitle="Dados da conta, avisos, horário noturno, os IPs que podem chamar a API e o ambiente de teste." />
+        )}
+        {!mobile && <LineTabs<Sec> label="Seções das configurações" value={sec} onChange={setSec} items={SECS.map(({ value, label }) => ({ value, label }))} className="cf-tabs cn-rise" />}
+        {mobile && !mOpen ? (
+          <nav aria-label="Seções das configurações">
+            <Card className="cf-mlist cn-rise">
+              <ul>
+                {SECS.map((x) => (
+                  <li key={x.value}>
+                    <button type="button" className="cf-mrow" onClick={() => open(x.value)}>
+                      <TileIcon icon={x.icon} size="sm" />
+                      <span className="cf-mrow-t"><b>{x.label}</b><small>{x.desc}</small></span>
+                      <ChevronRight aria-hidden className="cf-mrow-go" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          </nav>
+        ) : content}
       </main>
     </CnRoot>
   );
