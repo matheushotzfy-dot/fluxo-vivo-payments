@@ -4,59 +4,69 @@ import { uniqueChannelName } from "@/lib/realtime";
 import { useAuth } from "@/hooks/useAuth";
 import { BrandLogo } from "@/components/BrandLogo";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { useTheme } from "@/hooks/useTheme";
 import { useSellerSkin } from "@/hooks/useSellerSkin";
 import { useTableCards } from "@/hooks/useTableCards";
-import { useReason } from "@/components/seller-ui/confirm";
 import { useIdleLogout } from "@/hooks/useIdleLogout";
 import { useMinWidth } from "@/hooks/useMinWidth";
-import { LogOut, RefreshCw, Sun, Moon, Settings2, Search } from "lucide-react";
+import { Bell, Building2, ChevronRight, ChevronsUpDown, Inbox, LayoutDashboard, LogOut, Menu as MenuIcon, RefreshCw, Search, ShieldAlert } from "lucide-react";
 import {
-  Avatar, BottomBar, BottomBarAction, BottomBarItem, Button, CnRoot, ErrorState, Icon, IconButton, Menu, MenuItem, MenuLabel,
-  MenuSeparator, NavGroup, NavIsland, NavItem, NavUser, Notice, PillNav, SearchPill, Shell, Skeleton, Spinner, type ChipTone,
+  BottomBar, BottomBarItem, Button, CnRoot, ErrorState, LineTabs, Menu, MenuItem, MenuLabel,
+  MenuSeparator, NavGroup, NavIsland, NavItem, Notice, Shell, Skeleton, Spinner, type ChipTone,
 } from "@/components/kit";
 import { AdminNavigator } from "@/components/admin/AdminNavigator";
 import { useAdminPortals } from "@/components/admin/useAdminPortals";
+import "@/components/seller-shell/subShell.css";
 import "./admin-next.css";
-
-/** Ícone e cor de cada seção (ilha, busca de telas, barra de baixo). */
-const SECTION_LOOK: Record<string, { icon: ReactNode; tone: ChipTone }> = {
-  core: { icon: <Icon name="home" />, tone: "blue" },
-  treasury: { icon: <Icon name="wallet" />, tone: "teal" },
-  team: { icon: <Icon name="user" />, tone: "sky" },
-  risk: { icon: <Icon name="shield" />, tone: "coral" },
-  content: { icon: <Icon name="box" />, tone: "amber" },
-  system: { icon: <Settings2 />, tone: "navy" },
-};
-const sectionLook = (id: string) => SECTION_LOOK[id] ?? SECTION_LOOK.core;
-/** As seções na ilha, em dois grupos. */
-const ISLAND_GROUPS: { label: string; ids: string[] }[] = [
-  { label: "Operação", ids: ["core", "treasury", "team"] },
-  { label: "Controle", ids: ["risk", "content", "system"] },
-];
-import { toast } from "sonner";
+import "./admin-sub.css";
 import type { Tables } from "@/integrations/supabase/types";
 import { logAdminAction } from "@/lib/auditLog";
-import { cn } from "@/lib/utils";
 import { useQueryClient } from "@tanstack/react-query";
 import { startOfDay, endOfDay } from "date-fns";
 import { todayInSaoPaulo } from "@/components/period/periodMeta";
-import type { AdminFinancialOverview } from "./tabs/AdminOverviewTab";
 import AdminDateBar from "./AdminDateBar";
-/** Atalhos da barra de baixo do celular. O resto das telas abre pelo "Mais"; Saques é o botão do meio. */
-const ADMIN_TABBAR = [
-  { id: "god-mode", label: "Início", icon: <Icon name="home" /> },
-  { id: "transactions", label: "Vendas", icon: <Icon name="card" /> },
-] as const;
-const ADMIN_TABBAR_END = [{ id: "sellers", label: "Sellers", icon: <Icon name="user" /> }] as const;
-
-import { canOpenTab, resolveActiveTab, sectionsFor, NAV_SECTIONS, PERIOD_TABS } from "./adminNav";
+import { LEGACY_TABS, canOpenTab, findItem, resolveActiveTab, resolveView, sectionsFor, usesPeriod } from "./adminNav";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { ADMIN_SHOWCASE_ON, useAdminShowcase } from "@/features/admin-sub/useAdminShowcase";
+import { useCentralReal, useShellCountsReal } from "@/features/admin-sub/centralReal";
+import type { OpLink } from "@/features/admin-sub/types";
+import { CentralOperacao } from "@/features/admin-sub/CentralOperacao";
+import { AdminSoon } from "@/features/admin-sub/AdminSoon";
 
-const AdminOverviewTab = lazy(() => import("./tabs/AdminOverviewTab"));
+/** Ícone e cor de cada seção (busca de telas). */
+const SECTION_LOOK: Record<string, { icon: ReactNode; tone: ChipTone }> = {
+  ops: { icon: <LayoutDashboard />, tone: "blue" },
+  risk: { icon: <ShieldAlert />, tone: "coral" },
+  finance: { icon: <Building2 />, tone: "teal" },
+  platform: { icon: <MenuIcon />, tone: "navy" },
+};
+const sectionLook = (id: string) => SECTION_LOOK[id] ?? SECTION_LOOK.ops;
+
+/** Linha de apoio do topo em cada tela (o título é o nome da tela no menu). */
+const TAB_SUB: Record<string, string> = {
+  approvals: "Cadastros, saques e pedidos que esperam decisão da equipe.",
+  gateways: "As gateways clientes da sub, com volume, situação e a ficha de cada uma.",
+  subaccounts: "Subcontas das gateways clientes.",
+  transactions: "Todas as transações Pix, de todas as gateways.",
+  payouts: "Saques e envios das gateways, com a fila de aprovação.",
+  med: "Infrações do Mecanismo Especial de Devolução, devoluções e contestações.",
+  settlement: "Conferência do livro-razão e a conta na instituição parceira.",
+  antifraud: "O que o servidor barra, quem está com risco alto e o histórico.",
+  limits: "Limites por gateway e os pedidos de aumento.",
+  blocklists: "CPF, CNPJ, e-mail, IP e chaves bloqueados em toda a sub.",
+  "api-logs": "Chamadas das gateways à API da sub.",
+  revenue: "Quanto a sub recebe em tarifas, por período, gateway e operação.",
+  "partner-payouts": "O que a sub repassa à instituição parceira.",
+  reports: "Números do período por gateway, para acompanhar e exportar.",
+  team: "Pessoas da equipe interna, gerentes de conta e comissões.",
+  settings: "Regras da plataforma e ferramentas da operação.",
+  notices: "Avisos enviados às gateways e o que cada uma leu.",
+  support: "Chamados das gateways clientes.",
+  audit: "Tudo o que a equipe fez no painel, com quem e quando.",
+  status: "Saúde dos serviços e os erros registrados.",
+};
+
 const AdminSellersTab = lazy(() => import("./tabs/AdminSellersTab"));
 const KycCenter = lazy(() => import("@/features/admin-kyc/KycCenter"));
-const ProductsCenter = lazy(() => import("@/features/admin-products/ProductsCenter"));
 const FinancialAuditTab = lazy(() => import("@/features/admin-finance/FinancialAuditTab"));
 const DisputesCenter = lazy(() => import("@/features/admin-disputes/DisputesCenter"));
 const RefundApprovalsTab = lazy(() => import("@/features/admin-finance/RefundApprovalsTab"));
@@ -65,13 +75,10 @@ const AcquirersPanel = lazy(() => import("@/features/admin-finance/AcquirersPane
 const FinancialMetricsPanel = lazy(() => import("@/features/admin-finance/FinancialMetricsPanel").then((m) => ({ default: m.FinancialMetricsPanel })));
 const AdminTransactionsTab = lazy(() => import("./tabs/AdminTransactionsTab"));
 const AdminWithdrawalsTab = lazy(() => import("./tabs/AdminWithdrawalsTab"));
-const CouponsCenter = lazy(() => import("@/features/admin-coupons/CouponsCenter"));
-const CoursesCenter = lazy(() => import("@/features/admin-courses/CoursesCenter"));
 const AuditCenter = lazy(() => import("@/features/admin-audit/AuditCenter"));
 const SettingsCenter = lazy(() => import("@/features/admin-settings/SettingsCenter"));
 const AdminEmployeesTab = lazy(() => import("./tabs/AdminEmployeesTab"));
 const AdminTopSellersTab = lazy(() => import("./tabs/AdminTopSellersTab"));
-const TopProductsCenter = lazy(() => import("@/features/admin-top-products/TopProductsCenter"));
 const ErrorsCenter = lazy(() => import("@/features/admin-errors/ErrorsCenter"));
 const AdminInactiveSellersTab = lazy(() => import("./tabs/AdminInactiveSellersTab"));
 const AdminRiskComplianceTab = lazy(() => import("./tabs/AdminRiskComplianceTab"));
@@ -80,26 +87,21 @@ const AdminAnalyticsTab = lazy(() => import("./tabs/AdminAnalyticsTab"));
 const AdminManagersTab = lazy(() => import("./tabs/AdminManagersTab"));
 const AdminStaffCommissionsTab = lazy(() => import("./tabs/AdminStaffCommissionsTab"));
 const NotificationsCenter = lazy(() => import("@/features/admin-notifications/NotificationsCenter"));
-const AffiliatesCenter = lazy(() => import("@/features/admin-affiliates/AffiliatesCenter"));
 const SupportCenter = lazy(() => import("@/features/admin-support/SupportCenter"));
-const SubscriptionsCenter = lazy(() => import("@/features/admin-subscriptions/SubscriptionsCenter"));
-const ReferralsCenter = lazy(() => import("@/features/admin-referrals/ReferralsCenter"));
-const RewardsCenter = lazy(() => import("@/features/admin-rewards/RewardsCenter"));
-const RaceCenter = lazy(() => import("@/features/admin-race/RaceCenter"));
-const GoalsCenter = lazy(() => import("@/features/admin-goals/GoalsCenter"));
-const AdminCommandCenterTab = lazy(() => import("./tabs/AdminCommandCenterTab"));
 const ToolsCenter = lazy(() => import("@/features/admin-tools/ToolsCenter"));
-const AdminPaymentLinksTab = lazy(() => import("./tabs/AdminPaymentLinksTab"));
-const AdminCheckoutDeliveriesTab = lazy(() => import("./tabs/AdminCheckoutDeliveriesTab"));
+const BlocklistsTab = lazy(() => import("@/features/admin-sub/BlocklistsTab"));
+const StatusServices = lazy(() => import("@/features/admin-sub/StatusServices"));
 
-type TabId = string;
+/** Título do topo que uma tela pode trocar (a ficha da gateway põe o nome dela e o caminho). */
+export interface PageTitle { title: string; sub?: string; crumb?: { label: string; onClick: () => void } }
+
+const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
 
 export default function AdminDashboard() {
   const { user, loading: authLoading } = useAuth();
   useIdleLogout(15);
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { theme, toggleTheme } = useTheme();
   // Os diálogos do admin (portais fora da casca) usam o kit seller-ui, que depende destas classes no <html>.
   useSellerSkin();
   useTableCards();
@@ -110,13 +112,10 @@ export default function AdminDashboard() {
     document.documentElement.classList.add("vp-admin");
     return () => document.documentElement.classList.remove("vp-admin");
   }, []);
-  const { ask: askReason, dialog: reasonDialog } = useReason();
   const [transactions, setTransactions] = useState<Tables<"transactions">[]>([]);
   const [profiles, setProfiles] = useState<Tables<"profiles">[]>([]);
   const [products, setProducts] = useState<Tables<"products">[]>([]);
   const [withdrawals, setWithdrawals] = useState<Tables<"withdrawals">[]>([]);
-  const [financialOverview, setFinancialOverview] = useState<AdminFinancialOverview | null>(null);
-  const [dataCapHit, setDataCapHit] = useState<{ field: string; count: number }[]>([]);
   const lastLoadAtRef = useRef<number>(0);
   const loadRequestRef = useRef(0);
   const loadInFlightRef = useRef(false);
@@ -129,19 +128,20 @@ export default function AdminDashboard() {
   const [roleFailed, setRoleFailed] = useState(false);
   const [roleAttempt, setRoleAttempt] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [myName, setMyName] = useState<string | null>(null);
   // Falha ao carregar/atualizar os dados do painel: fica na tela até a próxima carga dar certo.
   const [loadError, setLoadError] = useState(false);
-  // A aba ativa vive na URL (?tab=...) para sobreviver a refresh e voltar/avançar.
+  // A aba ativa vive na URL (?tab=...&v=...&gw=...) para sobreviver a refresh e voltar/avançar.
   const urlTab = searchParams.get("tab") ?? "";
   const access = { isEmployee, hasSupportPerm };
-  const activeTab: TabId = resolveActiveTab(urlTab, access);
+  const activeTab = resolveActiveTab(urlTab, access);
+  const activeView = resolveView(activeTab, searchParams.get("v"), urlTab);
+  const gatewayKey = activeTab === "gateways" ? searchParams.get("gw") : null;
   const [syncing, setSyncing] = useState(false);
   const [lastSync, setLastSync] = useState<Date | null>(null);
-  // "Ir para uma tela": Ctrl K, a pílula de busca do topo e o "Mais" da barra de baixo abrem o mesmo popup.
+  const [pageTitle, setPageTitle] = useState<PageTitle | null>(null);
+  // "Ir para uma tela": Ctrl K, a busca do topo e o "Mais" da barra de baixo abrem o mesmo popup.
   const [navOpen, setNavOpen] = useState(false);
-  // Última aba aberta em cada seção: voltar à seção reabre onde a pessoa estava.
-  const lastTabBySection = useRef<Record<string, TabId>>({});
-  // Com muito espaço o período mostra mais atalhos no trilho.
   const roomyTop = useMinWidth(1560);
   const [dateRange, setDateRange] = useState<{ from: Date; to: Date }>(() => {
     const today = todayInSaoPaulo();
@@ -149,6 +149,11 @@ export default function AdminDashboard() {
   });
   const latestRangeRef = useRef(dateRange);
   latestRangeRef.current = dateRange;
+
+  const showcase = useAdminShowcase();
+  const central = useCentralReal(roleChecked && isAdmin && !ADMIN_SHOWCASE_ON && activeTab === "overview");
+  const realCounts = useShellCountsReal(roleChecked && isAdmin && !ADMIN_SHOWCASE_ON);
+  const counts = showcase?.counts ?? realCounts.data ?? null;
 
   const loadData = useCallback(async () => {
     if (loadInFlightRef.current) {
@@ -161,17 +166,12 @@ export default function AdminDashboard() {
     try {
       const fromIso = dateRange.from.toISOString();
       const toIso = dateRange.to.toISOString();
-      const [dashboardResult, overviewResult] = await Promise.all([
-        supabase.rpc("get_admin_dashboard_data" as never, {
-          _from: fromIso, _to: toIso,
-          _tx_limit: 5000, _profile_limit: 2000, _product_limit: 2000, _withdrawal_limit: 5000,
-        } as never),
-        supabase.rpc("get_admin_financial_overview" as never, { _from: fromIso, _to: toIso, _bucket: "day" } as never),
-      ]);
+      const dashboardResult = await supabase.rpc("get_admin_dashboard_data" as never, {
+        _from: fromIso, _to: toIso,
+        _tx_limit: 5000, _profile_limit: 2000, _product_limit: 2000, _withdrawal_limit: 5000,
+      } as never);
       if (dashboardResult.error) throw dashboardResult.error;
-      if (overviewResult.error) throw overviewResult.error;
-      const data = dashboardResult.data;
-      const payload = (data ?? {}) as {
+      const payload = (dashboardResult.data ?? {}) as {
         transactions?: Tables<"transactions">[];
         profiles?: Tables<"profiles">[];
         products?: Tables<"products">[];
@@ -182,13 +182,6 @@ export default function AdminDashboard() {
       setProfiles(payload.profiles ?? []);
       setProducts(payload.products ?? []);
       setWithdrawals(payload.withdrawals ?? []);
-      setFinancialOverview((overviewResult.data ?? null) as AdminFinancialOverview | null);
-      const caps: { field: string; count: number }[] = [];
-      if ((payload.transactions?.length ?? 0) >= 5000) caps.push({ field: "transações", count: 5000 });
-      if ((payload.profiles?.length ?? 0) >= 2000) caps.push({ field: "perfis", count: 2000 });
-      if ((payload.products?.length ?? 0) >= 2000) caps.push({ field: "produtos", count: 2000 });
-      if ((payload.withdrawals?.length ?? 0) >= 5000) caps.push({ field: "saques", count: 5000 });
-      setDataCapHit(caps);
       setLastSync(new Date());
       setLoadError(false);
       lastLoadAtRef.current = Date.now();
@@ -203,11 +196,11 @@ export default function AdminDashboard() {
         void latestLoadRef.current();
       }
     }
-  }, [dateRange.from, dateRange.to]);
+  }, [dateRange.from, dateRange.to]); // eslint-disable-line react-hooks/exhaustive-deps
 
   latestLoadRef.current = loadData;
 
-  // ── Role check (runs ONCE when user is available) ──
+  // ── Papel (uma vez, quando o usuário está disponível) ──
   useEffect(() => {
     if (authLoading) return;
     if (!user) { navigate("/central", { replace: true }); return; }
@@ -215,10 +208,11 @@ export default function AdminDashboard() {
     setRoleFailed(false);
     (async () => {
       try {
-        const [adminRes, employeeRes, permRes] = await Promise.all([
+        const [adminRes, employeeRes, permRes, meRes] = await Promise.all([
           supabase.rpc("current_user_has_role", { _role: "admin" }),
           supabase.rpc("current_user_has_role", { _role: "employee" }),
           supabase.from("staff_permissions").select("permission_key").eq("user_id", user.id).eq("permission_key", "view_support"),
+          supabase.from("profiles").select("full_name").eq("user_id", user.id).maybeSingle(),
         ]);
         if (cancelled) return;
         // Erro de rede/servidor não é "sem permissão": não manda para o login, deixa tentar de novo.
@@ -230,6 +224,7 @@ export default function AdminDashboard() {
         if (hasAdmin) setIsAdmin(true);
         else if (hasEmployee) setIsEmployee(true);
         setHasSupportPerm(hasSupport);
+        setMyName(meRes.data?.full_name ?? null);
         setRoleChecked(true);
       } catch {
         if (!cancelled) setRoleFailed(true);
@@ -238,7 +233,7 @@ export default function AdminDashboard() {
     return () => { cancelled = true; };
   }, [user, authLoading, navigate, roleAttempt]);
 
-  // ── Data load (independent: reacts to date range changes, no role re-check) ──
+  // ── Carga dos dados da casca (reage ao período, sem conferir o papel de novo) ──
   useEffect(() => {
     if (!roleChecked) return;
     let cancelled = false;
@@ -274,30 +269,6 @@ export default function AdminDashboard() {
     };
   }, [roleChecked, loadData]);
 
-  const handleWithdrawalAction = async (id: string, action: "approved" | "rejected") => {
-    if (!isAdmin) { toast.error("Sem permissão"); return; }
-    if (action === "approved") {
-      toast.error("Saques estão indisponíveis sem uma adquirente configurada.");
-      return;
-    } else {
-      const reason = await askReason({
-        title: "Recusar este saque",
-        description: "O valor reservado volta para o saldo do seller. O motivo fica registrado na auditoria; o seller recebe só o aviso de saque recusado.",
-        label: "Motivo da recusa",
-        minLength: 5,
-        confirmLabel: "Recusar saque",
-        tone: "danger",
-      });
-      if (!reason) return;
-      const { error, data: updated } = await supabase.from("withdrawals").update({ status: "rejected", rejection_reason: reason.slice(0, 500), processed_by: user?.id ?? null }).eq("id", id).eq("status", "pending").select("id");
-      if (error) { toast.error("Erro ao recusar"); return; }
-      if (!updated || updated.length === 0) { toast.error("Saque já foi processado"); loadData(); return; }
-      toast.success("Saque recusado");
-      await logAdminAction("reject_withdrawal", "withdrawal", id, { reason });
-    }
-    loadData();
-  };
-
   const queryClient = useQueryClient();
   const handleLogout = async () => {
     await logAdminAction("admin_logout", "session", user?.id ?? "unknown");
@@ -307,24 +278,25 @@ export default function AdminDashboard() {
   };
 
   const fmtCurrency = (v: number) => v === 0 ? "R$ 0,00" : `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  const pendingWdCount = withdrawals.filter(w => w.status === "pending").length;
-  const activeTabLabel = NAV_SECTIONS.flatMap(s => s.items).find(i => i.id === activeTab)?.label || "";
-  const activeSectionLabel = NAV_SECTIONS.find(s => s.items.some(i => i.id === activeTab))?.label || "";
 
-  const handleTabChange = useCallback((tabId: TabId) => {
-    if (!canOpenTab(tabId, { isEmployee, hasSupportPerm })) {
-      toast.error("Sem permissão para acessar esta área");
-      return;
-    }
-    // Clicar na aba que já está aberta não empilha outra entrada no histórico do navegador.
-    if (tabId !== activeTab) setSearchParams({ tab: tabId });
-    // A casca nova rola a página inteira (não há mais uma área de conteúdo com rolagem própria).
+  /** Abre uma tela (aceita os ids antigos: `sellers`, `medpix`, `refund-approvals`…). */
+  const go = useCallback((to: OpLink | string) => {
+    const link: OpLink = typeof to === "string" ? (LEGACY_TABS[to] ? { tab: LEGACY_TABS[to]!.tab, view: LEGACY_TABS[to]!.view } : { tab: to }) : to;
+    if (!canOpenTab(link.tab, { isEmployee, hasSupportPerm })) return;
+    const next: Record<string, string> = { tab: link.tab };
+    if (link.view) next.v = link.view;
+    if (link.gw) next.gw = link.gw;
+    const same = next.tab === activeTab && (next.v ?? "") === (searchParams.get("v") ?? "") && (next.gw ?? "") === (searchParams.get("gw") ?? "");
+    // Clicar na tela que já está aberta não empilha outra entrada no histórico do navegador.
+    if (!same) setSearchParams(next);
+    setPageTitle(null);
     window.scrollTo(0, 0);
     // No celular quem rola é o #root (regra antiga `overflow-x: hidden` em html, body e #root).
     document.getElementById("root")?.scrollTo?.(0, 0);
-  }, [isEmployee, hasSupportPerm, activeTab, setSearchParams]);
+  }, [isEmployee, hasSupportPerm, activeTab, searchParams, setSearchParams]);
+  const goTab = useCallback((id: string) => go(id), [go]);
 
-  // ── Auto refresh silencioso a cada 60s (só com a aba do navegador visível) ──
+  // ── Atualização silenciosa a cada 60s (só com a aba do navegador visível) ──
   useEffect(() => {
     if (!roleChecked) return;
     const id = window.setInterval(() => {
@@ -333,7 +305,7 @@ export default function AdminDashboard() {
     return () => window.clearInterval(id);
   }, [roleChecked, loadData]);
 
-  // ── Atalho: ⌘K/Ctrl+K abre a busca de telas (o Esc fecha o próprio popup) ──
+  // ── Atalho: ⌘K/Ctrl+K abre a busca (o Esc fecha o próprio popup) ──
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -345,28 +317,17 @@ export default function AdminDashboard() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // Volume aprovado do período: vem do agregado do servidor (não é limitado como as listas abaixo).
-  const periodVolume = financialOverview?.summary?.gross_volume;
   const allSections = sectionsFor(access);
-  const activeSection = allSections.find(sec => sec.items.some(i => i.id === activeTab)) ?? allSections[0];
-  if (activeSection) lastTabBySection.current[activeSection.id] = activeTab;
-  const openSection = (sectionId: string) => {
-    const sec = allSections.find(x => x.id === sectionId);
-    if (!sec) return;
-    const remembered = lastTabBySection.current[sectionId];
-    const target = remembered && sec.items.some(i => i.id === remembered) ? remembered : sec.items[0]?.id;
-    if (target) handleTabChange(target as TabId);
-  };
-
-  const themeButtonLabel = theme === "dark" ? "Tema claro" : "Tema escuro";
-  const ThemeIcon = theme === "dark" ? Sun : Moon;
+  const item = findItem(activeTab);
   const syncTime = lastSync ? lastSync.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : null;
+  const who = myName || (isEmployee ? "Equipe" : "Administrador");
+  const role = isEmployee ? "Equipe da operação" : "Administração da sub";
 
   if (roleFailed || loading) {
     return (
       <CnRoot area="admin" canvas className="adx-gate">
         <div className="adx-gate-card cn-card" role={roleFailed ? "alert" : "status"}>
-          <span className="cn-brand-tile"><BrandLogo size={28} plate={false} inverse variant="classic" /></span>
+          <BrandLogo size={36} />
           {roleFailed ? (
             <>
               <ErrorState title="Não deu para confirmar seu acesso" text="Costuma ser a conexão. Nenhuma permissão foi alterada. Tente de novo; se continuar, saia e entre outra vez." onRetry={() => setRoleAttempt((n) => n + 1)} />
@@ -374,7 +335,7 @@ export default function AdminDashboard() {
             </>
           ) : (
             <>
-              <p className="cn-h2">Abrindo o painel</p>
+              <p className="cn-h2">Abrindo o painel da operação</p>
               <Spinner label="Carregando painel..." />
             </>
           )}
@@ -383,235 +344,221 @@ export default function AdminDashboard() {
     );
   }
 
-  const withdrawalsLabel = pendingWdCount === 1 ? "1 saque pendente" : `${pendingWdCount} saques pendentes`;
-  const countFor = (tabId: string) => (tabId === "withdrawals" && isAdmin ? pendingWdCount : 0);
-  const sectionBadge = (sectionId: string) => allSections.find((s) => s.id === sectionId)?.items.reduce((n, i) => n + countFor(i.id), 0) ?? 0;
+  const countFor = (tabId: string): number => {
+    if (!counts) return 0;
+    if (tabId === "approvals") return counts.approvals;
+    if (tabId === "payouts") return counts.payouts;
+    if (tabId === "med") return counts.med;
+    if (tabId === "antifraud") return counts.antifraud;
+    return 0;
+  };
   const canOpen = (tabId: string) => canOpenTab(tabId, access);
+  const centralData = showcase?.central ?? central.data;
+
+  const accountMenu = (trigger: ReactNode) => (
+    <Menu side="top" align="start" label="Conta e preferências" trigger={trigger}>
+      <MenuLabel>{who}</MenuLabel>
+      <MenuItem icon={<Search />} hint="Ctrl K" onSelect={() => setNavOpen(true)}>Ir para uma tela</MenuItem>
+      <MenuItem icon={<RefreshCw />} onSelect={() => { void loadData(); void queryClient.invalidateQueries(); }}>Atualizar os dados</MenuItem>
+      <MenuSeparator />
+      <MenuItem icon={<LogOut />} tone="danger" onSelect={handleLogout}>Sair do painel</MenuItem>
+    </Menu>
+  );
 
   const island = (
     <NavIsland
-      label="Seções do painel"
-      className="adx-island"
-      brand={<>
-        <BrandLogo size={34} withWordmark inverse plate={false} variant="classic" />
-        <span className="adx-island-tag">{isEmployee ? "equipe" : "admin"}</span>
-      </>}
-      foot={<>
-        {isAdmin && pendingWdCount > 0 && (
-          <button type="button" className="adx-island-queue" onClick={() => handleTabChange("withdrawals")}>
-            <span className="adx-island-queue-n">{pendingWdCount}</span>
-            <span className="adx-island-queue-text"><b>{pendingWdCount === 1 ? "saque esperando" : "saques esperando"}</b><small>Na fila de revisão</small></span>
-            <span className="adx-island-queue-go" aria-hidden><Icon name="arrow-right" /></span>
-          </button>
-        )}
-        <Menu side="top" align="start" label="Conta e preferências" trigger={
-          <NavUser avatar={<Avatar name={isEmployee ? "Equipe" : "Administrador"} />} name={isEmployee ? "Equipe" : "Administrador"} status={isEmployee ? "Painel da equipe" : "Acesso total"} aria-label="Conta e preferências" />
-        }>
-          <MenuLabel>Painel admin</MenuLabel>
-          <MenuItem icon={<Search />} hint="Ctrl K" onSelect={() => setNavOpen(true)}>Ir para uma tela</MenuItem>
-          <MenuItem icon={<ThemeIcon />} onSelect={toggleTheme}>{themeButtonLabel}</MenuItem>
-          <MenuSeparator />
-          <MenuItem icon={<LogOut />} tone="danger" onSelect={handleLogout}>Sair do painel</MenuItem>
-        </Menu>
-      </>}
+      label="Menu do painel da operação"
+      className="ss-side ao-side"
+      brand={<button type="button" className="ao-brand" onClick={() => go({ tab: isEmployee ? "transactions" : "overview" })} aria-label="CoinPag Sub, painel da operação">
+        <BrandLogo size={30} withWordmark /><span className="ao-tag">Operação</span>
+      </button>}
+      foot={accountMenu(
+        <button type="button" className="ss-manager ao-me" aria-label={`${who}, ${role}. Conta e preferências`}>
+          <span className="ss-manager-ph ao-me-ph" aria-hidden>{initials(who)}</span>
+          <span className="ss-manager-text"><b>{who}</b><small><i aria-hidden />{role}</small></span>
+          <ChevronsUpDown aria-hidden className="ss-manager-go" />
+        </button>,
+      )}
     >
-      {ISLAND_GROUPS.map((group) => {
-        const secs = group.ids.map((id) => allSections.find((s) => s.id === id)).filter((s): s is NonNullable<typeof s> => Boolean(s));
-        if (secs.length === 0) return null;
-        return (
-          <NavGroup key={group.label} label={group.label}>
-            {secs.map((sec) => (
-              <NavItem key={sec.id} icon={sectionLook(sec.id).icon} active={sec.id === activeSection?.id} badge={sectionBadge(sec.id) || undefined} onClick={() => openSection(sec.id)}>
-                {sec.label}
+      {allSections.map((sec) => (
+        <NavGroup key={sec.id} label={sec.label}>
+          {sec.items.map((it) => {
+            const Glyph = it.icon;
+            const n = countFor(it.id);
+            return (
+              <NavItem key={it.id} icon={<Glyph aria-hidden />} active={it.id === activeTab} badge={n > 0 ? n : undefined} onClick={() => go({ tab: it.id })}>
+                {it.label}
               </NavItem>
-            ))}
-          </NavGroup>
-        );
-      })}
+            );
+          })}
+        </NavGroup>
+      ))}
     </NavIsland>
   );
 
+  const TABBAR = [
+    { id: "overview", label: "Visão", icon: <LayoutDashboard /> },
+    { id: "approvals", label: "Fila", icon: <Inbox /> },
+    { id: "gateways", label: "Gateways", icon: <Building2 /> },
+    { id: "med", label: "MED", icon: <ShieldAlert /> },
+  ].filter((i) => canOpen(i.id));
   const bottom = (
     <BottomBar label="Atalhos do painel" className="adx-tabbar">
-      {ADMIN_TABBAR.filter((i) => canOpen(i.id)).map((item) => (
-        <BottomBarItem key={item.id} icon={item.icon} active={activeTab === item.id} onClick={() => handleTabChange(item.id)}>{item.label}</BottomBarItem>
+      {TABBAR.map((it) => (
+        <BottomBarItem key={it.id} icon={it.icon} active={activeTab === it.id} onClick={() => go({ tab: it.id })}>{it.label}</BottomBarItem>
       ))}
-      {canOpen("withdrawals") && (
-        <BottomBarAction icon={<Icon name="withdraw" />} onClick={() => handleTabChange("withdrawals")} className="adx-tabbar-fab">
-          Saques
-        </BottomBarAction>
-      )}
-      {ADMIN_TABBAR_END.filter((i) => canOpen(i.id)).map((item) => (
-        <BottomBarItem key={item.id} icon={item.icon} active={activeTab === item.id} onClick={() => handleTabChange(item.id)}>{item.label}</BottomBarItem>
-      ))}
-      <BottomBarItem icon={<Icon name="dots" />} active={navOpen || ![...ADMIN_TABBAR, ...ADMIN_TABBAR_END].some((i) => i.id === activeTab) && activeTab !== "withdrawals"} onClick={() => setNavOpen(true)}>Mais</BottomBarItem>
+      <BottomBarItem icon={<MenuIcon />} active={navOpen || !TABBAR.some((i) => i.id === activeTab)} onClick={() => setNavOpen(true)}>Mais</BottomBarItem>
     </BottomBar>
   );
 
-  const screens = (activeSection?.items ?? []).map((item) => ({
-    value: item.id,
-    label: <>{item.label}{countFor(item.id) > 0 && <span className="cn-count" aria-label={withdrawalsLabel}>{countFor(item.id)}</span>}</>,
-  }));
+  const title = pageTitle?.title ?? (activeTab === "overview" ? "Central de operação" : item?.label ?? "");
+  const sub = pageTitle?.sub ?? (activeTab === "overview" ? (centralData?.headline ?? "Carregando os números de hoje…") : TAB_SUB[activeTab] ?? "");
+  const bellCount = counts?.approvals ?? 0;
+
+  const env = (
+    <div className="ss-seg ao-env" role="group" aria-label="Ambiente">
+      <button type="button" className="ss-seg-item" aria-pressed="true"><i className="ss-seg-dot ao-env-dot" aria-hidden />Produção</button>
+      <button type="button" className="ss-seg-item" aria-pressed="false" aria-disabled="true" title="Ambiente de teste: em implantação">
+        Teste<span className="cn-sr"> (em implantação)</span>
+      </button>
+    </div>
+  );
+  const bell = (
+    <button type="button" className="ss-orb" aria-label={bellCount > 0 ? `Fila de aprovações, ${bellCount} esperando` : "Avisos"} title={bellCount > 0 ? "Fila de aprovações" : "Avisos"}
+      onClick={() => go({ tab: bellCount > 0 && canOpen("approvals") ? "approvals" : canOpen("notices") ? "notices" : activeTab })}>
+      <Bell aria-hidden />{bellCount > 0 && <i className="ss-pip" aria-hidden />}
+    </button>
+  );
+  const me = accountMenu(<button type="button" className="ss-me" aria-label={`Conta de ${who}. Abrir o menu da conta`}>{initials(who)}</button>);
+
+  const views = item?.views;
+  const showViews = views && views.length > 1 && !gatewayKey;
 
   return (
-    <CnRoot area="admin" canvas className="adx-app">
+    <CnRoot area="admin" canvas className="adx-app ao-app">
       <Shell nav={island} bottom={bottom}>
-        <main className="cn-page adx-page">
-          {/* Topo sem barra: busca, período e botões redondos soltos sobre o fundo. */}
-          <header className="adx-top">
-            <div className="adx-top-lead">
-              <span className="cn-brand-tile"><BrandLogo size={28} plate={false} inverse variant="classic" /></span>
-              <div className="min-w-0">
-                <p className="adx-top-eyebrow">{activeSectionLabel}</p>
-                <p className="adx-top-title">{activeTabLabel}</p>
-              </div>
-            </div>
-            <SearchPill placeholder="Buscar tela do admin" onClick={() => setNavOpen(true)} className="adx-top-search" />
-            <div className="adx-top-end">
-              {loadError ? (
-                <span className="adx-sync" data-tone="bad"><i aria-hidden />Falha ao atualizar</span>
-              ) : syncTime ? (
-                <span className="adx-sync" title="Atualiza sozinho a cada minuto"><i aria-hidden />Atualizado às {syncTime}</span>
-              ) : null}
-              {PERIOD_TABS.has(activeTab) && (
-                <AdminDateBar range={dateRange} onChange={setDateRange} className="adx-top-period"
-                  presets={roomyTop ? ["today", "yesterday", "7d", "30d", "90d"] : ["today", "7d", "30d", "90d"]} />
+        <main className="cn-page adx-page ao-page">
+          <header className="ao-top">
+            <div className="ao-top-ti">
+              {pageTitle?.crumb && (
+                <nav className="ao-crumb" aria-label="Caminho">
+                  <Building2 aria-hidden /><button type="button" onClick={pageTitle.crumb.onClick}>{pageTitle.crumb.label}</button>
+                  <ChevronRight aria-hidden /><b>{pageTitle.title}</b>
+                </nav>
               )}
-              <IconButton label="Atualizar dados" variant="float" size="lg" onClick={loadData} disabled={syncing} className="adx-orb adx-orb--wide"
-                title={syncTime ? `Atualizar agora. Última atualização às ${syncTime}; o painel atualiza sozinho a cada minuto.` : "Atualizar agora"}>
-                <RefreshCw className={cn(syncing && "animate-spin")} />
-              </IconButton>
-              <IconButton label={themeButtonLabel} title={themeButtonLabel} variant="float" size="lg" onClick={toggleTheme} className="adx-orb adx-orb--wide"><ThemeIcon /></IconButton>
-              <IconButton
-                variant="float" size="lg" className="adx-orb"
-                count={isAdmin && pendingWdCount > 0 ? pendingWdCount : undefined}
-                label={pendingWdCount > 0 && isAdmin ? `${withdrawalsLabel}. Abrir Saques` : "Abrir Notificações"}
-                title={pendingWdCount > 0 && isAdmin ? withdrawalsLabel : "Notificações"}
-                onClick={() => handleTabChange(pendingWdCount > 0 && isAdmin ? "withdrawals" : isAdmin ? "notifications" : "god-mode")}
-              >
-                <Icon name="bell" />
-              </IconButton>
-              <IconButton label="Sair do painel" title="Sair" variant="float" size="lg" onClick={handleLogout} className="adx-orb adx-orb--wide"><LogOut /></IconButton>
+              <h1>{title}</h1>
+              {sub && <p>{sub}</p>}
             </div>
+            <span className="ss-sp" />
+            <button type="button" className="ss-search ao-search" onClick={() => setNavOpen(true)} aria-keyshortcuts="Control+K Meta+K">
+              <Search aria-hidden /><span>Buscar tela ou gateway</span><kbd className="cn-kbd">Ctrl K</kbd>
+            </button>
+            {usesPeriod(activeTab, activeView) && !gatewayKey && (
+              <AdminDateBar range={dateRange} onChange={setDateRange} className="adx-top-period ao-period"
+                presets={roomyTop ? ["today", "yesterday", "7d", "30d", "90d"] : ["today", "7d", "30d"]} />
+            )}
+            {env}
+            {bell}
+            {me}
           </header>
 
-          {screens.length > 1 && (
-            <div className="adx-screens">
-              <PillNav label={`Telas de ${activeSectionLabel}`} value={activeTab} onChange={(id) => handleTabChange(id)} items={screens} className="adx-pillnav" />
-            </div>
+          {showViews && (
+            <LineTabs label={`Partes de ${item!.label}`} value={activeView ?? views[0]!.id} onChange={(v) => go({ tab: activeTab, view: v })}
+              items={views.map((v) => ({ value: v.id, label: v.label }))} className="ao-views" />
           )}
 
-          {loadError && (
+          {loadError && activeTab !== "overview" && (
             <Notice tone="bad" title="Não foi possível atualizar o painel"
               actions={<Button size="sm" variant="secondary" icon={<RefreshCw />} onClick={loadData} disabled={syncing}>Tentar de novo</Button>}>
               {syncTime
-                ? `Vendas, sellers e saques abaixo são de ${syncTime}.`
-                : "Os dados do período (vendas, sellers, produtos e saques) ainda não foram carregados."}
+                ? `Transações, contas e saques abaixo são de ${syncTime}.`
+                : "Os dados do período (transações, contas e saques) ainda não foram carregados."}
             </Notice>
           )}
 
-          <div className="adx-root cn-rise" key={activeTab} data-admin-content>
+          <div className="adx-root cn-rise" key={`${activeTab}:${activeView ?? ""}:${gatewayKey ?? ""}`} data-admin-content>
             <Suspense fallback={<div className="adx-loading" aria-label="Carregando área administrativa"><Skeleton height={64} width="42%" /><Skeleton height={132} /><Skeleton height={320} /></div>}>
-          {activeTab === "god-mode" && (
-            <>
-            {dataCapHit.length > 0 && (
-              <Notice tone="warn" title="Parte dos dados do período">
-                Mostrando os {dataCapHit.map(c => `${c.count} ${c.field} mais recentes`).join(", ")}. Pode haver mais registros no período escolhido.
-              </Notice>
-            )}
-            <AdminOverviewTab
-              transactions={transactions} profiles={profiles} products={products}
-              withdrawals={withdrawals} onWithdrawalAction={handleWithdrawalAction}
-              fmtCurrency={fmtCurrency}
-              isEmployee={isEmployee} dateRange={dateRange}
-               financialOverview={financialOverview}
-              onNavigate={(id) => handleTabChange(id as TabId)}
-            />
-            </>
-          )}
-          {activeTab === "tools" && <ToolsCenter isAdmin={isAdmin} dateRange={dateRange} />}
-          {activeTab === "command-center" && isAdmin && (
-            <AdminCommandCenterTab
-              dateRange={dateRange}
-              fmtCurrency={fmtCurrency}
-              onNavigate={(id) => handleTabChange(id as TabId)}
-            />
-          )}
-          {activeTab === "analytics" && isAdmin && (
-            <AdminAnalyticsTab dateRange={dateRange} fmtCurrency={fmtCurrency} />
-          )}
-          {activeTab === "transactions" && (
-            <AdminTransactionsTab profiles={profiles} products={products} dateRange={dateRange} onNavigate={isAdmin ? (id) => handleTabChange(id as TabId) : undefined} />
-          )}
-          {activeTab === "sellers" && isAdmin && (
-            <AdminSellersTab profiles={profiles} transactions={transactions} withdrawals={withdrawals} onReload={loadData} fmtCurrency={fmtCurrency} isAdmin={isAdmin} dateRange={dateRange} />
-          )}
-          {activeTab === "kyc" && isAdmin && <KycCenter isAdmin={isAdmin} />}
-          {activeTab === "products" && <ProductsCenter isAdmin={isAdmin} />}
-          {activeTab === "top-sellers" && isAdmin && (
-            <AdminTopSellersTab dateRange={dateRange} fmtCurrency={fmtCurrency} />
-          )}
-          {activeTab === "top-products" && isAdmin && (
-            <TopProductsCenter dateRange={dateRange} fmtCurrency={fmtCurrency} />
-          )}
-          {activeTab === "withdrawals" && isAdmin && (
-            <AdminWithdrawalsTab withdrawals={withdrawals} profiles={profiles} onReload={loadData} />
-          )}
-          {activeTab === "risk-compliance" && isAdmin && (
-            <AdminRiskComplianceTab />
-          )}
-          {activeTab === "abuse-metrics" && isAdmin && <AdminAbuseMetricsTab />}
-          {activeTab === "financial-audit" && isAdmin && <FinancialAuditTab profiles={profiles} />}
-          {activeTab === "refund-approvals" && isAdmin && <RefundApprovalsTab />}
-          {activeTab === "staff-requests" && isAdmin && <StaffRequestsTab profiles={profiles} />}
-          {activeTab === "acquirers-panel" && isAdmin && <AcquirersPanel profiles={profiles} />}
-          {activeTab === "fin-metrics" && isAdmin && (
-            <CnRoot area="admin" className="adx-fin">
-              <AdminPageHeader
-                title="Métricas financeiras"
-                subtitle="Quanto entra, quanto sai e cada tipo de taxa, por período, seller e adquirente. O período daqui é próprio e não segue o seletor do topo."
-              />
-              <FinancialMetricsPanel profiles={profiles} />
-            </CnRoot>
-          )}
-          {["medpix", "refunds", "chargeback", "premed"].includes(activeTab) && isAdmin && (
-            <DisputesCenter
-              onNavigate={(id) => handleTabChange(id as TabId)}
-              initialType={activeTab === "refunds" ? "refund" : activeTab === "premed" ? "pre_med_pix" : activeTab === "chargeback" ? "chargeback" : "medpix"}
-            />
-          )}
-          {activeTab === "employees" && isAdmin && <AdminEmployeesTab profiles={profiles} onReload={loadData} />}
-          {activeTab === "managers" && isAdmin && <AdminManagersTab profiles={profiles} onReload={loadData} />}
-          {activeTab === "staff-commissions" && isAdmin && <AdminStaffCommissionsTab profiles={profiles} />}
-          {activeTab === "notifications" && isAdmin && <NotificationsCenter isAdmin={isAdmin} />}
-          {activeTab === "coupons" && isAdmin && <CouponsCenter isAdmin={isAdmin} />}
-          {activeTab === "courses" && isAdmin && <CoursesCenter isAdmin={isAdmin} />}
-          {activeTab === "affiliates" && isAdmin && <AffiliatesCenter isAdmin={isAdmin} />}
-          {activeTab === "subscriptions" && isAdmin && <SubscriptionsCenter isAdmin={isAdmin} />}
-          {activeTab === "referrals" && isAdmin && <ReferralsCenter isAdmin={isAdmin} />}
-          {activeTab === "payment-links" && isAdmin && <AdminPaymentLinksTab />}
-          {activeTab === "checkout-deliveries" && isAdmin && <AdminCheckoutDeliveriesTab />}
-          {activeTab === "support" && (isAdmin || hasSupportPerm) && <SupportCenter isAdmin={isAdmin} hasSupportAccess={hasSupportPerm} />}
-          {activeTab === "rewards" && <RewardsCenter isAdmin={isAdmin} />}
-          {activeTab === "corridas" && <RaceCenter isAdmin={isAdmin} />}
-          {activeTab === "goals" && <GoalsCenter isAdmin={isAdmin} />}
-          {activeTab === "audit" && isAdmin && <AuditCenter isAdmin={isAdmin} />}
-          {activeTab === "error-logs" && isAdmin && <ErrorsCenter isAdmin={isAdmin} />}
-          {activeTab === "inactive-sellers" && isAdmin && (
-            <AdminInactiveSellersTab fmtCurrency={fmtCurrency} />
-          )}
-          {activeTab === "settings" && isAdmin && <SettingsCenter isAdmin={isAdmin} onNavigate={(id) => handleTabChange(id as TabId)} />}
+              {activeTab === "overview" && isAdmin && (
+                <CentralOperacao data={centralData} loading={!centralData && (ADMIN_SHOWCASE_ON || central.isPending)} error={central.error}
+                  refreshing={central.isFetching} onRefresh={() => void central.refetch()} onGo={go} />
+              )}
+
+              {activeTab === "approvals" && isAdmin && (
+                activeView === "money" ? <RefundApprovalsTab />
+                  : activeView === "staff" ? <StaffRequestsTab profiles={profiles} />
+                    : <KycCenter isAdmin={isAdmin} />
+              )}
+
+              {activeTab === "gateways" && isAdmin && (
+                activeView === "volume" && !gatewayKey ? <AdminTopSellersTab dateRange={dateRange} fmtCurrency={fmtCurrency} />
+                  : activeView === "inactive" && !gatewayKey ? <AdminInactiveSellersTab fmtCurrency={fmtCurrency} />
+                    : (
+                      <AdminSellersTab profiles={profiles} transactions={transactions} withdrawals={withdrawals} onReload={loadData} fmtCurrency={fmtCurrency}
+                        isAdmin={isAdmin} dateRange={dateRange} gatewayKey={gatewayKey}
+                        onOpenGateway={(gw) => go({ tab: "gateways", gw })} onCloseGateway={() => go({ tab: "gateways" })}
+                        onTitle={setPageTitle} onGo={go} />
+                    )
+              )}
+
+              {activeTab === "subaccounts" && <AdminSoon id="subaccounts" onGo={go} />}
+
+              {activeTab === "transactions" && (
+                <AdminTransactionsTab profiles={profiles} products={products} dateRange={dateRange} onNavigate={isAdmin ? goTab : undefined} />
+              )}
+
+              {activeTab === "payouts" && isAdmin && (
+                <>
+                  <AdminWithdrawalsTab withdrawals={withdrawals} profiles={profiles} onReload={loadData} />
+                  <AdminSoon id="batches" compact onGo={go} />
+                </>
+              )}
+
+              {activeTab === "med" && isAdmin && (
+                <DisputesCenter onNavigate={goTab}
+                  initialType={activeView === "refunds" ? "refund" : activeView === "premed" ? "pre_med_pix" : activeView === "chargeback" ? "chargeback" : "medpix"} />
+              )}
+
+              {activeTab === "settlement" && isAdmin && (
+                activeView === "partner" ? <AcquirersPanel profiles={profiles} /> : <FinancialAuditTab profiles={profiles} />
+              )}
+
+              {activeTab === "antifraud" && isAdmin && (activeView === "abuse" ? <AdminAbuseMetricsTab /> : <AdminRiskComplianceTab />)}
+              {activeTab === "limits" && <AdminSoon id="limits" onGo={go} />}
+              {activeTab === "blocklists" && isAdmin && <BlocklistsTab />}
+              {activeTab === "api-logs" && <AdminSoon id="api-logs" onGo={go} />}
+
+              {activeTab === "revenue" && isAdmin && (
+                <CnRoot area="admin" className="adx-fin">
+                  <AdminPageHeader
+                    title="Receita e tarifas"
+                    subtitle="Quanto entra, quanto sai e cada tarifa, por período, gateway e instituição. O período daqui é próprio e não segue o seletor do topo."
+                  />
+                  <FinancialMetricsPanel profiles={profiles} />
+                </CnRoot>
+              )}
+              {activeTab === "partner-payouts" && <AdminSoon id="partner-payouts" onGo={go} />}
+              {activeTab === "reports" && isAdmin && <AdminAnalyticsTab dateRange={dateRange} fmtCurrency={fmtCurrency} />}
+
+              {activeTab === "team" && isAdmin && (
+                activeView === "managers" ? <AdminManagersTab profiles={profiles} onReload={loadData} />
+                  : activeView === "commissions" ? <AdminStaffCommissionsTab profiles={profiles} />
+                    : <AdminEmployeesTab profiles={profiles} onReload={loadData} />
+              )}
+              {activeTab === "settings" && isAdmin && (
+                activeView === "tools" ? <ToolsCenter isAdmin={isAdmin} dateRange={dateRange} /> : <SettingsCenter isAdmin={isAdmin} onNavigate={goTab} />
+              )}
+              {activeTab === "notices" && isAdmin && <NotificationsCenter isAdmin={isAdmin} />}
+              {activeTab === "support" && (isAdmin || hasSupportPerm) && <SupportCenter isAdmin={isAdmin} hasSupportAccess={hasSupportPerm} />}
+              {activeTab === "audit" && isAdmin && <AuditCenter isAdmin={isAdmin} />}
+              {activeTab === "status" && isAdmin && (activeView === "errors" ? <ErrorsCenter isAdmin={isAdmin} /> : <StatusServices />)}
             </Suspense>
           </div>
         </main>
       </Shell>
-      <AdminNavigator open={navOpen} onOpenChange={setNavOpen} sections={allSections} activeTab={activeTab} onOpen={(id) => handleTabChange(id)}
+      <AdminNavigator open={navOpen} onOpenChange={setNavOpen} sections={allSections} activeTab={activeTab} onOpen={(id) => go({ tab: id })}
         sectionLook={sectionLook} countFor={countFor}
-        foot={<>
-          <Button variant="ghost" size="sm" icon={<ThemeIcon />} onClick={toggleTheme}>{themeButtonLabel}</Button>
-          <Button variant="danger-quiet" size="sm" icon={<LogOut />} onClick={handleLogout}>Sair do painel</Button>
-        </>} />
-      {reasonDialog}
+        onOpenGateway={isAdmin ? (gw) => go({ tab: "gateways", gw }) : undefined}
+        foot={<Button variant="danger-quiet" size="sm" icon={<LogOut />} onClick={handleLogout}>Sair do painel</Button>} />
     </CnRoot>
   );
 }

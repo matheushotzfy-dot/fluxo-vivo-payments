@@ -1,0 +1,86 @@
+/* ==========================================================================
+   Painel da OPERAÇÃO da CoinPag Sub (admin, equipe e sócio): casca da maquete
+   docs/design/sub/admin-*.html (28/12/2026). Prefixo ao-. O tema (preto fosco +
+   laranja, Geist) vem do bloco 14 de coinpag-base.css, que vale para
+   [data-cn="admin"]; aqui ficam a faixa âmbar, o selo "Operação", o topo e o
+   que o desenho antigo do admin (admin-next.css) pintava de azul.
+   ========================================================================== */
+
+/* faixa fina âmbar no topo: marca de área interna */
+[data-cn].adx-app::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 60; pointer-events: none; background: linear-gradient(90deg, #F2B544, rgb(242 181 68 / .55) 256px, rgb(242 181 68 / 0) 62%); }
+
+/* marca + selo */
+[data-cn] .ao-brand { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; }
+[data-cn] .ao-tag { margin-left: auto; font-style: normal; font-size: 10px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: #F2B544; background: rgb(242 181 68 / .12); box-shadow: 0 0 0 1px rgb(242 181 68 / .22) inset; padding: 3px 7px; border-radius: 7px; white-space: nowrap; }
+[data-cn] .ao-side .cn-nav { margin-top: 10px; }
+[data-cn] .ao-side .cn-nav-label { padding-top: 9px; text-transform: uppercase; font-size: 10px; }
+[data-cn] .ao-side .cn-nav-item { height: 29px; font-size: 13px; }
+/* item ativo do admin: âmbar (o do cliente é laranja) */
+[data-cn] .ao-side :is(.cn-nav-item[aria-current="page"], .cn-nav-item[data-active]) > svg { color: #F2B544; }
+[data-cn] .ao-side :is(.cn-nav-item[aria-current="page"], .cn-nav-item[data-active])::before { background: #F2B544; }
+[data-cn] .ao-me { width: 100%; text-align: left; }
+[data-cn] .ao-me-ph { background: linear-gradient(140deg, #2A2A30, #19191C); color: rgb(var(--cn-ink)); box-shadow: 0 0 0 1px var(--cn-hair-2) inset; }
+@media (max-width: 1100px) {
+  [data-cn] .ao-tag { display: none; }
+}
+
+/* topo */
+[data-cn] .ao-page { padding-top: 20px; gap: 16px; }
+[data-cn] .ao-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+[data-cn] .ao-top-ti { min-width: 0; flex: 0 1 auto; }
+[data-cn] .ao-top h1 { font-size: 23px; font-weight: 650; letter-spacing: -.025em; line-height: 1.15; color: rgb(var(--cn-ink)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-cn] .ao-top p { color: rgb(var(--cn-ink-3)); font-size: 12.5px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-cn] .ao-crumb { display: flex; align-items: center; gap: 6px; color: rgb(var(--cn-ink-3)); font-size: 12px; margin-bottom: 6px; }
+[data-cn] .ao-crumb > svg { width: 13px; height: 13px; }
+[data-cn] .ao-crumb button:hover { color: rgb(var(--cn-ink)); }
+[data-cn] .ao-crumb b { color: rgb(var(--cn-ink-2)); font-weight: 550; }
+[data-cn] .ao-search { max-width: 330px; width: 330px; flex: 0 1 330px; }
+[data-cn] .ao-env .ss-seg-item[aria-pressed="true"] { background: rgb(242 181 68 / .12); color: #F7CB73; box-shadow: 0 0 0 1px rgb(242 181 68 / .22) inset; }
+[data-cn] .ao-env-dot { background: #F2B544; box-shadow: 0 0 0 3px rgb(242 181 68 / .12); }
+[data-cn] .ao-views { margin-top: -4px; }
+@media (max-width: 1360px) { [data-cn] .ao-search { width: 260px; flex-basis: 260px; } }
+@media (max-width: 1180px) { [data-cn] .ao-search > span, [data-cn] .ao-search .cn-kbd { display: none; } [data-cn] .ao-search { width: 40px; flex: none; padding: 0; justify-content: center; } }
+@media (max-width: 900px) {
+  [data-cn] .ao-page { padding-top: 16px; gap: 12px; }
+  [data-cn] .ao-top { flex-wrap: wrap; gap: 8px; }
+  [data-cn] .ao-top-ti { flex: 1; }
+  [data-cn] .ao-top h1 { font-size: 20px; }
+  [data-cn] .ao-top .ss-sp, [data-cn] .ao-search { display: none; }
+  [data-cn] .ao-env { order: 5; width: 100%; }
+  [data-cn] .ao-env .ss-seg-item { flex: 1; justify-content: center; }
+  [data-cn] .ao-period { order: 6; }
+  [data-cn] .ao-views { margin-inline: calc(var(--cn-gutter) * -1); padding-inline: var(--cn-gutter); overflow-x: auto; scrollbar-width: none; }
+}
+
+/* status dentro do admin */
+[data-cn] .ao-st-list { display: flex; flex-direction: column; }
+[data-cn] .ao-st-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--cn-hair); }
+[data-cn] .ao-st-row:last-child { border: 0; }
+[data-cn] .ao-st-row > div:nth-child(2) { flex: 1; min-width: 0; }
+[data-cn] .ao-st-row strong { display: block; font-size: 13.5px; font-weight: 600; color: rgb(var(--cn-ink)); }
+[data-cn] .ao-st-row small { display: block; font-size: 12px; color: rgb(var(--cn-ink-3)); }
+[data-cn] .ao-st-end { display: flex; align-items: center; gap: 10px; flex: none; }
+
+/* ── o que o desenho antigo do admin pintava de azul ─────────────────── */
+:is([data-cn] .adx-root, [data-cn][data-adx-portal]) .group\/btn.bg-primary { background: var(--cn-grad); color: var(--cn-on-grad); box-shadow: var(--cn-glow); }
+:is([data-cn] .adx-root, [data-cn][data-adx-portal]) .group\/btn.bg-primary:hover { box-shadow: var(--cn-glow); filter: brightness(1.05); }
+:is([data-cn] .adx-root, [data-cn][data-adx-portal]) .group\/btn.border:not(.bg-primary):not(.bg-destructive) { background-color: var(--cn-glass); box-shadow: 0 0 0 1px var(--cn-hair-2) inset; }
+:is([data-cn] .adx-root, [data-cn][data-adx-portal]) .group\/btn.border:not(.bg-primary):not(.bg-destructive):hover { color: rgb(var(--cn-ink)); background-color: rgb(255 255 255 / .1); box-shadow: 0 0 0 1px var(--cn-hair-2) inset; }
+:is([data-cn] .adx-root, [data-cn][data-adx-portal]) .group\/btn.bg-secondary:hover { background-color: rgb(var(--cn-surface-3)); color: rgb(var(--cn-ink)); }
+:is([data-cn] .adx-root, [data-cn][data-adx-portal]) .vp-cta:not(.vp-cta-danger) { background: var(--cn-grad); color: var(--cn-on-grad); box-shadow: var(--cn-glow); }
+:is([data-cn] .adx-root, [data-cn][data-adx-portal]) .vp-pill:is([aria-pressed="true"], [aria-current="page"], [data-state="active"]),
+:is([data-cn] .adx-root, [data-cn][data-adx-portal]) [role="tablist"]:not(.cn-tabs):not(.cn-ltabs):not(.gf-tabs) > [role="tab"]:is([data-state="active"], [aria-selected="true"]) { color: rgb(var(--cn-ink)); background: rgb(var(--cn-surface-3)); box-shadow: 0 0 0 1px var(--cn-hair-2) inset; }
+:is([data-cn] .adx-root, [data-cn][data-adx-portal]) button[role="switch"]:not(.cn-switch)[data-state="checked"] { background: var(--cn-grad); box-shadow: none; }
+:is([data-cn] .adx-root, [data-cn][data-adx-portal]) button[role="checkbox"]:not(.cn-check)[data-state="checked"] { background: rgb(var(--cn-accent)); color: var(--cn-on-grad); box-shadow: none; }
+[data-cn][data-adx-portal] :is([role="dialog"], [role="alertdialog"]):not(.cn-dialog) > button.absolute:last-child:hover { background: rgb(var(--cn-surface-3)); color: rgb(var(--cn-ink)); }
+[data-cn] .adx-nav-pill { box-shadow: 0 0 0 1px var(--cn-hair) inset; }
+[data-cn] .adx-nav-pill:hover { color: rgb(var(--cn-accent-2)); }
+[data-cn] .adx-nav-pill[aria-current="page"], [data-cn] .adx-period-cal[data-on] { color: rgb(var(--cn-ink)); background: rgb(var(--cn-surface-3)); box-shadow: 0 0 0 1px var(--cn-hair-2) inset; }
+[data-cn] .adx-period-cal[data-on] > svg { color: rgb(var(--cn-accent)); }
+[data-cn] .adx-nav-group { background: rgb(var(--cn-surface-2)); box-shadow: 0 0 0 1px var(--cn-hair) inset; }
+[data-cn] .adx-island-queue-text small, [data-cn] .stx-island-hint { color: rgb(var(--cn-ink-3)); }
+[data-cn] .adx-cc-calm { color: rgb(var(--cn-ink-2)); }
+[data-cn] .adx-cc-calm svg { color: rgb(var(--cn-ok)); }
+[data-cn] .adx-cc-alert-list b { color: rgb(var(--cn-ink)); }
+[data-cn] .adx-cc-alert-list small { color: rgb(var(--cn-ink-3)); }
+[data-cn] .adx-island-tag { color: #F2B544; background: rgb(242 181 68 / .12); box-shadow: 0 0 0 1px rgb(242 181 68 / .22) inset; letter-spacing: .08em; font-size: 10px; border-radius: 7px; padding: 3px 7px; }

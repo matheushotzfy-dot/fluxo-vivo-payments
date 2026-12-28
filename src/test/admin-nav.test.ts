@@ -1,52 +1,88 @@
 import { describe, expect, it } from "vitest";
 import {
-  ALL_TAB_IDS, DATE_PRESETS, EMPLOYEE_ALLOWED_TABS, NAV_SECTIONS, PERIOD_TABS, canOpenTab, compactBRL, matchDatePreset,
-  presetRange, resolveActiveTab, searchSections, sectionsFor,
+  ALL_TAB_IDS, DATE_PRESETS, EMPLOYEE_ALLOWED_TABS, LEGACY_TABS, NAV_SECTIONS, canOpenTab, compactBRL, matchDatePreset,
+  presetRange, resolveActiveTab, resolveView, searchSections, sectionsFor, usesPeriod,
 } from "@/pages/admin/adminNav";
 
 const today = new Date(2026, 10, 25, 14, 30);
 const admin = { isEmployee: false, hasSupportPerm: false };
 const staff = { isEmployee: true, hasSupportPerm: false };
 
-describe("navegação do admin", () => {
-  it("não repete id de aba", () => {
+describe("navegação do painel da operação", () => {
+  it("tem os grupos e as telas da maquete, sem repetir id", () => {
+    expect(NAV_SECTIONS.map((s) => s.label)).toEqual(["Operação", "Risco", "Financeiro", "Plataforma"]);
+    expect(NAV_SECTIONS[0]!.items.map((i) => i.label)).toEqual([
+      "Visão geral", "Fila de aprovações", "Gateways clientes", "Subcontas", "Transações Pix", "Envios e lotes", "MED", "Liquidação e conciliação",
+    ]);
+    expect(NAV_SECTIONS[1]!.items.map((i) => i.label)).toEqual(["Antifraude", "Limites", "Listas restritivas", "Logs de API"]);
+    expect(NAV_SECTIONS[2]!.items.map((i) => i.label)).toEqual(["Receita e tarifas", "Repasses à instituição", "Relatórios"]);
+    expect(NAV_SECTIONS[3]!.items.map((i) => i.label)).toEqual(["Equipe interna", "Configurações", "Avisos", "Suporte", "Auditoria", "Status"]);
     const ids = NAV_SECTIONS.flatMap((s) => s.items.map((i) => i.id));
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("a barra de período só aparece em abas que existem", () => {
-    for (const id of PERIOD_TABS) expect(ALL_TAB_IDS).toContain(id);
-    expect(PERIOD_TABS.has("fin-metrics")).toBe(false);
+  it("não tem mais as telas de infoproduto", () => {
+    for (const id of ["products", "top-products", "courses", "coupons", "affiliates", "subscriptions", "referrals", "rewards", "corridas", "goals", "payment-links", "checkout-deliveries"]) {
+      expect(ALL_TAB_IDS.has(id)).toBe(false);
+      expect(resolveActiveTab(id, admin)).toBe("overview");
+    }
+  });
+
+  it("endereços antigos abrem a tela nova certa, na vista certa", () => {
+    expect(resolveActiveTab("sellers", admin)).toBe("gateways");
+    expect(resolveActiveTab("god-mode", admin)).toBe("overview");
+    expect(resolveActiveTab("medpix", admin)).toBe("med");
+    expect(resolveView("med", null, "chargeback")).toBe("chargeback");
+    expect(resolveActiveTab("kyc", admin)).toBe("approvals");
+    expect(resolveView("approvals", null, "refund-approvals")).toBe("money");
+    expect(resolveActiveTab("withdrawals", admin)).toBe("payouts");
+    expect(resolveActiveTab("error-logs", admin)).toBe("status");
+    expect(resolveView("status", null, "error-logs")).toBe("errors");
+    for (const target of Object.values(LEGACY_TABS)) expect(ALL_TAB_IDS).toContain(target.tab);
+  });
+
+  it("a vista do ?v= vale só se existir; sem ela abre a primeira", () => {
+    expect(resolveView("gateways", "volume")).toBe("volume");
+    expect(resolveView("gateways", "nao-existe")).toBe("all");
+    expect(resolveView("transactions", "x")).toBeUndefined();
   });
 
   it("staff só abre o que está liberado, e Suporte só com a permissão", () => {
-    expect([...EMPLOYEE_ALLOWED_TABS].sort()).toEqual(["god-mode", "products", "sellers", "transactions"]);
-    expect(canOpenTab("withdrawals", staff)).toBe(false);
+    expect([...EMPLOYEE_ALLOWED_TABS].sort()).toEqual(["transactions"]);
+    expect(canOpenTab("payouts", staff)).toBe(false);
     expect(canOpenTab("support", staff)).toBe(false);
     expect(canOpenTab("support", { isEmployee: true, hasSupportPerm: true })).toBe(true);
-    expect(canOpenTab("withdrawals", admin)).toBe(true);
+    expect(canOpenTab("payouts", admin)).toBe(true);
   });
 
-  it("?tab= desconhecido ou proibido cai no Dashboard", () => {
-    expect(resolveActiveTab("", admin)).toBe("god-mode");
-    expect(resolveActiveTab("nao-existe", admin)).toBe("god-mode");
-    expect(resolveActiveTab("withdrawals", staff)).toBe("god-mode");
-    expect(resolveActiveTab("withdrawals", admin)).toBe("withdrawals");
-    expect(ALL_TAB_IDS.has("god-mode")).toBe(true);
+  it("?tab= desconhecido ou proibido cai na tela inicial de cada um", () => {
+    expect(resolveActiveTab("", admin)).toBe("overview");
+    expect(resolveActiveTab("nao-existe", admin)).toBe("overview");
+    expect(resolveActiveTab("payouts", staff)).toBe("transactions");
+    expect(resolveActiveTab("payouts", admin)).toBe("payouts");
   });
 
   it("o menu do staff esconde seções vazias", () => {
     const sections = sectionsFor(staff);
-    expect(sections.map((s) => s.label)).toEqual(["Operacional", "Financeiro", "Conteúdo"]);
-    expect(sections.flatMap((s) => s.items.map((i) => i.id)).sort()).toEqual(["god-mode", "products", "sellers", "transactions"]);
+    expect(sections.map((s) => s.label)).toEqual(["Operação"]);
+    expect(sectionsFor({ isEmployee: true, hasSupportPerm: true }).map((s) => s.label)).toEqual(["Operação", "Plataforma"]);
     expect(sectionsFor(admin)).toBe(NAV_SECTIONS);
   });
 
-  it("a busca ignora acento e caixa e também acha pelo nome da seção", () => {
+  it("o período do topo só aparece onde a tela usa", () => {
+    expect(usesPeriod("overview")).toBe(false);
+    expect(usesPeriod("transactions")).toBe(true);
+    expect(usesPeriod("gateways", "all")).toBe(true);
+    expect(usesPeriod("gateways", "inactive")).toBe(false);
+    expect(usesPeriod("settings", "tools")).toBe(true);
+    expect(usesPeriod("settings", "general")).toBe(false);
+  });
+
+  it("a busca ignora acento e caixa e acha pelo nome da seção e das vistas", () => {
     const ids = (q: string) => searchSections(NAV_SECTIONS, q).flatMap((s) => s.items.map((i) => i.id));
-    expect(ids("comissoes")).toEqual(["staff-commissions"]);
-    expect(ids("  SAQUES ")).toEqual(["withdrawals"]);
-    expect(ids("risco")).toEqual(["risk-compliance", "abuse-metrics", "medpix", "chargeback", "refunds", "premed"]);
+    expect(ids("conciliacao")).toEqual(["settlement"]);
+    expect(ids("  COMISSOES ")).toEqual(["team"]);
+    expect(ids("risco")).toEqual(["antifraud", "limits", "blocklists", "api-logs"]);
     expect(ids("zzz")).toEqual([]);
     expect(searchSections(NAV_SECTIONS, "")).toBe(NAV_SECTIONS);
   });

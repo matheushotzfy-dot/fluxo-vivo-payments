@@ -43,6 +43,11 @@ import {
   type FeeDraft, type FeeErrors, type FeeKey,
 } from "@/features/admin-sellers/sellerSheetModel";
 import "@/features/admin-sellers/sellers.css";
+import { GatewayFicha, type FichaTab } from "@/features/admin-sub/GatewayFicha";
+import { useFichaReal } from "@/features/admin-sub/fichaReal";
+import { ADMIN_SHOWCASE_ON, useAdminShowcase } from "@/features/admin-sub/useAdminShowcase";
+import type { OpLink } from "@/features/admin-sub/types";
+import type { PageTitle } from "@/pages/admin/AdminDashboard";
 
 const ic = (I: LucideIcon) => <I />;
 /** Seções da ficha do seller, agrupadas pelo que a equipe procura. */
@@ -131,6 +136,13 @@ interface Props {
   fmtCurrency: (v: number) => string;
   isAdmin?: boolean;
   dateRange: { from: Date; to: Date };
+  /** Gateway aberta na ficha (`?gw=`): id da conta ou, no vitrine, o código `gw_00xx` de uma gateway de exemplo. */
+  gatewayKey?: string | null;
+  onOpenGateway?: (gw: string) => void;
+  onCloseGateway?: () => void;
+  /** A ficha troca o título do topo da casca (nome da gateway e o caminho). */
+  onTitle?: (t: PageTitle | null) => void;
+  onGo?: (to: OpLink) => void;
 }
 
 /**
@@ -138,7 +150,7 @@ interface Props {
  * `withdrawals`) não são usados aqui de propósito: a lista de 2.000 perfis não é a base inteira, então tudo vem
  * da RPC paginada do diretório e das leituras do próprio seller aberto.
  */
-export default function AdminSellersTab({ onReload, fmtCurrency, isAdmin = false, dateRange }: Props) {
+export default function AdminSellersTab({ onReload, fmtCurrency, isAdmin = false, dateRange, gatewayKey = null, onOpenGateway, onCloseGateway, onTitle, onGo }: Props) {
   const queryClient = useQueryClient();
   const { confirm, dialog: sensitiveDialog } = useSensitiveConfirm();
   const { ask, dialog: askDialog } = useAsk();
@@ -277,6 +289,29 @@ export default function AdminSellersTab({ onReload, fmtCurrency, isAdmin = false
 
   const closeSheet = () => { ++detailRequestRef.current; setSelectedUser(null); };
 
+  /* ── Ficha da gateway cliente (`?gw=`): a página inteira, com as seções da ficha antiga nas abas ── */
+  const showcase = useAdminShowcase();
+  const vitrineFicha = gatewayKey && showcase ? showcase.ficha(gatewayKey) : null;
+  const fichaUserId = gatewayKey ? (ADMIN_SHOWCASE_ON ? vitrineFicha?.userId ?? null : gatewayKey) : null;
+  const fichaReal = useFichaReal(fichaUserId, isAdmin && !ADMIN_SHOWCASE_ON);
+  const ficha = ADMIN_SHOWCASE_ON ? vitrineFicha ?? undefined : fichaReal.data;
+  const fichaMissing = ADMIN_SHOWCASE_ON && Boolean(gatewayKey) && Boolean(showcase) && !vitrineFicha;
+  const [fichaTab, setFichaTabState] = useState<FichaTab>("resumo");
+  const setFichaTab = (t: FichaTab) => { setFichaTabState(t); if (t !== "resumo" && t !== "subaccounts") setDetailTab(t); };
+  useEffect(() => {
+    if (!fichaUserId || !isAdmin) return;
+    let live = true;
+    void (async () => {
+      const { data } = await supabase.from("profiles").select("*").eq("user_id", fichaUserId).maybeSingle();
+      if (live && data) await openUserDetail(data);
+    })();
+    return () => { live = false; };
+  }, [fichaUserId, isAdmin]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!gatewayKey) return;
+    onTitle?.({ title: ficha?.shortName ?? "Gateway", sub: "Ficha da gateway cliente, com tudo o que a equipe precisa para operar a conta.", crumb: { label: "Gateways clientes", onClick: () => onCloseGateway?.() } });
+  }, [gatewayKey, ficha?.shortName]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const { busy: kycBusy, approve: approveKyc, reject: rejectKyc } = useKycDecision({
     enabled: isAdmin,
     onDone: (userId, kind) => {
@@ -312,7 +347,8 @@ export default function AdminSellersTab({ onReload, fmtCurrency, isAdmin = false
       const { error } = await supabase.rpc("admin_freeze_account", { _user_id: userId, _freeze: freeze, _reason: reason });
       if (error) { toast.error(friendlyError(error)); return; }
       setSelectedUser((previous) => previous?.user_id === userId ? { ...previous, balance_frozen: freeze } : previous);
-      toast.success(freeze ? "Saldo congelado. Saques bloqueados." : "Saldo descongelado."); reloadSeller();
+      toast.success(freeze ? "Conta bloqueada: saldo congelado e saques parados." : "Conta desbloqueada: saques liberados."); reloadSeller();
+      void queryClient.invalidateQueries({ queryKey: ["admin-gateway-ficha"] });
     });
   };
 
@@ -665,9 +701,8 @@ export default function AdminSellersTab({ onReload, fmtCurrency, isAdmin = false
   const renderInfo = () => {
     if (!shown) return null;
     const methods = [
+      // A sub só opera Pix: cartão e boleto ficam guardados no perfil, mas não aparecem mais aqui.
       { key: "pix_enabled" as const, label: "Pix", icon: <Icon name="pix" />, tone: "teal" as const },
-      { key: "credit_card_enabled" as const, label: "Cartão", icon: <Icon name="card" />, tone: "blue" as const },
-      { key: "boleto_enabled" as const, label: "Boleto", icon: <Icon name="boleto" />, tone: "slate" as const },
     ];
     return (
       <div className="sx-stack">
@@ -691,7 +726,7 @@ export default function AdminSellersTab({ onReload, fmtCurrency, isAdmin = false
               onChange={(v) => { const next = v === "unset" ? null : v; if (next !== (shown.seller_type ?? null)) void handleSetSellerType(shown.user_id, next); }}
               items={[{ value: "white", label: "White" }, { value: "black", label: "Black" }, { value: "unset", label: "Sem" }]} />
           </SheetCard>
-          <SheetCard title="Formas de pagamento" description="Vale para produtos, links e checkouts. Mudar pede motivo e senha.">
+          <SheetCard title="Pix da gateway" description="Liga e desliga as cobranças Pix desta gateway. Mudar pede motivo e senha.">
             <div className="sx-toggles">
               {methods.map((m) => {
                 const on = shown[m.key] !== false;
@@ -732,20 +767,14 @@ export default function AdminSellersTab({ onReload, fmtCurrency, isAdmin = false
     const dirty = (Object.keys(feeDraft) as FeeKey[]).some((k) => feeDraft[k] !== feeSaved[k]);
     return (
       <div className="sx-stack">
-        <Notice tone="info" title="Hoje só a taxa de saque e o limite por venda são aplicados.">As taxas de venda ficam guardadas e passam a valer quando houver adquirente. Campo em branco segue a plataforma.</Notice>
-        <SheetCard title="Taxas deste seller" description="Salvar pede motivo e a sua senha. A mudança fica na auditoria.">
+        <Notice tone="info" title="Hoje só a taxa de saque e o limite por cobrança são aplicados.">A tarifa do Pix fica guardada e passa a valer quando a conta na instituição parceira estiver ligada. Campo em branco segue a plataforma.</Notice>
+        <SheetCard title="Tarifas desta gateway" description="Salvar pede motivo e a sua senha. A mudança fica na auditoria.">
           <div className="sx-forms">
-            <FormSection title="Pix" description={`Percentual de 0 a ${FEE_LIMITS.pix_percentage.max}% e valor fixo por venda.`}>
+            <FormSection title="Pix recebido" description={`Percentual de 0 a ${FEE_LIMITS.pix_percentage.max}% e valor fixo por cobrança paga.`}>
               <div className="cn-form-cols">{feeField("pix_percentage", "Percentual", "%", "4,99")}{feeField("pix_fixed", "Valor fixo", "R$", "1,00")}</div>
             </FormSection>
-            <FormSection title="Cartão" description="Percentual e valor fixo por venda aprovada.">
-              <div className="cn-form-cols">{feeField("card_percentage", "Percentual", "%", "5,99")}{feeField("card_fixed", "Valor fixo", "R$", "0,00")}</div>
-            </FormSection>
-            <FormSection title="Boleto" description="Percentual e valor fixo por boleto pago.">
-              <div className="cn-form-cols">{feeField("boleto_percentage", "Percentual", "%", "0,00")}{feeField("boleto_fixed", "Valor fixo", "R$", "3,49")}</div>
-            </FormSection>
-            <FormSection title="Saque e limite" description="A taxa de saque vence a da plataforma. O limite por venda precisa ser maior que zero.">
-              <div className="cn-form-cols">{feeField("withdrawal_fee", "Taxa por saque", "R$", "5,00")}{feeField("max_ticket", "Valor máximo por venda", "R$", "10.000,00")}</div>
+            <FormSection title="Saque e limite" description="A taxa de saque vence a da plataforma. O limite por cobrança precisa ser maior que zero.">
+              <div className="cn-form-cols">{feeField("withdrawal_fee", "Taxa por saque", "R$", "5,00")}{feeField("max_ticket", "Valor máximo por cobrança", "R$", "10.000,00")}</div>
             </FormSection>
           </div>
           <div className="sx-card-actions">
@@ -940,17 +969,32 @@ export default function AdminSellersTab({ onReload, fmtCurrency, isAdmin = false
   return (
     <CnRoot area="admin" className="sx-tab">
       {isAdmin ? (
+        gatewayKey ? (
+          fichaMissing ? (
+            <Notice tone="warn" title="Gateway não encontrada" actions={<Button size="sm" onClick={() => onCloseGateway?.()}>Voltar às gateways</Button>}>O endereço aponta para uma gateway que não existe nesta carteira.</Notice>
+          ) : (
+            <GatewayFicha data={ficha} loading={!ficha} error={fichaReal.error} onRetry={() => void fichaReal.refetch()}
+              tab={fichaTab} onTab={setFichaTab} section={fichaTab !== "resumo" && fichaTab !== "subaccounts" ? renderSection() : null}
+              frozen={shown?.balance_frozen === true} busy={impersonating}
+              onImpersonate={ficha?.userId ? () => handleImpersonate(ficha.userId!) : undefined}
+              onBlock={ficha?.userId ? () => void handleFreezeBalance(ficha.userId!, !(shown?.balance_frozen === true)) : undefined}
+              onAntifraud={() => onGo?.({ tab: "antifraud" })}
+              onAllTransactions={() => onGo?.({ tab: "transactions" })} />
+          )
+        ) : (
         <SellersDirectory key={`${dateKey(dateRange.from)}:${dateKey(dateRange.to)}`} range={dateRange} enabled={isAdmin} money={fmtCurrency} onOpen={async (userId) => {
+          if (onOpenGateway) { onOpenGateway(userId); return; }
           const { data, error } = await supabase.from("profiles").select("*").eq("user_id", userId).maybeSingle();
           if (error || !data) { toast.error("Não foi possível abrir este seller"); return; }
           setDetailTab("overview");
           await openUserDetail(data);
         }} />
+        )
       ) : (
         <Notice tone="info" title="A gestão de sellers é do administrador.">A equipe acompanha as contas da própria carteira no painel da equipe.</Notice>
       )}
 
-      <SellerSheetFrame open={!!selectedUser} onClose={closeSheet} identity={identity} groups={groups} section={detailTab} onSection={setDetailTab} actions={actions} banner={banner}>
+      <SellerSheetFrame open={!!selectedUser && !gatewayKey} onClose={closeSheet} identity={identity} groups={groups} section={detailTab} onSection={setDetailTab} actions={actions} banner={banner}>
         {renderSection()}
       </SellerSheetFrame>
 

@@ -1,103 +1,105 @@
 /**
- * Navegação do painel admin e regras puras da casca (sem React), para o painel e os testes usarem o mesmo código.
- * Quem pode abrir cada aba vem de `employeeAccess` (uma fonte só): admin abre tudo, staff só o que está marcado
- * (mais "Suporte" quando tem a permissão `view_support`).
+ * Navegação do painel da operação (admin da CoinPag Sub) e regras puras da casca (sem React), para o painel e os
+ * testes usarem o mesmo código. Quem pode abrir cada aba vem de `employeeAccess` (uma fonte só): admin abre tudo,
+ * staff só o que está marcado (mais "Suporte" quando tem a permissão `view_support`).
+ *
+ * Menu da maquete aprovada (`docs/design/sub/admin-*.html`, 28/12/2026): Operação, Risco, Financeiro e Plataforma.
+ * Telas com mais de uma parte têm "vistas" (`?tab=<id>&v=<vista>`). Endereços antigos (`?tab=sellers`,
+ * `?tab=medpix`…) continuam abrindo a tela nova certa por `LEGACY_TABS`.
  */
 import {
-  Shield, Zap, LayoutDashboard, Users, Package, AlertTriangle,
-  RotateCcw, ShieldAlert, CreditCard, ArrowDownToLine, Tag, GraduationCap,
-  Activity, Settings, Bell, MessageSquare, UserCog, Coins, Bug, UserX, ShieldCheck,
-  Package2, BarChart3, Trophy, Target, Gauge, Clock, Link as LinkIcon, PackageCheck,
-  TrendingUp, Wrench, Flag, Repeat, Share2, Handshake, Undo2, IdCard,
+  Activity, ArrowLeftRight, Ban, Building2, ChartColumn, CircleDollarSign, FileClock, Gauge, Inbox, Landmark, Layers,
+  LayoutDashboard, Megaphone, MessageSquare, Radar, ScrollText, SendToBack, Settings, ShieldAlert, UserCog, Users,
   type LucideIcon,
 } from "lucide-react";
 import { differenceInCalendarDays, endOfDay, startOfDay, subDays } from "date-fns";
 
-export interface NavItem { id: string; label: string; icon: LucideIcon; employeeAccess: boolean }
+export interface NavView { id: string; label: string }
+export interface NavItem { id: string; label: string; icon: LucideIcon; employeeAccess: boolean; views?: NavView[] }
 export interface NavSection { id: string; label: string; items: NavItem[] }
-
-/** Abas que realmente usam o período do topo; nas outras a barra de período some (cada uma tem o seu filtro, quando precisa). */
-export const PERIOD_TABS: ReadonlySet<string> = new Set([
-  "god-mode", "command-center", "analytics", "transactions", "sellers", "top-sellers", "top-products", "withdrawals", "tools",
-]);
 
 export const NAV_SECTIONS: NavSection[] = [
   {
-    id: "core", label: "Operacional",
+    id: "ops", label: "Operação",
     items: [
-      { id: "god-mode", label: "Dashboard", icon: LayoutDashboard, employeeAccess: true },
-      { id: "command-center", label: "Centro de comando", icon: Gauge, employeeAccess: false },
-      { id: "analytics", label: "Analytics", icon: BarChart3, employeeAccess: false },
-      { id: "sellers", label: "Sellers", icon: Users, employeeAccess: true },
-      { id: "kyc", label: "Verificações", icon: IdCard, employeeAccess: false },
-      { id: "top-sellers", label: "Top Sellers", icon: Zap, employeeAccess: false },
-      { id: "inactive-sellers", label: "Inativos", icon: UserX, employeeAccess: false },
-    ],
-  },
-  {
-    id: "treasury", label: "Financeiro",
-    items: [
-      { id: "fin-metrics", label: "Métricas", icon: TrendingUp, employeeAccess: false },
-      { id: "refund-approvals", label: "Pendentes de aprovação", icon: Clock, employeeAccess: false },
-      { id: "acquirers-panel", label: "Adquirentes", icon: Package2, employeeAccess: false },
-      { id: "withdrawals", label: "Saques", icon: ArrowDownToLine, employeeAccess: false },
-      { id: "transactions", label: "Transações", icon: CreditCard, employeeAccess: true },
-      { id: "payment-links", label: "Links de pagamento", icon: LinkIcon, employeeAccess: false },
-      { id: "checkout-deliveries", label: "Entregas", icon: PackageCheck, employeeAccess: false },
-      { id: "financial-audit", label: "Auditoria financeira", icon: Activity, employeeAccess: false },
-    ],
-  },
-  {
-    id: "team", label: "Equipe",
-    items: [
-      { id: "employees", label: "Funcionários", icon: UserCog, employeeAccess: false },
-      { id: "managers", label: "Gerentes", icon: Shield, employeeAccess: false },
-      { id: "staff-commissions", label: "Comissões", icon: Coins, employeeAccess: false },
-      { id: "staff-requests", label: "Pedidos da Equipe", icon: UserCog, employeeAccess: false },
+      { id: "overview", label: "Visão geral", icon: LayoutDashboard, employeeAccess: false },
+      { id: "approvals", label: "Fila de aprovações", icon: Inbox, employeeAccess: false, views: [
+        { id: "kyb", label: "KYB das gateways" }, { id: "money", label: "Saques e devoluções" }, { id: "staff", label: "Pedidos da equipe" },
+      ] },
+      { id: "gateways", label: "Gateways clientes", icon: Building2, employeeAccess: false, views: [
+        { id: "all", label: "Todas" }, { id: "volume", label: "Por volume" }, { id: "inactive", label: "Sem movimento" },
+      ] },
+      { id: "subaccounts", label: "Subcontas", icon: Users, employeeAccess: false },
+      { id: "transactions", label: "Transações Pix", icon: ArrowLeftRight, employeeAccess: true },
+      { id: "payouts", label: "Envios e lotes", icon: Layers, employeeAccess: false },
+      { id: "med", label: "MED", icon: ShieldAlert, employeeAccess: false, views: [
+        { id: "medpix", label: "MED Pix" }, { id: "premed", label: "Pré-MED" }, { id: "refunds", label: "Devoluções" }, { id: "chargeback", label: "Contestações" },
+      ] },
+      { id: "settlement", label: "Liquidação e conciliação", icon: Landmark, employeeAccess: false, views: [
+        { id: "audit", label: "Conciliação do livro" }, { id: "partner", label: "Instituição parceira" },
+      ] },
     ],
   },
   {
     id: "risk", label: "Risco",
     items: [
-      { id: "risk-compliance", label: "Anti-Fraude", icon: ShieldCheck, employeeAccess: false },
-      { id: "abuse-metrics", label: "Abuso & Auth", icon: ShieldAlert, employeeAccess: false },
-      { id: "medpix", label: "MED Pix", icon: AlertTriangle, employeeAccess: false },
-      { id: "chargeback", label: "Chargeback", icon: RotateCcw, employeeAccess: false },
-      { id: "refunds", label: "Reembolsos", icon: Undo2, employeeAccess: false },
-      { id: "premed", label: "Pré-MED", icon: ShieldAlert, employeeAccess: false },
+      { id: "antifraud", label: "Antifraude", icon: Radar, employeeAccess: false, views: [
+        { id: "radar", label: "Regras e bloqueios" }, { id: "abuse", label: "Abuso e acesso" },
+      ] },
+      { id: "limits", label: "Limites", icon: Gauge, employeeAccess: false },
+      { id: "blocklists", label: "Listas restritivas", icon: Ban, employeeAccess: false },
+      { id: "api-logs", label: "Logs de API", icon: ScrollText, employeeAccess: false },
     ],
   },
   {
-    id: "content", label: "Conteúdo",
+    id: "finance", label: "Financeiro",
     items: [
-      { id: "products", label: "Produtos", icon: Package, employeeAccess: true },
-      { id: "top-products", label: "Top Produtos", icon: Package2, employeeAccess: false },
-      { id: "courses", label: "Cursos", icon: GraduationCap, employeeAccess: false },
-      { id: "coupons", label: "Cupons", icon: Tag, employeeAccess: false },
-      { id: "affiliates", label: "Afiliados", icon: Handshake, employeeAccess: false },
-      { id: "subscriptions", label: "Assinaturas", icon: Repeat, employeeAccess: false },
-      { id: "referrals", label: "Indicações", icon: Share2, employeeAccess: false },
+      { id: "revenue", label: "Receita e tarifas", icon: CircleDollarSign, employeeAccess: false },
+      { id: "partner-payouts", label: "Repasses à instituição", icon: SendToBack, employeeAccess: false },
+      { id: "reports", label: "Relatórios", icon: ChartColumn, employeeAccess: false },
     ],
   },
   {
-    id: "system", label: "Sistema",
+    id: "platform", label: "Plataforma",
     items: [
-      { id: "settings", label: "Configurações", icon: Settings, employeeAccess: false },
-      { id: "error-logs", label: "Error Logs", icon: Bug, employeeAccess: false },
-      { id: "notifications", label: "Notificações", icon: Bell, employeeAccess: false },
+      { id: "team", label: "Equipe interna", icon: UserCog, employeeAccess: false, views: [
+        { id: "employees", label: "Pessoas e acessos" }, { id: "managers", label: "Gerentes de conta" }, { id: "commissions", label: "Comissões" },
+      ] },
+      { id: "settings", label: "Configurações", icon: Settings, employeeAccess: false, views: [
+        { id: "general", label: "Regras da plataforma" }, { id: "tools", label: "Ferramentas" },
+      ] },
+      { id: "notices", label: "Avisos", icon: Megaphone, employeeAccess: false },
       { id: "support", label: "Suporte", icon: MessageSquare, employeeAccess: false },
-      { id: "rewards", label: "Premiações", icon: Trophy, employeeAccess: false },
-      { id: "corridas", label: "Corridas", icon: Flag, employeeAccess: false },
-      { id: "goals", label: "Metas", icon: Target, employeeAccess: false },
-      { id: "tools", label: "Ferramentas", icon: Wrench, employeeAccess: false },
-      { id: "audit", label: "Auditoria", icon: Activity, employeeAccess: false },
+      { id: "audit", label: "Auditoria", icon: FileClock, employeeAccess: false },
+      { id: "status", label: "Status", icon: Activity, employeeAccess: false, views: [
+        { id: "services", label: "Serviços" }, { id: "errors", label: "Erros registrados" },
+      ] },
     ],
   },
 ];
 
 export const ALL_TAB_IDS = new Set(NAV_SECTIONS.flatMap((s) => s.items.map((i) => i.id)));
 export const EMPLOYEE_ALLOWED_TABS = new Set(NAV_SECTIONS.flatMap((s) => s.items.filter((i) => i.employeeAccess).map((i) => i.id)));
-export const DEFAULT_TAB = "god-mode";
+export const DEFAULT_TAB = "overview";
+/** A equipe (papel `employee`) não vê a Central (os números são do administrador): abre em Transações Pix. */
+export const EMPLOYEE_DEFAULT_TAB = "transactions";
+
+/**
+ * Endereços do admin antigo (gateway de infoproduto) que ainda podem estar em favoritos, avisos ou links:
+ * abrem a tela nova equivalente. As abas de infoproduto que saíram (produtos, cupons, cursos…) caem na Visão geral.
+ */
+export const LEGACY_TABS: Record<string, { tab: string; view?: string }> = {
+  "god-mode": { tab: "overview" }, "command-center": { tab: "overview" },
+  sellers: { tab: "gateways" }, "top-sellers": { tab: "gateways", view: "volume" }, "inactive-sellers": { tab: "gateways", view: "inactive" },
+  kyc: { tab: "approvals", view: "kyb" }, "refund-approvals": { tab: "approvals", view: "money" }, "staff-requests": { tab: "approvals", view: "staff" },
+  withdrawals: { tab: "payouts" },
+  medpix: { tab: "med", view: "medpix" }, premed: { tab: "med", view: "premed" }, refunds: { tab: "med", view: "refunds" }, chargeback: { tab: "med", view: "chargeback" },
+  "financial-audit": { tab: "settlement", view: "audit" }, "acquirers-panel": { tab: "settlement", view: "partner" },
+  "risk-compliance": { tab: "antifraud", view: "radar" }, "abuse-metrics": { tab: "antifraud", view: "abuse" },
+  "fin-metrics": { tab: "revenue" }, analytics: { tab: "reports" },
+  employees: { tab: "team", view: "employees" }, managers: { tab: "team", view: "managers" }, "staff-commissions": { tab: "team", view: "commissions" },
+  tools: { tab: "settings", view: "tools" }, notifications: { tab: "notices" }, "error-logs": { tab: "status", view: "errors" },
+};
 
 export interface Access { isEmployee: boolean; hasSupportPerm: boolean }
 
@@ -108,10 +110,30 @@ export function canOpenTab(tabId: string, { isEmployee, hasSupportPerm }: Access
   return EMPLOYEE_ALLOWED_TABS.has(tabId) || (tabId === "support" && hasSupportPerm);
 }
 
-/** Aba que de fato abre para o `?tab=` da URL: desconhecida ou proibida cai no Dashboard (liberado para todos). */
+const defaultFor = (access: Access) => (access.isEmployee ? EMPLOYEE_DEFAULT_TAB : DEFAULT_TAB);
+
+/** Aba que de fato abre para o `?tab=` da URL (endereço antigo vira o novo); desconhecida ou proibida cai na inicial. */
 export function resolveActiveTab(urlTab: string, access: Access): string {
-  if (canOpenTab(urlTab, access)) return urlTab;
-  return DEFAULT_TAB;
+  const tab = LEGACY_TABS[urlTab]?.tab ?? urlTab;
+  if (canOpenTab(tab, access)) return tab;
+  return defaultFor(access);
+}
+
+export const findItem = (tabId: string): NavItem | undefined => NAV_SECTIONS.flatMap((s) => s.items).find((i) => i.id === tabId);
+
+/** Vista aberta dentro da tela: a do `?v=`, a que o endereço antigo pedia ou a primeira. */
+export function resolveView(tabId: string, urlView: string | null, urlTab = ""): string | undefined {
+  const views = findItem(tabId)?.views;
+  const wanted = urlView || LEGACY_TABS[urlTab]?.view;
+  if (!views?.length) return undefined;
+  return views.some((v) => v.id === wanted) ? wanted : views[0]!.id;
+}
+
+/** Telas que usam o período do topo; nas outras a barra de período some (cada uma tem o seu filtro, quando precisa). */
+export function usesPeriod(tabId: string, view?: string): boolean {
+  if (tabId === "gateways") return view !== "inactive";
+  if (tabId === "settings") return view === "tools";
+  return ["transactions", "payouts", "reports"].includes(tabId);
 }
 
 export function sectionsFor(access: Access): NavSection[] {
@@ -123,12 +145,12 @@ export function sectionsFor(access: Access): NavSection[] {
 
 const fold = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
-/** Filtro da busca do menu: ignora acento e caixa ("comissoes" acha "Comissões Staff"). */
+/** Filtro da busca do menu: ignora acento e caixa ("conciliacao" acha "Liquidação e conciliação"). */
 export function searchSections(sections: NavSection[], query: string): NavSection[] {
   const q = fold(query);
   if (!q) return sections;
   return sections
-    .map((s) => ({ ...s, items: s.items.filter((i) => fold(i.label).includes(q) || fold(s.label).includes(q)) }))
+    .map((s) => ({ ...s, items: s.items.filter((i) => fold(i.label).includes(q) || fold(s.label).includes(q) || (i.views ?? []).some((v) => fold(v.label).includes(q))) }))
     .filter((s) => s.items.length > 0);
 }
 
