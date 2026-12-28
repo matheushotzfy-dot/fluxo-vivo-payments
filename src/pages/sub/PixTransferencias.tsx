@@ -292,7 +292,7 @@ export default function PixTransferencias() {
               </>
             )}
             {current.status === "aguardando_aprovacao" && <Note icon={Hourglass} tone="warn">Envio esperando aprovação expira em 24 h e vira Cancelado. Quem criou não aprova o próprio envio.</Note>}
-            {!vitrine && <Note icon={Wallet}>O saque é conferido pela equipe CoinPag antes de sair. Acompanhe e peça novos em Saques.</Note>}
+            {!vitrine && <Note icon={Wallet}>O saque é conferido pela equipe CoinPag Sub antes de sair. Acompanhe e peça novos em Saques.</Note>}
           </>
         )}
       </Drawer>

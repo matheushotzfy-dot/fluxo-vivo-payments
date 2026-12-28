@@ -482,9 +482,9 @@ export function SignupFlow({ onStepChange, onCreated, onSuccess, onLogin, onReco
                 <CheckRow id="su-acceptTerms" checked={form.acceptTerms} error={shown("acceptTerms")}
                   onChange={(v) => { set("acceptTerms", v); touch(["acceptTerms"]); }}>
                   Li e concordo com os{" "}
-                  <a href="/termos-de-uso" target="_blank" rel="noopener noreferrer" className={linkButtonClass}>Termos de Uso</a>{" "}
+                  <a href="/termos-de-uso" target="_blank" rel="noopener noreferrer" className={linkButtonClass}>Termos de uso</a>{" "}
                   e com a{" "}
-                  <a href="/politica-de-privacidade" target="_blank" rel="noopener noreferrer" className={linkButtonClass}>Política de Privacidade</a>.
+                  <a href="/politica-de-privacidade" target="_blank" rel="noopener noreferrer" className={linkButtonClass}>Política de privacidade</a>.
                 </CheckRow>
                 <CheckRow id="su-declareTruth" checked={form.declareTruth} error={shown("declareTruth")}
                   onChange={(v) => { set("declareTruth", v); touch(["declareTruth"]); }}>

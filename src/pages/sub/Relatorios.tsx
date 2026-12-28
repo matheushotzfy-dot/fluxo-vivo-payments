@@ -103,7 +103,7 @@ export default function Relatorios() {
         <Seo title="Relatórios | CoinPag Sub" description="Exportações e números do período." path="/relatorios" noindex />
         <main className="cn-page rp2-page">
           <PageHeader title="Relatórios" subtitle="Números para a gestão e a contabilidade, sem montar planilha à mão." />
-          <NotYetCard icon={BarChart3} lead="A geração de relatórios em segundo plano ainda não existe no servidor. Por enquanto dá para exportar as transações Pix na tela de Transações."
+          <NotYetCard icon={BarChart3} lead="A geração de relatórios em segundo plano ainda não existe no servidor. Por enquanto dá para exportar as cobranças Pix na tela Cobranças."
             points={["Extrato, recebimentos, envios, MED, tarifas e saldos de subcontas", "CSV, PDF e OFX, por período e por subconta", "Fila de geração com o arquivo guardado por 7 dias", "Volume por dia e por subconta"]}
             now={[{ label: "Exportar cobranças", to: "/pix/cobrancas" }]} />
         </main>

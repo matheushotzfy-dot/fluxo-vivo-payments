@@ -25,7 +25,7 @@
 [data-cn] .ld-mini-foot nav { display: flex; flex-wrap: wrap; gap: 8px 20px; }
 [data-cn] .ld-mini-foot a { color: rgb(var(--cn-ink-3)); }
 [data-cn] .ld-mini-foot a:hover { color: rgb(var(--cn-ink)); }
-[data-cn] .ld-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: rgb(var(--cn-accent-2)); }
+[data-cn] .ld-eyebrow { font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; color: rgb(var(--cn-accent-2)); }
 @media (max-width: 760px) {
   [data-cn] .ld-mini, [data-cn] .ld-mini-foot { width: calc(100% - 32px); }
   [data-cn] .ld-mini { height: 60px; }

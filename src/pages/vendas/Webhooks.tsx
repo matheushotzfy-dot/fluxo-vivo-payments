@@ -176,7 +176,7 @@ export default function Webhooks() {
 
   return (
     <>
-      <Seo title="Webhooks | CoinPag" description="Receba pagamentos, reembolsos e saques no seu sistema, em tempo real." path="/integracoes?tab=webhooks" noindex />
+      <Seo title="Webhooks | CoinPag Sub" description="Receba pagamentos, reembolsos e saques no seu sistema, em tempo real." path="/integracoes?tab=webhooks" noindex />
       <IntegrationsHead title="Webhooks"
         subtitle={`A cada Pix pago, devolução ou saque, avisamos o endereço da sua gateway. Sem resposta, tentamos de novo até ${MAX_ATTEMPTS} vezes.`}
         actions={noEndpoints || configsError || loadingConfigs ? undefined : <>

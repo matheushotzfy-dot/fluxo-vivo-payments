@@ -20,7 +20,7 @@ export default function IntegracoesHub() {
 
   return (
     <CnRoot area="seller">
-      <Seo title="Integrações | CoinPag" description="Receba eventos por webhook, gerencie chaves de API e consulte a documentação." path="/integracoes" noindex />
+      <Seo title="Integrações | CoinPag Sub" description="Receba eventos por webhook, gerencie chaves de API e consulte a documentação." path="/integracoes" noindex />
       <main className="cn-page ig-page">
         <Page />
       </main>

@@ -76,7 +76,7 @@ export default function Auth() {
           <span>© {new Date().getFullYear()} CoinPag Sub</span>
           <nav aria-label="Documentos">
             <a href="/status">Status</a>
-            <a href="/termos-de-uso" target="_blank" rel="noopener noreferrer">Termos de Uso</a>
+            <a href="/termos-de-uso" target="_blank" rel="noopener noreferrer">Termos de uso</a>
             <a href="/politica-de-privacidade" target="_blank" rel="noopener noreferrer">Privacidade</a>
           </nav>
         </footer>

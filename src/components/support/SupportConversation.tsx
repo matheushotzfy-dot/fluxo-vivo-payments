@@ -144,7 +144,7 @@ export function SupportConversation(p: SupportConversationProps) {
                     <article key={m.id} className="sp-msg" data-mine={mine || undefined} data-run={run || undefined}>
                       {!mine && (run ? <span className="sp-msg-gap" aria-hidden /> : <span className="sp-msg-av"><BrandLogo size={30} /></span>)}
                       <div className="sp-msg-col">
-                        {!mine && !run && <p className="sp-msg-who">{ROLE_LABEL[m.sender_role || 'staff'] || 'Equipe CoinPag'}{m.sender_name ? `, ${m.sender_name}` : ''}</p>}
+                        {!mine && !run && <p className="sp-msg-who">{ROLE_LABEL[m.sender_role || 'staff'] || 'Equipe CoinPag Sub'}{m.sender_name ? `, ${m.sender_name}` : ''}</p>}
                         <div className="sp-bubble" data-mine={mine}>
                           {(parts.category || parts.reference) && (
                             <div className="sp-bubble-chips">

@@ -129,7 +129,7 @@ export default function Suporte() {
 
   return (
     <CnRoot area="seller" className="sp-root">
-      <Seo title="Suporte | CoinPag" description="Seus chamados e conversas com a equipe CoinPag." path="/suporte" noindex />
+      <Seo title="Suporte | CoinPag Sub" description="Seus chamados e conversas com a equipe CoinPag Sub." path="/suporte" noindex />
       <main className="cn-page sp-page" data-mode={support.selected ? 'chat' : 'home'}>
         <PageHeader className="sp-chat-head cn-rise" title="Suporte" subtitle="Fale com a sua gerente e acompanhe cada chamado, com o histórico guardado."
           actions={<Button icon={<Plus aria-hidden />} onClick={() => openComposer()}>Abrir chamado</Button>} />

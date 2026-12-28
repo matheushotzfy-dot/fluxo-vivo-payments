@@ -89,7 +89,7 @@ export function useSupportAlerts(): void {
           if (!data || data.user_id !== userId) return;
           subject = data.subject;
         }
-        const who = m.sender_name || "Equipe CoinPag";
+        const who = m.sender_name || "Equipe CoinPag Sub";
         const preview = String(m.body || "").slice(0, 120);
         const open = () => go.current("/suporte");
         playIncomingBeep();

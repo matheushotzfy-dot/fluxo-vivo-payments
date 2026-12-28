@@ -131,11 +131,11 @@ export function GlobalSearchDialog({ open, onOpenChange }: { open: boolean; onOp
     const pages = filterPages(SEARCH_PAGES, query, PAGES_WHEN_TYPING).map((p) => asItem(p));
     // Com duas letras ou mais dá para levar o termo direto para as listas, que têm filtros e todas as páginas de resultado.
     const everywhere: Item[] = remoteActive ? [
-      { id: "all:sales", title: `Procurar “${term}” em todas as transações Pix`, href: `/pix/cobrancas?search=${encodeURIComponent(term)}`, icon: Receipt, tone: "navy" },
+      { id: "all:sales", title: `Procurar “${term}” em todas as cobranças Pix`, href: `/pix/cobrancas?search=${encodeURIComponent(term)}`, icon: Receipt, tone: "navy" },
     ] : [];
     return [
       { label: "Páginas", items: pages },
-      { label: "Transações Pix", items: sales },
+      { label: "Cobranças Pix", items: sales },
       { label: "Ir para a lista", items: everywhere },
     ].filter((g) => g.items.length > 0);
   }, [typing, query, sales, recent, remoteActive, term]);
@@ -177,7 +177,7 @@ export function GlobalSearchDialog({ open, onOpenChange }: { open: boolean; onOp
           onOpenAutoFocus={(e) => { e.preventDefault(); inputRef.current?.focus(); }}
         >
           <DialogPrimitive.Title className="cn-sr">Busca</DialogPrimitive.Title>
-          <DialogPrimitive.Description className="cn-sr">Procure páginas e transações Pix. Use as setas para escolher e Enter para abrir.</DialogPrimitive.Description>
+          <DialogPrimitive.Description className="cn-sr">Procure páginas e cobranças Pix. Use as setas para escolher e Enter para abrir.</DialogPrimitive.Description>
 
           <label className="gs-field">
             <span className="cn-sr">Buscar páginas e transações</span>

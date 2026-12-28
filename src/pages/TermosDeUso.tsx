@@ -59,12 +59,12 @@ const sections: LegalSection[] = [
 export default function TermosDeUso() {
   return (
     <LegalLayout
-      title="Termos de Uso"
+      title="Termos de uso"
       updated={LAST_UPDATED}
-      seo={{ title: "Termos de Uso — CoinPag Sub", description: "Termos de Uso da CoinPag Sub: cadastro da empresa, uso permitido, transações Pix, MED, suspensão e responsabilidades." }}
+      seo={{ title: "Termos de uso — CoinPag Sub", description: "Termos de uso da CoinPag Sub: cadastro da empresa, uso permitido, transações Pix, MED, suspensão e responsabilidades." }}
       path="/termos-de-uso"
       sections={sections}
-      other={{ to: "/politica-de-privacidade", label: "Política de Privacidade" }}
+      other={{ to: "/politica-de-privacidade", label: "Política de privacidade" }}
     />
   );
 }

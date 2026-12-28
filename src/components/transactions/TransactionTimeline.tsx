@@ -81,7 +81,7 @@ function visualFor(type: string): EventVisual {
 }
 
 /** Sellers never see provider names — everything is branded CoinPag. */
-const BRAND_LABEL = "CoinPag";
+const BRAND_LABEL = "CoinPag Sub";
 function maskAcquirer(text: string | null | undefined, variant: "admin" | "seller"): string {
   if (!text) return "";
   if (variant === "admin") return text;

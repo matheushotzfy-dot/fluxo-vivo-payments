@@ -109,7 +109,7 @@ export function WebhookSecretDialog({ value, onClose, onTest }: { value: Reveale
       <Notice tone="warn" title="Ela só aparece inteira agora">
         {value?.rotated
           ? "A chave anterior parou de valer agora. Coloque esta no seu servidor antes de receber os próximos eventos."
-          : "Copie a chave de assinatura agora. Ela serve para conferir que cada evento veio da CoinPag."}
+          : "Copie a chave de assinatura agora. Ela serve para conferir que cada evento veio da CoinPag Sub."}
       </Notice>
       <Field label="Chave de assinatura">
         {(c) => (

@@ -68,7 +68,7 @@ function ManagerCard() {
   const showcase = useSubShowcase();
   const unread = useSupportUnread();
   const name = showcase?.manager.name ?? "Fale com a equipe";
-  const status = showcase?.manager.status ?? (unread > 0 ? `${unread} ${unread === 1 ? "resposta nova" : "respostas novas"}` : "Atendimento pelo suporte");
+  const status = showcase?.manager.status ?? (unread > 0 ? `${unread} ${unread === 1 ? "resposta nova" : "respostas novas"}` : "Chamados e ajuda");
   return (
     <Link to="/suporte" className="ss-manager" aria-label={`${name}. ${status}. Abrir o suporte`}>
       <span className="ss-manager-ph" aria-hidden>{showcase ? name.split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase() : <Headset />}</span>

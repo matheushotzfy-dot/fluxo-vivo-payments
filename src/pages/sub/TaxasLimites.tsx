@@ -94,7 +94,7 @@ export default function TaxasLimites() {
               <>
                 <div className="tx-sim-fee"><span>Tarifa do Pix recebido</span><b className="cn-v">− {brl(fee)}</b></div>
                 <div className="tx-sim-out"><span>Sobra para você</span><span className="tx-sim-big"><Amount value={Math.max(0, amount - fee)} /></span></div>
-                {real && rf.pixHold?.active && <p className="cn-small cn-mut">Retenção da conta: {rf.pixHold.text.toLowerCase()}.</p>}
+                {real && rf.pixHold?.active && <p className="cn-small cn-mut">Retenção da conta: {rf.pixHold.text.toLowerCase().replace("de cada venda", "de cada Pix recebido")}.</p>}
                 <ul className="tx-ex" aria-label="Outros valores">
                   {[50, 500, 5_000].map((v) => {
                     const t = chargeFee(v, { pct: pixIn.pct ?? 0, fixed: pixIn.fixed ?? 0, min: pixIn.min, max: pixIn.max });

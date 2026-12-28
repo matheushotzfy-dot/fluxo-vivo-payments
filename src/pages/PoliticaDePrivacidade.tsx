@@ -65,13 +65,13 @@ const sections: LegalSection[] = [
 export default function PoliticaDePrivacidade() {
   return (
     <LegalLayout
-      title="Política de Privacidade"
+      title="Política de privacidade"
       updated={LAST_UPDATED}
-      seo={{ title: "Política de Privacidade — CoinPag Sub", description: "Como a CoinPag Sub coleta, usa e protege dados pessoais conforme a LGPD." }}
+      seo={{ title: "Política de privacidade — CoinPag Sub", description: "Como a CoinPag Sub coleta, usa e protege dados pessoais conforme a LGPD." }}
       path="/politica-de-privacidade"
       intro={<p className="lg-badge"><ShieldCheck aria-hidden="true" /> Tratamento de dados conforme a LGPD (Lei nº 13.709/2018).</p>}
       sections={sections}
-      other={{ to: "/termos-de-uso", label: "Termos de Uso" }}
+      other={{ to: "/termos-de-uso", label: "Termos de uso" }}
     />
   );
 }

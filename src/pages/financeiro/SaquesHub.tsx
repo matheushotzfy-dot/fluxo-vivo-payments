@@ -23,7 +23,7 @@ export default function SaquesHub() {
 
   return (
     <>
-      <Seo title="Saques | CoinPag" description="Solicite saques e acompanhe o histórico das suas retiradas." path="/financeiro/saques" noindex />
+      <Seo title="Sacar | CoinPag Sub" description="Solicite saques e acompanhe o histórico das suas retiradas." path="/financeiro/saques" noindex />
       {onCrypto && crypto.data
         ? <Suspense fallback={null}><CryptoWithdraw terms={crypto.data} tabs={tabs} /></Suspense>
         : <Saques tabs={tabs} />}

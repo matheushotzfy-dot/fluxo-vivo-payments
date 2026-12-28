@@ -161,7 +161,7 @@ export default function Documentacao({ standalone = false }: { standalone?: bool
             </Sub>
           </DocSection>
 
-          <DocSection id="webhooks" title="Webhooks" status={{ label: "Disponível", tone: "ok" }} intro="Quando algo acontece na conta, a CoinPag Sub envia um POST com JSON para o endereço que você cadastrou. Cada envio vai assinado, para você ter certeza de que veio da CoinPag.">
+          <DocSection id="webhooks" title="Webhooks" status={{ label: "Disponível", tone: "ok" }} intro="Quando algo acontece na conta, a CoinPag Sub envia um POST com JSON para o endereço que você cadastrou. Cada envio vai assinado, para você ter certeza de que veio da CoinPag Sub.">
             <Sub title="Eventos">
               {EVENT_GROUPS.map((g) => (
                 <div key={g.label} className="dc-group">

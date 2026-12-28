@@ -194,7 +194,7 @@ export function AddressPanel({ spotlight, onSpotlightDone }: { spotlight: boolea
               </div>
               <div className="pf-a-uf">
                 <Field id={FIELD_ID.state} label="Estado" error={err("state")}>
-                  {(a) => <Select {...a} value={form.state || undefined} onValueChange={(v) => set("state", v)} placeholder="UF" options={UFS.map((u) => ({ value: u, label: u }))} />}
+                  {(a) => <Select {...a} value={form.state || ""} onValueChange={(v) => set("state", v)} placeholder="UF" options={UFS.map((u) => ({ value: u, label: u }))} />}
                 </Field>
               </div>
             </div>
