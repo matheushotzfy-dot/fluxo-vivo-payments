@@ -90,16 +90,17 @@ const Panel = forwardRef<HTMLDivElement, { attrs: ReturnType<typeof useCnAttrs>;
       ref={ref}
       {...attrs}
       className="nt-panel"
-      aria-describedby="nt-panel-sub"
       onEscapeKeyDown={(e) => { if (showPrefs) { e.preventDefault(); setShowPrefs(false); } }}
     >
       <span className="nt-grip" aria-hidden />
       <header className="nt-head">
         <div className="nt-head-row">
           <DialogPrimitive.Title className="nt-title">Avisos</DialogPrimitive.Title>
-          <span id="nt-panel-sub" className="nt-new" data-zero={unread === 0 || undefined}>
-            {unread === 0 ? "Tudo lido" : unread === 1 ? "1 novo" : `${unread.toLocaleString("pt-BR")} novos`}
-          </span>
+          <DialogPrimitive.Description asChild>
+            <span className="nt-new" data-zero={unread === 0 || undefined}>
+              {unread === 0 ? "Tudo lido" : unread === 1 ? "1 novo" : `${unread.toLocaleString("pt-BR")} novos`}
+            </span>
+          </DialogPrimitive.Description>
           <span className="flex-1" />
           {regularUnread > 0 && (
             <button type="button" className="nt-markall" disabled={marking} onClick={() => void markAll()}>{marking ? "Marcando…" : "Marcar todos como lidos"}</button>
