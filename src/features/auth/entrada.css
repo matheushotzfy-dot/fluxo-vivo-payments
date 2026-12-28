@@ -340,7 +340,7 @@
 [data-cn].en-page[data-mode="signup"] .en-scene-title { font-size: 28px; }
 [data-cn] .en-scene-sub { font-size: 16px; color: rgb(var(--cn-ink-2)); }
 [data-cn].en-page[data-mode="signup"] .en-scene-sub { font-size: 14px; color: rgb(var(--cn-ink-3)); }
-[data-cn].en-page[data-mode="login"] .en-scene-body { flex: none; margin-bottom: auto; }
+[data-cn].en-page:is([data-mode="login"], [data-mode="recovery"]) .en-scene-body { flex: none; margin-bottom: auto; }
 [data-cn] .en-kv { margin: 0; max-width: 542px; border-top: 1px solid var(--cn-hair); }
 [data-cn] .en-kv > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 53px; border-bottom: 1px solid var(--cn-hair); }
 [data-cn] .en-kv dt { font-size: 14px; color: rgb(var(--cn-ink-3)); }

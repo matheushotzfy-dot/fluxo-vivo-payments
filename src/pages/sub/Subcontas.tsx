@@ -23,7 +23,7 @@ import { CreateSubcontaDialog } from "@/features/sub/ops/CreateSubcontaDialog";
 import { baixarArquivo } from "@/features/sub/extratoModel";
 import { DrawerTitle, LineItem, NotYetCard, Pills, SegBar } from "@/features/sub/opsv2/parts";
 import { SUB_REAL, subErrorMessage } from "@/features/sub/data/subRpc";
-import { blockSubconta, createSubconta, unblockSubconta, useInvalidateSubcontas, useSubcontaDetail, useSubcontasPage } from "@/features/sub/data/useSubcontas";
+import { blockSubconta, createSubconta, toSubconta, unblockSubconta, useInvalidateSubcontas, useSubcontaDetail, useSubcontasPage } from "@/features/sub/data/useSubcontas";
 import { ErrorState } from "@/components/kit";
 import "./subcontas.css";
 
@@ -100,7 +100,6 @@ export default function Subcontas() {
     if (SUB_REAL) {
       try {
         const { subRpc } = await import("@/features/sub/data/subRpc");
-        const { toSubconta } = await import("@/features/sub/data/useSubcontas");
         source = [];
         for (let p = 1; p <= 50; p++) {
           const r = await subRpc<{ items: Parameters<typeof toSubconta>[0][]; total: number }>("sub_list_subaccounts", { _status: status === "todas" ? null : status, _search: qServer.trim() || null, _page: p, _page_size: 100, _env: "producao" });
