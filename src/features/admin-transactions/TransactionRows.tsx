@@ -53,7 +53,7 @@ export function txColumns(ctx: TxContext): Column<Tx>[] {
       key: "client", header: "Cliente", primary: true,
       cell: (t) => <Cell lead={<Avatar shape="soft" name={t.customer_name || "Cliente"} />} main={t.customer_name || "Cliente sem nome"} sub={maskEmail(t.customer_email) || undefined} />,
     },
-    { key: "seller", header: "Seller e produto", hideOnMobile: true, cell: (t) => <Cell main={ctx.nameOf(t.user_id)} sub={ctx.productOf(t.product_id)} /> },
+    { key: "seller", header: "Gateway", hideOnMobile: true, cell: (t) => <Cell main={ctx.nameOf(t.user_id)} sub={`Conta ${t.user_id.slice(0, 8)}`} /> },
     {
       key: "method", header: "Forma",
       cell: (t) => {

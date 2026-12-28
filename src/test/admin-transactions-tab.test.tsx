@@ -123,11 +123,13 @@ describe("AdminTransactionsTab", () => {
     expect(await screen.findByText("Ainda não houve transações neste período.")).toBeTruthy();
   });
 
-  it("nome do produto fora da lista do painel é buscado sob demanda", async () => {
+  it("a coluna mostra a gateway (não o produto) e o começo da conta", async () => {
     rpc.mockResolvedValue({ data: page([tx(1, { product_id: "p-fora" })], 1), error: null });
     state.products = { data: [{ id: "p-fora", name: "Planilha de Anúncios" }] };
     renderTab();
-    await waitFor(() => expect(within(table()).getByText("Planilha de Anúncios")).toBeTruthy());
+    await waitFor(() => expect(within(table()).getAllByText(/^Conta /).length).toBeGreaterThan(0));
+    expect(within(table()).queryByText("Planilha de Anúncios")).toBeNull();
+    expect(screen.getByRole("columnheader", { name: "Gateway" })).toBeTruthy();
   });
 
   it("exporta o período inteiro, em páginas, e avisa quando passa do limite", async () => {

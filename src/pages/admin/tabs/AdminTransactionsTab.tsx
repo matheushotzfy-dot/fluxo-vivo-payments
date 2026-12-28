@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import {
-  Button, Card, CardHead, DataTable, GaugeArc, Icon, IconButton, Meter, MetricStrip, MixBar, Money, SearchInput, Select, Toolbar, formatBRL, type MixPart,
+  Button, Card, CardHead, DataTable, GaugeArc, Icon, IconButton, Meter, MetricStrip, MixBar, Money, SearchInput, Toolbar, formatBRL, type MixPart,
 } from "@/components/kit";
 import { TransactionDetailPanel } from "@/components/transactions/TransactionDetailPanel";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
@@ -162,8 +162,8 @@ export default function AdminTransactionsTab({ profiles, products, dateRange, on
   return (
     <FinRoot label="Transações">
       <AdminPageHeader
-        title="Transações Pix"
-        subtitle="Todas as cobranças de todas as gateways no período escolhido no topo. Clique numa transação para ver o detalhe."
+        title="Transações da conta antiga"
+        subtitle="As cobranças da tabela antiga (de antes da Sub), no período escolhido no topo. As cobranças Pix da Sub ficam em Cobranças Pix. Clique numa transação para ver o detalhe."
         status={heroStatus}
         actions={<>
           <IconButton label="Atualizar transações" variant="float" busy={q.isFetching && !q.isFetchingNextPage} onClick={() => void q.refetch()}><RefreshCw aria-hidden /></IconButton>
@@ -174,7 +174,7 @@ export default function AdminTransactionsTab({ profiles, products, dateRange, on
       <Rise d={0}>
         <MetricStrip label="Resumo das transações" columns={4} items={[
           { label: "Volume aprovado", icon: <Icon name="chart" />, tone: "blue", value: summary ? <Money size="lg" value={summary.gross} /> : "—", loading: !summary && !q.isError, foot: summary ? `${int(summary.approved)} vendas aprovadas` : "Indisponível" },
-          { label: "Líquido dos sellers", icon: <Icon name="wallet" />, tone: "teal", value: summary ? <Money size="lg" value={summary.net} /> : "—", loading: !summary && !q.isError, foot: summary ? <>Taxas <b className="afn-num">&nbsp;{formatBRL(summary.fees)}</b></> : "Indisponível", featured: false },
+          { label: "Líquido das gateways", icon: <Icon name="wallet" />, tone: "teal", value: summary ? <Money size="lg" value={summary.net} /> : "—", loading: !summary && !q.isError, foot: summary ? <>Taxas <b className="afn-num">&nbsp;{formatBRL(summary.fees)}</b></> : "Indisponível", featured: false },
           { label: "Aprovação", icon: <Icon name="shield" />, tone: "sky", value: summary ? <>{pct(approval).replace("%", "")}<sub>%</sub></> : "—", corner: summary ? <GaugeArc value={approval} size={62} /> : undefined, loading: !summary && !q.isError, foot: summary ? `${int(summary.approved)} de ${int(summary.total)} tentativas` : "Indisponível", featured: false },
           {
             label: "Chargeback", icon: <Icon name="card" />, tone: cbRate >= CHARGEBACK_ALERT_PCT ? "coral" : "slate", featured: false, loading: !summary && !q.isError,
@@ -184,7 +184,7 @@ export default function AdminTransactionsTab({ profiles, products, dateRange, on
           },
         ]} />
       </Rise>
-      <FootNote>Os números consideram o período inteiro e os filtros de método, seller e busca, não só as linhas que aparecem abaixo.</FootNote>
+      <FootNote>Os números consideram o período inteiro e os filtros de gateway e busca, não só as linhas que aparecem abaixo.</FootNote>
 
       <Rise d={1}>
         <Card>
@@ -203,17 +203,14 @@ export default function AdminTransactionsTab({ profiles, products, dateRange, on
             </div>
           </div>
 
-          <Toolbar end={<SearchInput label="Buscar transação" placeholder="Cliente, CPF, e-mail, seller ou código" value={search} onChange={(e) => setSearch(e.target.value)} />}>
+          <Toolbar end={<SearchInput label="Buscar transação" placeholder="Cliente, CPF, e-mail, gateway ou código" value={search} onChange={(e) => setSearch(e.target.value)} />}>
             <div className="afn-filters">
-              <Select aria-label="Filtrar por forma de pagamento" size="sm" value={method} onValueChange={setMethod} options={[
-                { value: "all", label: "Todas as formas" }, { value: "pix", label: "Pix" }, { value: "credit_card", label: "Cartão" }, { value: "boleto", label: "Boleto" },
-              ]} />
-              <div style={{ minWidth: 220 }}><SellerSelect profiles={profiles} value={seller} onChange={setSeller} allowAll aria-label="Filtrar por seller" className="cn-input--sm" /></div>
+              <div style={{ minWidth: 220 }}><SellerSelect profiles={profiles} value={seller} onChange={setSeller} allowAll aria-label="Filtrar por gateway" className="cn-input--sm" /></div>
             </div>
           </Toolbar>
           {(lookupFailed || extraProducts.isError) && (
             <p role="alert" className="afn-inline-alert">
-              Alguns nomes de seller ou produto não carregaram.
+              Alguns nomes de gateway não carregaram.
               <button type="button" onClick={() => { retryPeople(); void extraProducts.refetch(); }}>Tentar de novo</button>
             </p>
           )}
