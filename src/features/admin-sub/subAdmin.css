@@ -1,0 +1,57 @@
+/* Telas do admin ligadas às tabelas da Sub (prefixo sa-): KYB, Subcontas, MED, Agenda, Envios e Limites.
+   Reaproveita a tabela e os rótulos da Central (central.css, oc-). Aninhado em [data-cn]. */
+
+[data-cn] .sa { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+[data-cn] .sa .cn-card { border-radius: 18px; }
+[data-cn] .sa-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+[data-cn] .sa-stat { padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+[data-cn] .sa-stat strong { font-size: 24px; font-weight: 640; letter-spacing: -.03em; color: rgb(var(--cn-ink)); line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-cn] .sa-stat em { font-style: normal; font-size: 12px; color: rgb(var(--cn-ink-3)); }
+[data-cn] .sa-list-hd { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 20px; }
+[data-cn] .sa-list-hd .oc-hd { width: 100%; }
+[data-cn] .sa-list-ft { padding: 12px 20px; border-top: 1px solid var(--cn-hair); }
+[data-cn] .sa-search { margin-left: auto; min-width: 260px; flex: 1 1 260px; max-width: 420px; }
+[data-cn] .sa-pad { padding: 8px 20px 22px; display: flex; flex-direction: column; gap: 8px; }
+[data-cn] .sa-two { display: flex; flex-direction: column; gap: 2px; min-width: 0; align-items: flex-start; }
+[data-cn] .sa-two--end { align-items: flex-end; }
+[data-cn] .sa-two b { color: rgb(var(--cn-ink)); font-weight: 600; font-size: 13px; }
+[data-cn] .sa-two small { color: rgb(var(--cn-ink-3)); font-size: 11.5px; max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
+[data-cn] .sa-acts { display: inline-flex; gap: 6px; justify-content: flex-end; }
+[data-cn] .sa .oc-av > svg { width: 16px; height: 16px; }
+[data-cn] .sa-muted { color: rgb(var(--cn-ink-3)); font-size: 12.5px; }
+[data-cn] .sa-buckets { display: flex; flex-direction: column; gap: 12px; }
+[data-cn] .sa-buckets dl { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+[data-cn] .sa-buckets dl > div { padding: 10px 12px; border-radius: 12px; background: var(--cn-glass); box-shadow: 0 0 0 1px var(--cn-hair) inset; min-width: 0; }
+[data-cn] .sa-buckets dt { font-size: 11.5px; color: rgb(var(--cn-ink-3)); }
+[data-cn] .sa-buckets dd { font-size: 15px; font-weight: 620; color: rgb(var(--cn-ink)); margin-top: 3px; white-space: nowrap; }
+
+/* ficha da empresa (diálogo) */
+[data-cn] .sa-detail { display: flex; flex-direction: column; gap: 10px; }
+[data-cn] .sa-reason { padding: 10px 12px; border-radius: 12px; background: rgb(var(--cn-warn) / .1); color: rgb(var(--cn-ink-2)); font-size: 13px; }
+[data-cn] .sa-reason b { color: rgb(var(--cn-ink)); }
+[data-cn] .sa-kv { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px; }
+[data-cn] .sa-kv dt { font-size: 11.5px; color: rgb(var(--cn-ink-3)); }
+[data-cn] .sa-kv dd { font-size: 13.5px; color: rgb(var(--cn-ink)); overflow-wrap: anywhere; }
+[data-cn] .sa-h3 { font-size: 13.5px; font-weight: 640; color: rgb(var(--cn-ink)); margin-top: 8px; }
+[data-cn] .sa-rows { display: flex; flex-direction: column; }
+[data-cn] .sa-rows > li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--cn-hair); flex-wrap: wrap; }
+[data-cn] .sa-rows > li:last-child { border-bottom: 0; }
+[data-cn] .sa-rows > li > b { font-size: 13px; color: rgb(var(--cn-ink)); font-weight: 600; }
+[data-cn] .sa-rows > li > span { font-size: 12px; color: rgb(var(--cn-ink-3)); flex: 1 1 200px; min-width: 0; }
+[data-cn] .sa-rows--small > li { padding: 7px 0; }
+[data-cn] .sa-form { display: flex; flex-direction: column; gap: 12px; }
+
+@media (max-width: 1279px) {
+  [data-cn] .sa-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  [data-cn] .sa-buckets dl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  [data-cn] .sa-list-hd { padding: 12px 16px; }
+  [data-cn] .sa-list-ft { padding: 10px 16px; }
+  [data-cn] .sa-search { min-width: 0; max-width: none; margin-left: 0; flex-basis: 100%; }
+  [data-cn] .sa-pad { padding: 8px 16px 18px; }
+  [data-cn] .sa-stat strong { font-size: 20px; }
+  [data-cn] .sa-buckets dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  [data-cn] .sa-kv { grid-template-columns: minmax(0, 1fr); }
+  [data-cn] .sa-two small { max-width: 180px; }
+}

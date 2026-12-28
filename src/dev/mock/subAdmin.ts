@@ -26,11 +26,11 @@ const EXEMPLO_TODAY = round2(ANCHOR.in.amount + ANCHOR.out.amount);
 
 /* ── a carteira de hoje ─────────────────────────────────────────────── */
 
-const TOTAL = { in: 43_731_209.8, inCnt: 412_380, out: 39_762_480.15, outCnt: 96_214 };
+export const TOTAL = { in: 43_731_209.8, inCnt: 412_380, out: 39_762_480.15, outCnt: 96_214 };
 const VOLUME = round2(TOTAL.in + TOTAL.out);
 
-interface Gw { key: string; name: string; legal: string; code: string; today: number; med: number; fail: number; health: OpTone; since: string; manager: string; cnpj: string }
-const GATEWAYS: Gw[] = [
+export interface Gw { key: string; name: string; legal: string; code: string; today: number; med: number; fail: number; health: OpTone; since: string; manager: string; cnpj: string }
+export const GATEWAYS: Gw[] = [
   { key: "gw_0007", name: "Zentro Pay", legal: "Zentro Pagamentos S.A.", code: "gw_0007", today: 12_840_000, med: 0.03, fail: 0.18, health: "ok", since: "janeiro de 2026", manager: "Marcos Vidal", cnpj: "33.104.552/0001-08" },
   { key: "gw_0012", name: "Lumepag", legal: "Lumepag Instituição de Pagamento Ltda", code: "gw_0012", today: 7_920_000, med: 0.06, fail: 0.36, health: "ok", since: "fevereiro de 2026", manager: "Helena Duarte", cnpj: "28.441.903/0001-77" },
   { key: "gw_0019", name: "Kivo Pagamentos", legal: "Kivo Pagamentos Digitais Ltda", code: "gw_0019", today: 6_400_000, med: 0.05, fail: 0.29, health: "ok", since: "abril de 2026", manager: "Marcos Vidal", cnpj: "40.912.330/0001-15" },
@@ -49,10 +49,18 @@ const link = (key: string) => key; // a chave da ficha é o próprio `gw` do end
 const hourNow = NOW.getHours();
 /** As 24 horas até agora (a mais antiga primeiro). */
 const HOURS24 = Array.from({ length: 24 }, (_, i) => (hourNow + 1 + i) % 24);
-const W_DAY = HOUR_W.reduce((a, b) => a + b, 0);
-/** Um dia inteiro no formato de `subWorld`, na escala da carteira, hora a hora (com um pouco de ruído estável). */
-function byHour(dayTotal: number, shift = 0): number[] {
-  return HOURS24.map((h, i) => round2((dayTotal * HOUR_W[h]! * (1 + 0.06 * Math.sin(i * 1.7 + shift) + shift * 0.02)) / W_DAY));
+/**
+ * Um dia inteiro no formato de `subWorld`, na escala da carteira, hora a hora (com um pouco de ruído estável). As 24
+ * barras somam EXATAMENTE `dayTotal` (o que sobra do arredondamento vai para a hora mais cheia), para o gráfico bater
+ * com o volume do topo da Central.
+ */
+export function byHour(dayTotal: number, shift = 0): number[] {
+  const w = HOURS24.map((h, i) => HOUR_W[h]! * (1 + 0.06 * Math.sin(i * 1.7 + shift) + shift * 0.02));
+  const wSum = w.reduce((a, b) => a + b, 0);
+  const out = w.map((x) => round2((dayTotal * x) / wSum));
+  const top = out.indexOf(Math.max(...out));
+  out[top] = round2(out[top]! + dayTotal - out.reduce((a, b) => a + b, 0));
+  return out;
 }
 
 const dueIn = (h: number) => (h < 24 ? `vence em ${h}h` : `${Math.round(h / 24)} dias`);

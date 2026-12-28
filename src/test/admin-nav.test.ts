@@ -36,6 +36,10 @@ describe("navegação do painel da operação", () => {
     expect(resolveActiveTab("kyc", admin)).toBe("approvals");
     expect(resolveView("approvals", null, "refund-approvals")).toBe("money");
     expect(resolveActiveTab("withdrawals", admin)).toBe("payouts");
+    expect(resolveView("payouts", null, "withdrawals")).toBe("withdrawals");
+    expect(resolveView("approvals", null, "kyc")).toBe("owner");
+    expect(resolveView("med", null)).toBe("sub");
+    expect(resolveView("settlement", null)).toBe("schedule");
     expect(resolveActiveTab("error-logs", admin)).toBe("status");
     expect(resolveView("status", null, "error-logs")).toBe("errors");
     for (const target of Object.values(LEGACY_TABS)) expect(ALL_TAB_IDS).toContain(target.tab);
@@ -44,7 +48,8 @@ describe("navegação do painel da operação", () => {
   it("a vista do ?v= vale só se existir; sem ela abre a primeira", () => {
     expect(resolveView("gateways", "volume")).toBe("volume");
     expect(resolveView("gateways", "nao-existe")).toBe("all");
-    expect(resolveView("transactions", "x")).toBeUndefined();
+    expect(resolveView("transactions", "x")).toBe("pix");
+    expect(resolveView("limits", "x")).toBeUndefined();
   });
 
   it("staff só abre o que está liberado, e Suporte só com a permissão", () => {
@@ -76,6 +81,8 @@ describe("navegação do painel da operação", () => {
     expect(usesPeriod("gateways", "inactive")).toBe(false);
     expect(usesPeriod("settings", "tools")).toBe(true);
     expect(usesPeriod("settings", "general")).toBe(false);
+    expect(usesPeriod("payouts", "pix")).toBe(false);
+    expect(usesPeriod("payouts", "withdrawals")).toBe(true);
   });
 
   it("a busca ignora acento e caixa e acha pelo nome da seção e das vistas", () => {

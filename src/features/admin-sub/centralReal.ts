@@ -19,6 +19,7 @@ import { parseQueue, type QueuePage } from "@/features/kyc/kycReviewModel";
 import { defaultCheckoutProcessor } from "@/features/public-checkout/processor";
 import type { z } from "zod";
 import type { CentralData, OpTone, QueueCard } from "./types";
+import { parseCompaniesPage, parseRecon, type Company, type CompanySummary, type Page, type ReconData } from "./subAdminApi";
 
 type Ops = z.infer<typeof commandCenterSchema>;
 export interface WithdrawalLite { amount: number; status: string; created_at: string; user_id?: string; name?: string | null }
@@ -40,6 +41,10 @@ export interface CentralInputs {
   pendingWithdrawals: WithdrawalLite[];
   disputes: DisputeLite[];
   sellers: { rows: SellerRow[]; summary: { registered: number; selling: number; volume: number } } | null;
+  /** Fila de KYB das empresas na Sub (`sub_admin_companies_page`); quando vem, é ela que o cartão "KYB para aprovar" mostra. */
+  companies?: Page<Company, CompanySummary> | null;
+  /** Conciliação com a parceira (`sub_admin_reconciliations`); só vira número quando o saldo da parceira foi lido. */
+  recon?: ReconData | null;
 }
 
 const PAID_OUT = new Set(["approved", "completed", "paid"]);
@@ -112,12 +117,23 @@ export function buildCentralReal(i: CentralInputs): CentralData {
   const urgent = dues.filter((x) => x.due.tone === "bad").length;
 
   const kycRows = (i.kyc?.items ?? []).slice(0, 3).map((k) => ({ label: k.name, value: since(k.submittedAt ?? k.createdAt, i.now) }));
-  const queue: QueueCard[] = [
-    {
+  const co = i.companies;
+  const kybCard: QueueCard = co
+    ? {
       key: "kyb", icon: "kyb", tone: "warn", title: "KYB para aprovar",
+      sub: co.summary.oldestWaitingAt ? `Mais antigo ${since(co.summary.oldestWaitingAt, i.now)}` : co.summary.pendencia > 0 ? `${int(co.summary.pendencia)} esperando correção da gateway` : "Empresas que pediram conta",
+      count: co.summary.em_analise + co.summary.pendencia,
+      rows: co.items.slice(0, 3).map((c) => ({ label: c.tradeName || c.legalName, value: c.status === "pendencia" ? "com pendência" : since(c.createdAt, i.now) })),
+      empty: "Nenhuma empresa esperando decisão.", action: "Analisar cadastros", to: { tab: "approvals", view: "kyb" },
+    }
+    : {
+      key: "kyb", icon: "kyb", tone: "warn", title: "KYC para aprovar",
       sub: i.kyc?.summary.oldestWaitingAt ? `Mais antigo ${since(i.kyc.summary.oldestWaitingAt, i.now)}` : "Cadastros enviados para análise",
-      count: i.ops.kyc, rows: kycRows, empty: "Nenhum cadastro esperando análise.", action: "Analisar cadastros", to: { tab: "approvals", view: "kyb" },
-    },
+      count: i.ops.kyc, rows: kycRows, empty: "Nenhum cadastro esperando análise.", action: "Analisar cadastros", to: { tab: "approvals", view: "owner" },
+    };
+  const rc = i.recon?.days.find((d) => d.partnerTotal !== null) ?? null;
+  const queue: QueueCard[] = [
+    kybCard,
     {
       key: "saques", icon: "withdraw", tone: "or", title: "Saques para aprovar",
       sub: i.ops.withdrawals.count > 0 ? `Somam R$ ${brl(i.ops.withdrawals.amount)}` : "Fila de saques vazia",
@@ -172,7 +188,10 @@ export function buildCentralReal(i: CentralInputs): CentralData {
       note: i.today.summary.attempts > 0 ? `${int(i.today.summary.sales)} de ${int(i.today.summary.attempts)} geradas hoje` : "Nenhuma cobrança gerada hoje",
     },
     med: { open: medOpen, note: urgent > 0 ? `${urgent} ${urgent === 1 ? "vence" : "vencem"} nas próximas 12h` : medOpen > 0 ? "Nenhum vence nas próximas 12h" : "Nenhum MED aberto", urgent: urgent > 0 },
-    recon: null,
+    recon: rc ? {
+      custody: rc.partnerTotal!, clients: rc.clients, own: round2(rc.subFees + rc.unidentified - rc.transfersInFlight), diff: rc.diff ?? 0, tolerance: 0,
+      checkedAt: `Conferido em ${new Date(rc.checkedAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })}, uma vez por dia`,
+    } : null,
     queue, queueTotal,
     hourly: { in: hIn, out: hOut, hours },
     medsTotal: medOpen,
@@ -219,7 +238,7 @@ export function useCentralReal(enabled: boolean) {
       const monthStart = new Date(t0.getFullYear(), t0.getMonth(), 1);
       const optional = <T,>(p: Promise<T>) => p.catch(() => null);
       const y0 = addDays(t0, -1);
-      const [ops, todayM, weekM, monthM, outT, outW, kyc, pend, disp, sellers, yM, out24] = await Promise.all([
+      const [ops, todayM, weekM, monthM, outT, outW, kyc, pend, disp, sellers, yM, out24, companies, recon] = await Promise.all([
         rpc("get_admin_command_center", { _from: t0.toISOString(), _to: t1.toISOString() }, signal, (v) => commandCenterSchema.parse(v)),
         rpc("get_admin_overview_metrics", { _from: isoDay(t0), _to: isoDay(t0) }, signal, (v) => overviewSchema.parse(v)),
         optional(rpc("get_admin_overview_metrics", { _from: isoDay(w0), _to: isoDay(w0) }, signal, (v) => overviewSchema.parse(v))),
@@ -232,6 +251,8 @@ export function useCentralReal(enabled: boolean) {
         optional(rpc("get_admin_sellers_page", { _from: isoDay(t0), _to: isoDay(t0), _page: 0, _search: "", _state: "all", _risk: "all", _sort: "volume", _selling_only: true }, signal, (v) => sellersPageSchema.parse(v))),
         optional(rpc("get_admin_overview_metrics", { _from: isoDay(y0), _to: isoDay(y0) }, signal, (v) => overviewSchema.parse(v))),
         supabase.from("withdrawals").select("amount, status, created_at").gte("created_at", new Date(now.getTime() - 24 * 3_600_000).toISOString()).limit(5000).abortSignal(signal),
+        optional(rpc("sub_admin_companies_page", { _status: "fila", _search: null, _page: 1, _page_size: 3 }, signal, parseCompaniesPage)),
+        optional(rpc("sub_admin_reconciliations", { _days: 7 }, signal, parseRecon)),
       ]);
       if (outT.error) throw outT.error;
       // Nomes das contas dos saques e dos MEDs (perfil), numa leitura só.
@@ -247,6 +268,7 @@ export function useCentralReal(enabled: boolean) {
         kyc, pendingWithdrawals: (pend.data ?? []).map((w) => ({ ...w, name: names.get(w.user_id) ?? null })),
         disputes: (disp.data ?? []).map((d) => ({ ...d, name: names.get(d.seller_user_id) ?? null })) as DisputeLite[],
         sellers: sellers ? { rows: sellers.rows, summary: sellers.summary } : null,
+        companies, recon,
       });
     },
   });

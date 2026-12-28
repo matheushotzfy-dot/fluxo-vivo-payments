@@ -24,19 +24,23 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { id: "overview", label: "Visão geral", icon: LayoutDashboard, employeeAccess: false },
       { id: "approvals", label: "Fila de aprovações", icon: Inbox, employeeAccess: false, views: [
-        { id: "kyb", label: "KYB das gateways" }, { id: "money", label: "Saques e devoluções" }, { id: "staff", label: "Pedidos da equipe" },
+        { id: "kyb", label: "KYB das gateways" }, { id: "owner", label: "KYC do titular" }, { id: "money", label: "Saques e devoluções" }, { id: "staff", label: "Pedidos da equipe" },
       ] },
       { id: "gateways", label: "Gateways clientes", icon: Building2, employeeAccess: false, views: [
         { id: "all", label: "Todas" }, { id: "volume", label: "Por volume" }, { id: "inactive", label: "Sem movimento" },
       ] },
       { id: "subaccounts", label: "Subcontas", icon: Users, employeeAccess: false },
-      { id: "transactions", label: "Transações Pix", icon: ArrowLeftRight, employeeAccess: true },
-      { id: "payouts", label: "Envios e lotes", icon: Layers, employeeAccess: false },
+      { id: "transactions", label: "Transações Pix", icon: ArrowLeftRight, employeeAccess: true, views: [
+        { id: "pix", label: "Cobranças Pix" }, { id: "legacy", label: "Conta antiga" },
+      ] },
+      { id: "payouts", label: "Envios e lotes", icon: Layers, employeeAccess: false, views: [
+        { id: "pix", label: "Envios Pix e lotes" }, { id: "withdrawals", label: "Saques da conta antiga" },
+      ] },
       { id: "med", label: "MED", icon: ShieldAlert, employeeAccess: false, views: [
-        { id: "medpix", label: "MED Pix" }, { id: "premed", label: "Pré-MED" }, { id: "refunds", label: "Devoluções" }, { id: "chargeback", label: "Contestações" },
+        { id: "sub", label: "MED da Sub" }, { id: "medpix", label: "MED Pix (antigo)" }, { id: "premed", label: "Pré-MED" }, { id: "refunds", label: "Devoluções" }, { id: "chargeback", label: "Contestações" },
       ] },
       { id: "settlement", label: "Liquidação e conciliação", icon: Landmark, employeeAccess: false, views: [
-        { id: "audit", label: "Conciliação do livro" }, { id: "partner", label: "Instituição parceira" },
+        { id: "schedule", label: "Agenda e saldos" }, { id: "recon", label: "Conciliação com a parceira" }, { id: "audit", label: "Conciliação do livro (antiga)" }, { id: "partner", label: "Instituição parceira" },
       ] },
     ],
   },
@@ -91,8 +95,8 @@ export const EMPLOYEE_DEFAULT_TAB = "transactions";
 export const LEGACY_TABS: Record<string, { tab: string; view?: string }> = {
   "god-mode": { tab: "overview" }, "command-center": { tab: "overview" },
   sellers: { tab: "gateways" }, "top-sellers": { tab: "gateways", view: "volume" }, "inactive-sellers": { tab: "gateways", view: "inactive" },
-  kyc: { tab: "approvals", view: "kyb" }, "refund-approvals": { tab: "approvals", view: "money" }, "staff-requests": { tab: "approvals", view: "staff" },
-  withdrawals: { tab: "payouts" },
+  kyc: { tab: "approvals", view: "owner" }, "refund-approvals": { tab: "approvals", view: "money" }, "staff-requests": { tab: "approvals", view: "staff" },
+  withdrawals: { tab: "payouts", view: "withdrawals" },
   medpix: { tab: "med", view: "medpix" }, premed: { tab: "med", view: "premed" }, refunds: { tab: "med", view: "refunds" }, chargeback: { tab: "med", view: "chargeback" },
   "financial-audit": { tab: "settlement", view: "audit" }, "acquirers-panel": { tab: "settlement", view: "partner" },
   "risk-compliance": { tab: "antifraud", view: "radar" }, "abuse-metrics": { tab: "antifraud", view: "abuse" },
@@ -133,7 +137,8 @@ export function resolveView(tabId: string, urlView: string | null, urlTab = ""):
 export function usesPeriod(tabId: string, view?: string): boolean {
   if (tabId === "gateways") return view !== "inactive";
   if (tabId === "settings") return view === "tools";
-  return ["transactions", "payouts", "reports"].includes(tabId);
+  if (tabId === "payouts") return view === "withdrawals";
+  return ["transactions", "reports"].includes(tabId);
 }
 
 export function sectionsFor(access: Access): NavSection[] {

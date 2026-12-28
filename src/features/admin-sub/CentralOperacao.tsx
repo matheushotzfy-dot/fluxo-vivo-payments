@@ -114,7 +114,7 @@ export function CentralOperacao({ data, loading, error, refreshing, onRefresh, o
               <div className="oc-dif" data-tone={Math.abs(d.recon.diff) <= d.recon.tolerance ? "ok" : "bad"}>
                 <TileIcon icon={Math.abs(d.recon.diff) <= d.recon.tolerance ? Check : TriangleAlert} tone={Math.abs(d.recon.diff) <= d.recon.tolerance ? "ok" : "bad"} size="sm" />
                 <div><strong>Diferença de R$ {d.recon.diff.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</strong><small>{Math.abs(d.recon.diff) <= d.recon.tolerance ? "Dentro" : "Fora"} da tolerância de R$ {d.recon.tolerance.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</small></div>
-                <button type="button" className="oc-sm" onClick={() => onGo({ tab: "settlement" })}>Abrir</button>
+                <button type="button" className="oc-sm" onClick={() => onGo({ tab: "settlement", view: "recon" })}>Abrir</button>
               </div>
               <p className="oc-ft">{d.recon.checkedAt}</p>
             </>
@@ -122,8 +122,8 @@ export function CentralOperacao({ data, loading, error, refreshing, onRefresh, o
             <div className="oc-soon">
               <StatusChip tone="warn">Em implantação</StatusChip>
               <p>A conferência entre o saldo guardado na instituição parceira e a soma dos saldos das gateways começa quando a conta na parceira estiver ligada.</p>
-              <p className="oc-ft">Enquanto isso, a conciliação do livro-razão interno fica em Liquidação e conciliação.</p>
-              <button type="button" className="oc-sm" onClick={() => onGo({ tab: "settlement", view: "audit" })}>Abrir a conciliação do livro</button>
+              <p className="oc-ft">Enquanto isso, a conferência diária confere o razão da Sub contra as caixinhas das gateways.</p>
+              <button type="button" className="oc-sm" onClick={() => onGo({ tab: "settlement", view: "recon" })}>Abrir a conciliação</button>
             </div>
           )}
         </section>

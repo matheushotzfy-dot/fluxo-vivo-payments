@@ -66,6 +66,16 @@ const TAB_SUB: Record<string, string> = {
 };
 
 const AdminSellersTab = lazy(() => import("./tabs/AdminSellersTab"));
+const SubAdmin = () => import("@/features/admin-sub/SubAdminScreens");
+const CompaniesQueue = lazy(() => SubAdmin().then((m) => ({ default: m.CompaniesQueue })));
+const SubaccountsAdmin = lazy(() => SubAdmin().then((m) => ({ default: m.SubaccountsAdmin })));
+const MedAdmin = lazy(() => SubAdmin().then((m) => ({ default: m.MedAdmin })));
+const SettlementsAdmin = lazy(() => SubAdmin().then((m) => ({ default: m.SettlementsAdmin })));
+const TransfersAdmin = lazy(() => SubAdmin().then((m) => ({ default: m.TransfersAdmin })));
+const PixAdmin = lazy(() => SubAdmin().then((m) => ({ default: m.PixAdmin })));
+const ReconAdmin = lazy(() => SubAdmin().then((m) => ({ default: m.ReconAdmin })));
+const ApiLogsAdmin = lazy(() => SubAdmin().then((m) => ({ default: m.ApiLogsAdmin })));
+const LimitsAdmin = lazy(() => SubAdmin().then((m) => ({ default: m.LimitsAdmin })));
 const KycCenter = lazy(() => import("@/features/admin-kyc/KycCenter"));
 const FinancialAuditTab = lazy(() => import("@/features/admin-finance/FinancialAuditTab"));
 const DisputesCenter = lazy(() => import("@/features/admin-disputes/DisputesCenter"));
@@ -432,7 +442,7 @@ export default function AdminDashboard() {
   const me = accountMenu(<button type="button" className="ss-me" aria-label={`Conta de ${who}. Abrir o menu da conta`}>{initials(who)}</button>);
 
   const views = item?.views;
-  const showViews = views && views.length > 1 && !gatewayKey;
+  const showViews = views && views.length > 1 && !gatewayKey && (isAdmin || activeTab !== "transactions");
   const periodOn = usesPeriod(activeTab, activeView) && !gatewayKey;
 
   return (
@@ -491,7 +501,8 @@ export default function AdminDashboard() {
               {activeTab === "approvals" && isAdmin && (
                 activeView === "money" ? <RefundApprovalsTab />
                   : activeView === "staff" ? <StaffRequestsTab profiles={profiles} />
-                    : <KycCenter isAdmin={isAdmin} />
+                    : activeView === "owner" ? <KycCenter isAdmin={isAdmin} />
+                      : <CompaniesQueue onGo={go} />
               )}
 
               {activeTab === "gateways" && isAdmin && (
@@ -505,32 +516,32 @@ export default function AdminDashboard() {
                     )
               )}
 
-              {activeTab === "subaccounts" && <AdminSoon id="subaccounts" onGo={go} />}
+              {activeTab === "subaccounts" && isAdmin && <SubaccountsAdmin onGo={go} />}
 
               {activeTab === "transactions" && (
-                <AdminTransactionsTab profiles={profiles} products={products} dateRange={dateRange} onNavigate={isAdmin ? goTab : undefined} />
+                isAdmin && activeView !== "legacy" ? <PixAdmin dateRange={dateRange} onGo={go} />
+                  : <AdminTransactionsTab profiles={profiles} products={products} dateRange={dateRange} onNavigate={isAdmin ? goTab : undefined} />
               )}
 
               {activeTab === "payouts" && isAdmin && (
-                <>
-                  <AdminWithdrawalsTab withdrawals={withdrawals} profiles={profiles} onReload={loadData} />
-                  <AdminSoon id="batches" compact onGo={go} />
-                </>
+                activeView === "withdrawals" ? <AdminWithdrawalsTab withdrawals={withdrawals} profiles={profiles} onReload={loadData} /> : <TransfersAdmin onGo={go} />
               )}
 
               {activeTab === "med" && isAdmin && (
-                <DisputesCenter onNavigate={goTab}
+                activeView === "sub" ? <MedAdmin onGo={go} /> : <DisputesCenter onNavigate={goTab}
                   initialType={activeView === "refunds" ? "refund" : activeView === "premed" ? "pre_med_pix" : activeView === "chargeback" ? "chargeback" : "medpix"} />
               )}
 
               {activeTab === "settlement" && isAdmin && (
-                activeView === "partner" ? <AcquirersPanel profiles={profiles} /> : <FinancialAuditTab profiles={profiles} />
+                activeView === "partner" ? <AcquirersPanel profiles={profiles} />
+                  : activeView === "audit" ? <FinancialAuditTab profiles={profiles} />
+                    : activeView === "recon" ? <ReconAdmin /> : <SettlementsAdmin onGo={go} />
               )}
 
               {activeTab === "antifraud" && isAdmin && (activeView === "abuse" ? <AdminAbuseMetricsTab /> : <AdminRiskComplianceTab />)}
-              {activeTab === "limits" && <AdminSoon id="limits" onGo={go} />}
+              {activeTab === "limits" && isAdmin && <LimitsAdmin onGo={go} />}
               {activeTab === "blocklists" && isAdmin && <BlocklistsTab />}
-              {activeTab === "api-logs" && <AdminSoon id="api-logs" onGo={go} />}
+              {activeTab === "api-logs" && isAdmin && <ApiLogsAdmin onGo={go} />}
 
               {activeTab === "revenue" && isAdmin && (
                 <CnRoot area="admin" className="adx-fin">
