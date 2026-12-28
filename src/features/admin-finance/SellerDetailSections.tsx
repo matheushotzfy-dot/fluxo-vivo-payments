@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Repeat, Trophy } from "lucide-react";
+import { ChevronLeft, ChevronRight, Repeat } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -148,38 +148,6 @@ export function SellerWithdrawalsSection({ userId, onChanged }: { userId: string
       <p className="sx-faint">A chave de destino completa fica protegida em Chaves Pix, onde a consulta é registrada na auditoria.</p>
       <Pager page={page} count={rows.length} busy={q.isFetching} onPage={setPage} />
       {askDialog}{dialog}
-    </div>
-  );
-}
-
-const REWARD: Record<string, { label: string; tone: Tone }> = {
-  pending: { label: "Aguardando", tone: "warn" }, preparing: { label: "Em preparo", tone: "info" }, approved: { label: "Em preparo", tone: "info" },
-  shipped: { label: "Postado", tone: "info" }, delivered: { label: "Entregue", tone: "ok" }, cancelled: { label: "Cancelado", tone: "neutral" },
-};
-
-/** Pedidos de premiação do seller, só para consulta: andamento e mudanças ficam na aba Premiações. */
-export function SellerRewardsSection({ userId }: { userId: string }) {
-  const { user } = useAuth();
-  const q = useQuery({ queryKey: ["seller-rewards", user?.id, userId], staleTime: 30000, queryFn: async () => {
-    const { data, error } = await supabase.from("reward_claims").select("id,tier_label,tier_value,status,tracking_code,tracking_carrier,shipping_city,shipping_state,created_at,delivered_at").eq("user_id", userId).order("created_at", { ascending: false });
-    if (error) throw new Error(rpcErrorMessage(error)); return data;
-  } });
-  if (q.isLoading) return <Loading />;
-  if (q.isError) return <Failed retry={() => void q.refetch()} busy={q.isFetching} />;
-  const rows = q.data ?? [];
-  if (!rows.length) return <EmptyState title="Nenhuma premiação solicitada." text="Quando o seller pedir uma peça, o pedido aparece aqui." />;
-  return (
-    <div className="sx-stack">
-      <RowList items={rows.map((r) => {
-        const st = REWARD[r.status] ?? { label: r.status, tone: "neutral" as Tone };
-        const tracking: ReactNode = r.tracking_code ? <>rastreio {r.tracking_carrier ? `${r.tracking_carrier} ` : ""}<span className="cn-code">{r.tracking_code}</span></> : null;
-        return {
-          key: r.id, lead: <IconChip tone="amber" size="sm"><Trophy /></IconChip>, title: r.tier_label,
-          sub: <>meta de <Money value={r.tier_value} />, pedido em {fmt(r.created_at)}{r.shipping_city ? `, entrega em ${r.shipping_city}${r.shipping_state ? `/${r.shipping_state}` : ""}` : ""}{tracking ? <>, {tracking}</> : null}{r.delivered_at ? `, entregue em ${fmt(r.delivered_at)}` : ""}</>,
-          end: <StatusTag tone={st.tone} size="sm">{st.label}</StatusTag>,
-        };
-      })} />
-      <p className="sx-faint">Só consulta. Para aceitar, postar, cancelar ou corrigir um pedido, use a aba Premiações.</p>
     </div>
   );
 }

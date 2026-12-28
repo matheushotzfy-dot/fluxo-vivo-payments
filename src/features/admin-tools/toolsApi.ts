@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { callRpc } from "@/features/admin-race/raceApi";
+import { callRpc } from "@/features/admin-settings/settingsApi";
 import { LIMITS, parsePage, type ExportKind, type Period } from "./toolsModel";
 
 export { callRpc };

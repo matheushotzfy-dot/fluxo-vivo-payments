@@ -4,7 +4,7 @@ import { CalendarClock, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, Button, Card, CardHead, IconButton, IconChip } from "@/components/kit";
 import { Chip } from "./Chip";
-import type { SellerHit } from "@/features/admin-referrals/referralsModel";
+import type { SellerHit } from "@/components/admin/sellerSearch";
 import { ReasonDialog } from "./ReasonDialog";
 import { SellerPicker } from "./SellerPicker";
 import { SETTINGS_KEY, callRpc } from "./settingsApi";

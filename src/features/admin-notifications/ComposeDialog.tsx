@@ -6,7 +6,7 @@ import { Button, Dialog, Field, Input, Textarea } from "@/components/kit";
 import { useSensitiveConfirm } from "@/features/admin-finance/useSensitiveConfirm";
 import { Chip } from "@/features/admin-settings/Chip";
 import { SellerPicker } from "@/features/admin-settings/SellerPicker";
-import type { SellerHit } from "@/features/admin-referrals/referralsModel";
+import type { SellerHit } from "@/components/admin/sellerSearch";
 import { friendlyError } from "@/lib/friendlyError";
 import { PinnedNotice } from "@/features/notifications/PinnedNotice";
 import { AUDIENCES_KEY, callRpc, useRefreshNotifications } from "./notificationsApi";

@@ -4,7 +4,7 @@ import { Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Avatar, Button, Input, Spinner } from "@/components/kit";
 import { useDebouncedValue } from "@/features/admin-antifraud/antifraudModel";
-import { SELLER_SEARCH_MIN, parseSellers, type SellerHit } from "@/features/admin-referrals/referralsModel";
+import { SELLER_SEARCH_MIN, parseSellers, type SellerHit } from "@/components/admin/sellerSearch";
 import { friendlyError } from "@/lib/friendlyError";
 import "./settings.css";
 

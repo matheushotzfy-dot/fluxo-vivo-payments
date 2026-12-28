@@ -12,7 +12,7 @@ import { friendlyError } from "@/lib/friendlyError";
 import { useSensitiveConfirm } from "@/features/admin-finance/useSensitiveConfirm";
 import { parseAmount, parsePercent } from "@/features/admin-withdrawals/withdrawalsModel";
 import { AdminSellerPicker } from "@/components/admin/AdminSellerPicker";
-import type { SellerHit } from "@/features/admin-referrals/referralsModel";
+import type { SellerHit } from "@/components/admin/sellerSearch";
 import { COMMISSION_MAX, PAYOUT_STATUS, freeBalance, ledgerLabel, ledgerTone, pctText, whenText, type StaffSummary } from "./commissionsModel";
 
 export type CommissionTab = "ledger" | "payouts" | "rules";

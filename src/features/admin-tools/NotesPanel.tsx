@@ -4,7 +4,7 @@ import { StickyNote } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, Button, EmptyState, ErrorState, Notice, SkeletonRows, Textarea } from "@/components/kit";
 import { SellerPicker } from "@/features/admin-settings/SellerPicker";
-import type { SellerHit } from "@/features/admin-referrals/referralsModel";
+import type { SellerHit } from "@/components/admin/sellerSearch";
 import { friendlyError } from "@/lib/friendlyError";
 import { NOTES_KEY, callRpc, useRefreshTools } from "./toolsApi";
 import { LIMITS, dateLabel, noteAuthor, parseNotes, plural } from "./toolsModel";

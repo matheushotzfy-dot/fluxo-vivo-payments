@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { friendlyError } from "@/lib/friendlyError";
 import { useReason } from "@/components/seller-ui/confirm";
 import { useSensitiveConfirm } from "@/features/admin-finance/useSensitiveConfirm";
-import type { SellerHit } from "@/features/admin-referrals/referralsModel";
+import type { SellerHit } from "@/components/admin/sellerSearch";
 import { AdminSellerPicker } from "@/components/admin/AdminSellerPicker";
 import "@/features/staff/team/team.css";
 

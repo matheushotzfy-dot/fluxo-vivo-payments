@@ -1,5 +1,5 @@
 import type { Tone } from "@/features/admin-disputes/disputesModel";
-import type { SellerHit } from "@/features/admin-referrals/referralsModel";
+import type { SellerHit } from "@/components/admin/sellerSearch";
 
 export type { Tone };
 

@@ -4,7 +4,7 @@ import { CheckCircle2, Copy, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, Button, DetailList, Dialog, Notice, SkeletonRows, StatusTag } from "@/components/kit";
 import { dateLabel } from "@/features/admin-disputes/disputesModel";
-import { accountLabel } from "@/features/admin-referrals/referralsModel";
+import { accountLabel } from "@/components/admin/sellerSearch";
 import { friendlyError } from "@/lib/friendlyError";
 import { ERROR_DETAIL_KEY, callRpc, useSetResolved } from "./errorsApi";
 import { agoLabel, areaInfo, dayLabel, deviceLabel, firstFrame, kindLabel, parseErrorDetail, reportText, timesLabel, type ErrDetail, type ErrItem } from "./errorsModel";

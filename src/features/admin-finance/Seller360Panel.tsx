@@ -8,7 +8,7 @@ import {
 import { ArrowDownToLine, RotateCcw } from "lucide-react";
 import "@/features/admin-sellers/sellers.css";
 import type { Seller360 } from "./types";
-import { SellerAcquirersSection, SellerRewardsSection, SellerTransactionsSection, SellerWithdrawalsSection } from "./SellerDetailSections";
+import { SellerAcquirersSection, SellerTransactionsSection, SellerWithdrawalsSection } from "./SellerDetailSections";
 
 interface Seller360PanelProps {
   userId: string;
@@ -42,7 +42,7 @@ function Block({ icon, tone, title, children }: { icon: ReactNode; tone: ChipTon
 }
 
 const TABS = [
-  { value: "tx", label: "Transações" }, { value: "wd", label: "Saques" }, { value: "acq", label: "Adquirentes" }, { value: "rw", label: "Premiações" },
+  { value: "tx", label: "Transações" }, { value: "wd", label: "Saques" }, { value: "acq", label: "Instituições" }
 ] as const;
 type TabValue = (typeof TABS)[number]["value"];
 
@@ -140,7 +140,6 @@ export function Seller360Panel({ userId, onChanged }: Seller360PanelProps) {
           {tab === "tx" && <SellerTransactionsSection key={userId} userId={userId} />}
           {tab === "wd" && <SellerWithdrawalsSection key={userId} userId={userId} onChanged={() => { void query.refetch(); onChanged?.(); }} />}
           {tab === "acq" && <SellerAcquirersSection userId={userId} />}
-          {tab === "rw" && <SellerRewardsSection userId={userId} />}
         </div>
       </Card>
     </CnRoot>

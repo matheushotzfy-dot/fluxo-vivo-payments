@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, Field, Icon, IconChip, Input, Switch, type ChipTone, type IconName } from "@/components/kit";
-import type { SellerHit } from "@/features/admin-referrals/referralsModel";
+import type { SellerHit } from "@/components/admin/sellerSearch";
 import { Chip } from "@/features/admin-settings/Chip";
 import { ReasonDialog } from "@/features/admin-settings/ReasonDialog";
 import { SellerPicker } from "@/features/admin-settings/SellerPicker";

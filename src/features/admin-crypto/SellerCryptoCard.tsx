@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Bitcoin } from "lucide-react";
 import { toast } from "sonner";
 import { Button, Card, CardHead, ErrorState, IconChip, SkeletonRows, StatusTag } from "@/components/kit";
-import type { SellerHit } from "@/features/admin-referrals/referralsModel";
+import type { SellerHit } from "@/components/admin/sellerSearch";
 import { ReasonDialog } from "@/features/admin-settings/ReasonDialog";
 import { callRpc } from "@/features/admin-settings/settingsApi";
 import { ADMIN_CRYPTO_KEY, useSellerCrypto } from "./cryptoAdminApi";

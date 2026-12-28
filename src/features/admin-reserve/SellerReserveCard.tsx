@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ShieldCheck } from "lucide-react";
 import { Button, Card, CardHead, ErrorState, Icon, IconChip, RowList, SkeletonRows, StatusTag } from "@/components/kit";
-import type { SellerHit } from "@/features/admin-referrals/referralsModel";
+import type { SellerHit } from "@/components/admin/sellerSearch";
 import { RESERVE_KEY, useAdminReserve } from "./reserveApi";
 import { ReserveDialog, type ReserveDialogState } from "./ReserveDialog";
 import { RemoveReserveDialog } from "./ReservePanel";
