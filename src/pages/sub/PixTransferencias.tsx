@@ -10,10 +10,13 @@ import { useSensitiveConfirm } from "@/features/admin-finance/useSensitiveConfir
 import { toast } from "sonner";
 import { NUM, brl, fmtCompleto } from "@/components/sub-money/parts";
 import { DetailHero } from "@/components/sub-money/v2";
-import { ALCADA, NovaTransferencia } from "@/components/sub-money/NovaTransferencia";
+import { ALCADA, NovaTransferencia, type NovaTransferenciaReal } from "@/components/sub-money/NovaTransferencia";
+import { useQueryClient } from "@tanstack/react-query";
+import { callSubPix } from "@/features/sub/subPixApi";
+import { detectarChave } from "@/features/sub/transferModel";
 import { useSubShowcase } from "@/features/sub/useSubShowcase";
 import { ENVIO_STATUS } from "@/features/sub/transferModel";
-import { useEnviosView } from "@/features/sub/useSubMoney";
+import { envioDoBanco, PANEL_ENV, useDisponivel, useEnviosView, type TransferRowApi } from "@/features/sub/useSubMoney";
 import type { Envio } from "@/features/sub/moneyTypes";
 
 const PAGE = 20;
@@ -35,9 +38,9 @@ const match = (e: Envio, f: Filtro) =>
 const DESTINO: Record<Envio["destinoTipo"], string> = { chave: "Chave Pix", qrcode: "QR Code", dados_bancarios: "Dados bancários", conta_propria: "Conta própria" };
 
 /**
- * Transferências Pix (cash-out). No vitrine: lista, aprovação dupla e "Nova transferência" em passos.
- * No site real a única saída que existe é o saque para a própria conta (`/financeiro/saques`, pela função do servidor);
- * esta tela mostra esses saques e leva até lá, sem nenhum caminho que mova dinheiro sem o servidor.
+ * Transferências Pix (cash-out): lista, aprovação dupla por alçada e "Nova transferência" em passos. No site real tudo
+ * passa pela função `sub-pix` (senha de novo, alçada e limites conferidos no banco, dinheiro reservado antes de sair);
+ * a tela não move dinheiro sozinha.
  */
 export default function PixTransferencias() {
   const { hidden } = usePrivacyMode();
@@ -58,6 +61,40 @@ export default function PixTransferencias() {
   const q = useEnviosView({ f, busca: termo, page, pageSize: PAGE });
   const vitrine = q.source === "vitrine";
   const data = q.data;
+  const qc = useQueryClient();
+  const disponivelReal = useDisponivel();
+  const meta = (q as { meta?: { alcadas: { uma: number | null; duas: number | null } | null; limites: { daily_cents: number | null } | null; hoje: { pedido_cents: number } | null } }).meta;
+  const alcadaReal = meta?.alcadas ? { a1: meta.alcadas.uma != null ? meta.alcadas.uma / 100 : null, a2: meta.alcadas.duas != null ? meta.alcadas.duas / 100 : null } : null;
+  const refresh = () => { void qc.invalidateQueries({ queryKey: ["sub-envios"] }); void qc.invalidateQueries({ queryKey: ["sub-disponivel"] }); };
+  /** Decide no servidor (a senha acabou de ser confirmada pelo `sensitive.confirm`). */
+  const decidirReal = async (e: Envio, decision: "aprovado" | "recusado", comment?: string) => {
+    const r = await callSubPix<{ status: string }>("transfer_decide", { env: PANEL_ENV, id: e.id, decision, comment: comment ?? null });
+    if (!r.ok) { toast.error(r.erro?.mensagem ?? "Não foi possível registrar agora."); return; }
+    toast.success(decision === "recusado" ? "Envio recusado. O valor voltou para o saldo disponível." : r.data?.status === "aguardando_aprovacao" ? "Sua aprovação foi registrada. Falta mais uma pessoa." : "Envio aprovado. Ele está saindo agora.");
+    setOpen(null); refresh();
+  };
+  const real: NovaTransferenciaReal = {
+    alcada: alcadaReal, disponivel: disponivelReal,
+    submit: async (rr, exigir) => {
+      const destino = rr.modo === "qrcode" ? { tipo: "qrcode", pix_copia_e_cola: rr.copiaECola.trim() } : { tipo: "chave", chave: rr.chave.trim() };
+      const tipo = detectarChave(rr.chave);
+      const r = await callSubPix<Record<string, unknown>>("transfer_create", {
+        env: PANEL_ENV, destino, amount_cents: Math.round(rr.valor * 100), description: rr.descricao || null, external_id: rr.externo || null,
+        subaccount_id: rr.subconta && rr.subconta !== "principal" ? rr.subconta : null, exigir_documento: exigir,
+        idempotency_key: `tf-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
+      });
+      if (!r.ok || !r.data) return { erro: r.erro?.mensagem ?? "Não foi possível criar o envio." };
+      refresh();
+      const d = r.data as { status?: string; aprovacoes?: { necessarias?: number } };
+      const row: TransferRowApi = { id: String(r.data.id ?? ""), public_id: String(r.data.id ?? ""), subaccount_id: null, amount_cents: Math.round(rr.valor * 100), fee_cents: Number(r.data.tarifa ?? 0),
+        status: d.status === "aguardando_aprovacao" ? "aguardando_aprovacao" : d.status === "concluido" ? "concluido" : d.status === "falhou" ? "falhou" : "em_processamento",
+        dest_type: rr.modo === "qrcode" ? "qrcode" : "chave", dest_key_masked: tipo ? rr.chave.trim() : null, recipient_name: null, recipient_doc_masked: null, description: rr.descricao || null,
+        failure_reason: (r.data.motivo_falha as string) ?? null, e2e_id: (r.data.e2e_id as string) ?? null, external_id: rr.externo || null, origin: "painel", batch_id: null,
+        required_approvals: d.aprovacoes?.necessarias ?? 0, approvals_count: 0, approval_expires_at: null, created_by_user: null, created_by_name: null, mine: true, i_decided: false,
+        approvers: [], created_at: new Date().toISOString(), completed_at: null };
+      return { envio: envioDoBanco(row) };
+    },
+  };
 
   const apply = (e: Envio) => (local[e.id] ? { ...e, ...local[e.id] } as Envio : e);
   // Envios criados agora (vitrine) entram no topo da primeira página.
@@ -87,6 +124,7 @@ export default function PixTransferencias() {
   const current = open ? apply(open) : null;
 
   const aprovar = (e: Envio) => {
+    if (!vitrine) { sensitive.confirm(`Aprovar o envio de ${brl(e.valor, false)} para ${e.favorecido.nome}.`, () => decidirReal(e, "aprovado")); return; }
     sensitive.confirm(`Aprovar o envio de ${brl(e.valor, false)} para ${e.favorecido.nome}.`, async () => {
       const aprovadoPor = [...(e.aprovadoPor ?? []), me];
       const done = aprovadoPor.length >= e.aprovacoesPrecisa;
@@ -129,7 +167,10 @@ export default function PixTransferencias() {
     { key: "st", header: "Situação", width: "190px", cell: (e) => { const st = statusOf(e); return <span className="block"><StatusChip tone={st.tone}>{st.label}</StatusChip>{e.status === "falhou" && e.motivo && <span className="mv-sub tf-why">{e.motivo}</span>}</span>; } },
     { key: "v", header: "Valor (R$)", align: "end", width: "130px", cell: (e) => <span className="block"><span className="cn-v">{minus(e.valor)}</span>{e.tarifa > 0 && <span className="mv-sub cn-v tf-fee">tarifa {hidden ? "••••" : brl(e.tarifa, false).replace("R$ ", "")}</span>}</span> },
   ];
-  const lim = showcase?.limit ?? null;
+  const lim = vitrine ? showcase?.limit ?? null
+    : meta?.limites?.daily_cents ? { total: meta.limites.daily_cents / 100, used: (meta.hoje?.pedido_cents ?? 0) / 100 } : null;
+  const podeAprovar = (e: Envio) => (vitrine ? !(e.criadoPor === me || e.aprovadoPor?.includes(me)) : !(e.meu || e.jaDecidi));
+  const alcadaTexto = vitrine ? ALCADA : alcadaReal;
   const limPct = lim && lim.total > 0 ? Math.min(100, Math.round((lim.used / lim.total) * 100)) : null;
 
   return (
@@ -137,10 +178,8 @@ export default function PixTransferencias() {
       <Seo title="Transferências Pix | CoinPag Sub" description="Envios Pix por chave, QR Code ou dados bancários, com aprovação." path="/pix/transferencias" noindex />
       <PageHeader
         title="Transferências Pix"
-        subtitle={vitrine ? "Pix enviados por chave, QR Code ou dados bancários, com aprovação por alçada." : "As saídas da conta. Hoje o envio é o saque para a conta bancária da empresa."}
-        actions={vitrine
-          ? <Button variant={aba === "aprovar" ? "secondary" : "primary"} icon={<Plus aria-hidden />} onClick={() => setNova(true)}>Nova transferência</Button>
-          : <Button asChild variant="primary" icon={<Wallet aria-hidden />}><Link to="/financeiro/saques">Sacar para a sua conta</Link></Button>}
+        subtitle={vitrine ? "Pix enviados por chave, QR Code ou dados bancários, com aprovação por alçada." : "Pix enviados por chave ou QR Code, com aprovação por alçada."}
+        actions={<Button variant={aba === "aprovar" ? "secondary" : "primary"} icon={<Plus aria-hidden />} onClick={() => setNova(true)}>Nova transferência</Button>}
       />
 
       <LineTabs label="Partes de Transferências" value={aba} onChange={(v) => setAba(v as Aba)} items={[
@@ -150,9 +189,7 @@ export default function PixTransferencias() {
       ]} />
 
       {!vitrine && aba === "envios" && (
-        <Note icon={Send} tone="or">
-          <b>Envio de Pix para outras contas: em implantação.</b> Chave Pix, QR Code, dados bancários, aprovação em duas etapas e comprovante entram junto com a conta na instituição parceira. Até lá, a saída é o saque para a conta cadastrada em Dados bancários, conferido pela equipe. <Link className="cn-link" to="/financeiro/saques">Ir para Saques</Link>
-        </Note>
+        <Note icon={Send}>O valor e a tarifa ficam reservados assim que o envio é criado e voltam para o saldo se ele não sair. Envio por dados bancários ainda não está disponível. Para sacar para a conta da empresa, use <Link className="cn-link" to="/financeiro/saques">Saques</Link>.</Note>
       )}
 
       {aba === "envios" && (
@@ -161,10 +198,10 @@ export default function PixTransferencias() {
             {vitrine && showcase
               ? <Stat icon={ArrowUpRight} label="Enviado hoje" value={<Amount value={showcase.today.out.amount} />} desc={`${NUM.format(showcase.today.out.count)} envios concluídos`} />
               : <Stat icon={ArrowUpRight} label="Enviado em 30 dias" value={failed ? "—" : <Amount value={counts.sums.enviado30} />} desc={failed ? "Não carregou" : `${NUM.format(counts.sums.enviado30Cnt)} ${counts.sums.enviado30Cnt === 1 ? "concluído" : "concluídos"}`} />}
-            <Stat icon={ShieldCheck} tone="warn" label="Para aprovar" value={vitrine ? NUM.format(counts.c.aprovar) : "—"} desc={vitrine ? <span className="cn-v">{brl(counts.sums.aprovar, hidden)} reservados</span> : "Aprovação dupla em implantação"} />
-            <Stat icon={Loader} tone="run" label={vitrine ? "Em processamento" : "Em análise"} value={failed ? "—" : NUM.format(counts.c.andamento)} desc={failed ? "Não carregou" : <span className="cn-v">{brl(counts.sums.andamento, hidden)}{vitrine ? " na instituição" : " em análise"}</span>} />
+            <Stat icon={ShieldCheck} tone="warn" label="Para aprovar" value={failed ? "—" : NUM.format(counts.c.aprovar)} desc={failed ? "Não carregou" : <span className="cn-v">{brl(counts.sums.aprovar, hidden)} reservados</span>} />
+            <Stat icon={Loader} tone="run" label="Em processamento" value={failed ? "—" : NUM.format(counts.c.andamento)} desc={failed ? "Não carregou" : <span className="cn-v">{brl(counts.sums.andamento, hidden)} na instituição</span>} />
             <Stat icon={Gauge} label="Limite diário" right={limPct != null ? <span className="cn-mut tf-reset text-[12px]">reinicia 00:00</span> : undefined}
-              value={limPct != null ? `${limPct}%` : "—"} desc={lim ? <>Restam <span className="cn-v">{brl(Math.max(0, lim.total - lim.used), hidden)}</span> hoje</> : "Em implantação"}>
+              value={limPct != null ? `${limPct}%` : "—"} desc={lim ? <>Restam <span className="cn-v">{brl(Math.max(0, lim.total - lim.used), hidden)}</span> hoje</> : vitrine ? "Em implantação" : "Sem limite diário definido"}>
               {limPct != null && <div className="mt-3"><Bar value={limPct} label="Limite diário usado" /></div>}
             </Stat>
           </Grid>
@@ -172,14 +209,14 @@ export default function PixTransferencias() {
           <section className="cn-card mv-card">
             <div className="cn-fbar">
               <div className="cn-chips" role="group" aria-label="Situação">
-                {([["todas", "Todas", counts.c.todas], ["andamento", vitrine ? "Em processamento" : "Em análise", counts.c.andamento], ["concluido", "Concluídas", counts.c.concluido], ["falhou", "Não concluídas", counts.c.falhou]] as Array<[Filtro, string, number]>).map(([k, t, n]) => (
+                {([["todas", "Todas", counts.c.todas], ["andamento", "Em processamento", counts.c.andamento], ["concluido", "Concluídas", counts.c.concluido], ["falhou", "Não concluídas", counts.c.falhou]] as Array<[Filtro, string, number]>).map(([k, t, n]) => (
                   <button key={k} type="button" className="cn-chip" aria-pressed={f === k} onClick={() => { setF(k); setPage(1); }}>{t}{!failed && <span className="cn-count">{NUM.format(n)}</span>}</button>
                 ))}
               </div>
               <div className="cn-fbar-search"><SearchInput label="Buscar envios" size="sm" placeholder="Favorecido, ID fim a fim ou valor" value={busca} onChange={(e) => { setBusca(e.target.value); setPage(1); }} /></div>
             </div>
             <DataTable
-              caption={vitrine ? "Transferências Pix" : "Saques"}
+              caption="Transferências Pix"
               columns={columns}
               rows={shown}
               rowKey={(e) => e.id}
@@ -191,7 +228,7 @@ export default function PixTransferencias() {
               empty={{
                 icon: Send,
                 title: counts.c.todas ? "Nenhum envio com esses filtros" : "Nenhum envio ainda",
-                text: counts.c.todas ? "Escolha outra situação ou limpe a busca." : vitrine ? "Faça a primeira transferência pelo botão do topo." : "Quando você pedir um saque, ele aparece aqui.",
+                text: counts.c.todas ? "Escolha outra situação ou limpe a busca." : "Faça a primeira transferência pelo botão do topo.",
               }}
               mobileRow={(e) => ({ lead: lead(e), title: who(e), sub: `${e.destino}, ${HM.format(new Date(e.criadoEm))}`, value: minus(e.valor), valueSub: <StatusChip tone={statusOf(e).tone}>{statusOf(e).label}</StatusChip> })}
             />
@@ -201,11 +238,11 @@ export default function PixTransferencias() {
       )}
 
       {aba === "aprovar" && (
-        !vitrine ? (
-          <section className="cn-card"><div className="cn-empty"><span className="cn-empty-tile" aria-hidden><ShieldCheck /></span><p className="cn-empty-title">Aprovação por alçada: em implantação</p><p className="cn-empty-text">Quando existir, os envios acima do valor que você definir esperam aqui a aprovação de outra pessoa da equipe.</p></div></section>
-        ) : (
+        (
           <>
-            <Note icon={ShieldCheck}><b>Sua regra de aprovação:</b> envios acima de {brl(ALCADA.a1, false)} precisam de 1 aprovador e acima de {brl(ALCADA.a2, false)}, de 2. Quem cria não aprova o próprio envio. Sem resposta em 24 horas o envio é cancelado.</Note>
+            {alcadaTexto?.a1 != null
+              ? <Note icon={ShieldCheck}><b>Sua regra de aprovação:</b> envios acima de {brl(alcadaTexto.a1, false)} precisam de 1 aprovador{alcadaTexto.a2 != null ? <> e acima de {brl(alcadaTexto.a2, false)}, de 2</> : null}. Quem cria não aprova o próprio envio. Sem resposta em 24 horas o envio é cancelado e o valor volta.</Note>
+              : <Note icon={ShieldCheck}>A empresa ainda não tem alçada de aprovação: os envios saem sem aprovação. Defina a alçada em Configurações.</Note>}
             {filaQ.loading && !filaQ.data ? <section className="cn-card cn-card--pad cn-mut">Carregando…</section> : fila.length === 0 ? (
               <section className="cn-card"><div className="cn-empty"><span className="cn-empty-tile" aria-hidden><ShieldCheck /></span><p className="cn-empty-title">Nada para aprovar</p><p className="cn-empty-text">Os envios acima da sua alçada aparecem aqui assim que alguém da equipe os criar.</p></div></section>
             ) : fila.map((e) => (
@@ -213,7 +250,7 @@ export default function PixTransferencias() {
                 <div className="tf-ap-main">
                   <div className="tf-ap-top">
                     <div className="flex min-w-0 items-center gap-3">{lead(e)}<div className="min-w-0"><div className="tf-ap-n">{who(e)}</div><div className="mv-sub">{[e.favorecido.doc, e.favorecido.banco].filter(Boolean).join(", ")}</div></div></div>
-                    <StatusChip tone="warn">{expiraEm(e.criadoEm)}</StatusChip>
+                    <StatusChip tone="warn">{expiraEm(e.expiraEm ? new Date(Date.parse(e.expiraEm) - 86_400_000).toISOString() : e.criadoEm)}</StatusChip>
                   </div>
                   <div className="tf-ap-v">{hidden ? <span className="cn-amt"><i>R$</i>••••</span> : <Amount value={e.valor} />}</div>
                   {e.descricao && <p className="tf-ap-d">{e.descricao}</p>}
@@ -225,8 +262,8 @@ export default function PixTransferencias() {
                   </dl>
                 </div>
                 <div className="tf-ap-side">
-                  <Button variant="soft" block icon={<ShieldCheck aria-hidden />} onClick={() => aprovar(e)} disabled={e.criadoPor === me || e.aprovadoPor?.includes(me)}
-                    title={e.criadoPor === me ? "Quem criou não aprova o próprio envio" : undefined}>Aprovar com senha</Button>
+                  <Button variant="soft" block icon={<ShieldCheck aria-hidden />} onClick={() => aprovar(e)} disabled={!podeAprovar(e)}
+                    title={(vitrine ? e.criadoPor === me : e.meu) ? "Quem criou não aprova o próprio envio" : undefined}>Aprovar com senha</Button>
                   <Button block onClick={() => setRecusar(e)}>Recusar</Button>
                   <p>Recusar pede um motivo. O saldo volta na hora.</p>
                 </div>
@@ -253,19 +290,21 @@ export default function PixTransferencias() {
             empty={{ icon: UserRound, title: "Nenhum favorecido ainda", text: "Quem recebe os seus envios aparece aqui." }}
             mobileRow={(x) => ({ lead: <Initials name={hidden ? "•" : x.nome} />, title: <span className="cn-v">{hidden ? "••••" : x.nome}</span>, sub: `${NUM.format(x.n)} ${x.n === 1 ? "envio" : "envios"}, ${x.banco ?? x.destino}`, value: <span className="cn-v">{hidden ? "••••" : brl(x.total, false).replace("R$ ", "")}</span> })}
           />
-          <p className="px-6 py-4 text-[12px] cn-mut">{vitrine ? "Montado a partir dos envios recentes." : "Montado a partir dos saques recentes. Favorecidos salvos: em implantação."}</p>
+          <p className="px-6 py-4 text-[12px] cn-mut">{vitrine ? "Montado a partir dos envios recentes." : "Montado a partir dos envios recentes (o nome aparece depois que o Pix sai). Favorecidos salvos: em implantação."}</p>
         </section>
       )}
 
       <Drawer open={!!current} onOpenChange={(v) => { if (!v) setOpen(null); }} title={current ? (current.destinoTipo === "conta_propria" ? "Saque" : "Pix enviado") : ""}
         description={current ? `Criado em ${fmtCompleto(current.criadoEm)}` : undefined}
-        footer={current?.status === "aguardando_aprovacao" && vitrine ? (
+        footer={current?.status === "aguardando_aprovacao" ? (
           <>
-            <Button onClick={() => setRecusar(current)}>Recusar</Button>
-            <Button variant="primary" icon={<ShieldCheck aria-hidden />} onClick={() => aprovar(current)} disabled={current.criadoPor === me || current.aprovadoPor?.includes(me)}
-              title={current.criadoPor === me ? "Quem criou não aprova o próprio envio" : undefined}>Aprovar com senha</Button>
+            {!vitrine && current.meu
+              ? <Button onClick={async () => { const r = await callSubPix("transfer_cancel", { env: PANEL_ENV, id: current.id }); if (r.ok) { toast.success("Envio cancelado. O valor voltou para o saldo."); setOpen(null); refresh(); } else toast.error(r.erro?.mensagem ?? "Não foi possível cancelar."); }}>Cancelar envio</Button>
+              : <Button onClick={() => setRecusar(current)}>Recusar</Button>}
+            <Button variant="primary" icon={<ShieldCheck aria-hidden />} onClick={() => aprovar(current)} disabled={!podeAprovar(current)}
+              title={(vitrine ? current.criadoPor === me : current.meu) ? "Quem criou não aprova o próprio envio" : undefined}>Aprovar com senha</Button>
           </>
-        ) : current && !vitrine ? <Button asChild variant="primary"><Link to="/financeiro/saques">Abrir Saques</Link></Button> : undefined}>
+        ) : undefined}>
         {current && (
           <>
             <DetailHero icon={Send} status={statusOf(current)} value={current.valor} sign="−" hidden={hidden}
@@ -282,7 +321,7 @@ export default function PixTransferencias() {
               current.e2e && { label: "ID fim a fim", value: <IdMask id={current.e2e} keep={14} label="ID fim a fim" /> },
               { label: "ID do envio", value: <IdMask id={current.id} label="ID do envio" /> },
             ].filter(Boolean) as Array<{ label: string; value: React.ReactNode }>} />
-            {vitrine && (
+            {(
               <>
                 <h5>Linha do tempo</h5>
                 <Timeline items={[
@@ -294,14 +333,14 @@ export default function PixTransferencias() {
               </>
             )}
             {current.status === "aguardando_aprovacao" && <Note icon={Hourglass} tone="warn">Envio esperando aprovação expira em 24 h e vira Cancelado. Quem criou não aprova o próprio envio.</Note>}
-            {!vitrine && <Note icon={Wallet}>O saque é conferido pela equipe CoinPag Sub antes de sair. Acompanhe e peça novos em Saques.</Note>}
           </>
         )}
       </Drawer>
 
-      {vitrine && <NovaTransferencia open={nova} onOpenChange={setNova} confirm={sensitive.confirm} hidden={hidden}
-        onCreated={(e) => { setExtra((xs) => [e, ...xs]); setF("todas"); setPage(1); }} />}
-      {recusar && <RecusarDialog e={recusar} onClose={() => setRecusar(null)} onDone={(motivo) => { setLocal((m) => ({ ...m, [recusar.id]: { status: "cancelado", motivo: `Recusado por ${me}: ${motivo}`, antes: m[recusar.id]?.antes ?? recusar.status, valor: recusar.valor } })); setRecusar(null); toast.success("Envio recusado. O valor volta para o saldo disponível."); }} />}
+      <NovaTransferencia open={nova} onOpenChange={setNova} confirm={sensitive.confirm} hidden={hidden} real={vitrine ? undefined : real}
+        onCreated={(e) => { if (vitrine) setExtra((xs) => [e, ...xs]); setF("todas"); setPage(1); }} />
+      {recusar && <RecusarDialog e={recusar} onClose={() => setRecusar(null)} onDone={(motivo) => {
+        if (!vitrine) { const e = recusar; setRecusar(null); sensitive.confirm(`Recusar o envio de ${brl(e.valor, false)}.`, () => decidirReal(e, "recusado", motivo)); return; } setLocal((m) => ({ ...m, [recusar.id]: { status: "cancelado", motivo: `Recusado por ${me}: ${motivo}`, antes: m[recusar.id]?.antes ?? recusar.status, valor: recusar.valor } })); setRecusar(null); toast.success("Envio recusado. O valor volta para o saldo disponível."); }} />}
       {sensitive.dialog}
     </CnRoot>
   );

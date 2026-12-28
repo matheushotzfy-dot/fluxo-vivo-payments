@@ -84,6 +84,12 @@ export interface Envio {
   aprovadoPor?: string[];
   aprovacoesPrecisa: number;
   loteId?: string | null;
+  /** Site real: quem está vendo criou este envio (não pode aprovar). */
+  meu?: boolean;
+  /** Site real: quem está vendo já aprovou ou recusou. */
+  jaDecidi?: boolean;
+  /** Site real: até quando a aprovação vale (24 h depois de criado). */
+  expiraEm?: string | null;
 }
 
 export type LoteStatus = "validando" | "com_erros" | "aguardando_aprovacao" | "processando" | "concluido" | "concluido_falhas" | "cancelado";
@@ -98,6 +104,10 @@ export interface Lote {
   concluidos: number;
   falhas: number;
   emAndamento: number;
+  /** Site real: quem está vendo enviou este lote (não pode aprovar). */
+  meu?: boolean;
+  /** Site real: aprovações que o lote pede pela alçada (0, 1 ou 2). */
+  precisa?: number;
 }
 
 export type AgendaStatus = "prevista" | "liberada" | "retida" | "usada_med" | "cancelada";

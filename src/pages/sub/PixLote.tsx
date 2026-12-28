@@ -11,7 +11,9 @@ import { NUM, brl, fmtCompleto, qtd } from "@/components/sub-money/parts";
 import { baixarArquivo } from "@/features/sub/extratoModel";
 import { LOTE_MAX_BYTES, lerLote, loteModeloCsv, relatorioErrosCsv, resumoDoLote, type LoteLeitura, type LoteLinha } from "@/features/sub/loteModel";
 import { aprovacoesNecessarias } from "@/features/sub/transferModel";
-import { useLotes, useSubcontas } from "@/features/sub/useSubMoney";
+import { PANEL_ENV, useLotes, useSubcontas } from "@/features/sub/useSubMoney";
+import { useQueryClient } from "@tanstack/react-query";
+import { callSubPix } from "@/features/sub/subPixApi";
 import type { Lote, LoteStatus } from "@/features/sub/moneyTypes";
 import { Head, LineItem, Pills, Progress } from "@/features/sub/opsv2/parts";
 import "./lote.css";
@@ -43,8 +45,9 @@ const fim = (s: LoteStatus) => s === "concluido" || s === "concluido_falhas" || 
 
 /**
  * Saque em lote: baixar o modelo, enviar a planilha, conferir linha a linha no navegador (sem mexer em saldo),
- * mandar só as válidas para aprovação e acompanhar os lotes. O envio existe só no vitrine; no site real a tela
- * confere a planilha e diz de frente que o envio em lote está em implantação.
+ * mandar só as válidas para aprovação e acompanhar os lotes. No site real o servidor (`sub-pix`) confere de novo cada
+ * linha, aplica a alçada pelo total, reserva o dinheiro de cada linha só quando o lote é liberado e manda os Pix aos
+ * poucos (até 40 por minuto). Por enquanto só linhas com chave Pix e saindo da conta principal.
  */
 export default function PixLote() {
   const { hidden } = usePrivacyMode();
@@ -71,7 +74,11 @@ export default function PixLote() {
   const totalComErro = useMemo(() => (leitura?.ok ? leitura.linhas.filter((l) => l.erros.length).reduce((s, l) => s + (l.valor ?? 0), 0) : 0), [leitura]);
   const nomeSub = useMemo(() => new Map(subcontas.map((s) => [s.id, s.nome])), [subcontas]);
   const current = open ? lotes.find((l) => l.id === open.id) ?? open : null;
-  const loading = vitrine && (q.loading || !q.data);
+  const loading = q.loading || (!q.data && !q.error);
+  const qc = useQueryClient();
+  const refresh = () => { void qc.invalidateQueries({ queryKey: ["sub-lotes"] }); void qc.invalidateQueries({ queryKey: ["sub-envios"] }); };
+  /** Linhas que o servidor ainda não aceita (dados bancários ou subconta): saem do envio e a tela avisa. */
+  const foraDoReal = (l: LoteLinha) => l.dados.tipo_destino !== "chave" || !!l.dados.subconta_id?.trim();
 
   const ler = async (file: File) => {
     setArquivo({ nome: file.name, bytes: file.size, em: new Date().toISOString() }); setPage(1); setLeitura(null);
@@ -85,7 +92,26 @@ export default function PixLote() {
   const limpar = () => { setArquivo(null); setLeitura(null); if (input.current) input.current.value = ""; };
   const modelo = () => baixarArquivo("modelo-saque-em-lote.csv", loteModeloCsv());
 
+  const enviarReal = () => {
+    if (!resumo || !arquivo || !leitura?.ok) return;
+    const linhas = leitura.linhas.filter((l) => l.erros.length === 0 && !foraDoReal(l));
+    const fora = leitura.linhas.filter((l) => l.erros.length === 0 && foraDoReal(l)).length;
+    if (!linhas.length) { toast.error("Nenhuma linha pode sair por aqui ainda: o envio em lote aceita só chave Pix saindo da conta principal."); return; }
+    const total = linhas.reduce((s2, l) => s2 + (l.valor ?? 0), 0);
+    sensitive.confirm(`Enviar ${qtd(linhas.length, "saque", "saques")}, ${brl(total, false)}.${fora ? ` ${qtd(fora, "linha fica", "linhas ficam")} de fora (dados bancários ou subconta).` : ""}`, async () => {
+      const created = await callSubPix<{ uuid: string; validos: number; invalidos: number }>("batch_create", {
+        env: PANEL_ENV, file_name: arquivo.nome, idempotency_key: `lote-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+        rows: linhas.map((l) => ({ linha: l.linha, chave: l.dados.chave, valor: Math.round((l.valor ?? 0) * 100), descricao: l.dados.descricao || null, id_externo: l.dados.id_externo || null })),
+      });
+      if (!created.ok || !created.data) { toast.error(created.erro?.mensagem ?? "Não foi possível enviar o lote."); return; }
+      const conf = await callSubPix<{ status: string }>("batch_confirm", { env: PANEL_ENV, id: created.data.uuid });
+      refresh(); limpar();
+      if (!conf.ok) { toast.error(`Lote gravado, mas não liberado: ${conf.erro?.mensagem ?? "tente de novo pela lista"}`); return; }
+      toast.success(conf.data?.status === "aguardando_aprovacao" ? "Lote enviado para aprovação. Nada sai antes de alguém aprovar." : "Lote liberado: os Pix começam a sair agora, aos poucos.");
+    });
+  };
   const enviar = () => {
+    if (!vitrine) { enviarReal(); return; }
     if (!resumo || !arquivo) return;
     const precisa = aprovacoesNecessarias(resumo.total, ALCADA);
     sensitive.confirm(`Mandar para aprovação ${qtd(resumo.validas, "saque", "saques")}, ${brl(resumo.total, false)}.`, async () => {
@@ -94,11 +120,22 @@ export default function PixLote() {
       toast.success(precisa > 0 ? "Lote enviado para aprovação. Nada sai antes de alguém aprovar (no vitrine nada sai de verdade)." : "Lote em processamento (no vitrine nada sai de verdade).");
     });
   };
-  const aprovar = (l: Lote) => sensitive.confirm(`Aprovar o lote ${l.id}: ${qtd(l.itens, "saque", "saques")}, ${brl(l.total, false)}.`, async () => {
+  const aprovar = (l: Lote) => sensitive.confirm(`Aprovar o lote ${l.arquivo}: ${qtd(l.itens, "saque", "saques")}, ${brl(l.total, false)}.`, async () => {
+    if (!vitrine) {
+      const r = await callSubPix<{ status: string }>("batch_decide", { env: PANEL_ENV, id: l.id, decision: "aprovado" });
+      if (!r.ok) { toast.error(r.erro?.mensagem ?? "Não foi possível aprovar agora."); return; }
+      toast.success(r.data?.status === "processando" ? "Lote aprovado. Os Pix começam a sair agora." : "Sua aprovação foi registrada. Falta mais uma pessoa.");
+      setOpen(null); refresh(); return;
+    }
     setLocal((m) => ({ ...m, [l.id]: { status: "processando", emAndamento: l.itens } }));
     toast.success("Lote aprovado. Os saques começam a sair agora (no vitrine nada sai de verdade).");
   });
-  const cancelar = (l: Lote) => { setLocal((m) => ({ ...m, [l.id]: { status: "cancelado" } })); toast.success("Lote cancelado. Nenhuma linha foi enviada."); setOpen(null); };
+  const cancelar = (l: Lote) => {
+    if (!vitrine) {
+      void callSubPix("batch_cancel", { env: PANEL_ENV, id: l.id }).then((r) => { if (r.ok) { toast.success("Lote cancelado. O que não tinha saído voltou para o saldo."); setOpen(null); refresh(); } else toast.error(r.erro?.mensagem ?? "Não foi possível cancelar."); });
+      return;
+    }
+    setLocal((m) => ({ ...m, [l.id]: { status: "cancelado" } })); toast.success("Lote cancelado. Nenhuma linha foi enviada."); setOpen(null); };
 
   const aprovarQtd = lotes.filter((l) => l.status === "aguardando_aprovacao");
   const rodando = lotes.find((l) => l.status === "processando") ?? null;
@@ -234,7 +271,7 @@ export default function PixLote() {
                   { label: "Maior saque", value: <span className="cn-v">{resumo.maiores[0]?.valor != null ? brl(resumo.maiores[0].valor, false) : "—"}</span> },
                   { label: "Linhas com erro", value: qtd(resumo.invalidas, "linha", "linhas") },
                   { label: "Subcontas", value: NUM.format(porSub.length) },
-                  ...(vitrine ? [{ label: "Aprovação", value: precisa === 2 ? "Precisa de 2 aprovadores" : precisa === 1 ? "Precisa de 1 aprovador" : "Dentro da alçada" }] : []),
+                  ...(vitrine ? [{ label: "Aprovação", value: precisa === 2 ? "Precisa de 2 aprovadores" : precisa === 1 ? "Precisa de 1 aprovador" : "Dentro da alçada" }] : [{ label: "Aprovação", value: "Pela alçada da empresa, conferida no servidor" }]),
                 ]} />
                 {porSub.length > 0 && (
                   <div>
@@ -256,14 +293,12 @@ export default function PixLote() {
                 <Note tone={vitrine ? "ok" : "warn"} icon={vitrine ? ShieldCheck : Clock3}>
                   {vitrine
                     ? <><b>Nada sai antes da aprovação.</b> O saldo de cada subconta só é reservado quando o lote é aprovado.</>
-                    : <><b>Envio em lote em implantação.</b> A conferência roda no seu navegador e não envia nada. Mandar o lote entra junto com a conta na instituição parceira.</>}
+                    : <><b>Nada sai antes da aprovação.</b> O servidor confere cada linha de novo e o saldo só é reservado quando o lote é liberado. Por enquanto só saem linhas com chave Pix e da conta principal; dados bancários e subconta ficam de fora.</>}
                 </Note>
                 <div className="lt2-acts">
-                  {vitrine ? (
-                    <Button variant="primary" size="lg" block icon={<Send aria-hidden />} disabled={resumo.validas === 0} onClick={enviar}>
-                      {resumo.invalidas > 0 ? resumo.validas === 1 ? "Enviar só a válida" : `Enviar só as ${NUM.format(resumo.validas)} válidas` : "Enviar para aprovação"}
-                    </Button>
-                  ) : <Button variant="primary" size="lg" block disabled>Envio em lote: em implantação</Button>}
+                  <Button variant="primary" size="lg" block icon={<Send aria-hidden />} disabled={resumo.validas === 0} onClick={enviar}>
+                    {resumo.invalidas > 0 ? resumo.validas === 1 ? "Enviar só a válida" : `Enviar só as ${NUM.format(resumo.validas)} válidas` : "Enviar para aprovação"}
+                  </Button>
                   <Button block onClick={() => input.current?.click()}>Corrigir e reenviar o arquivo</Button>
                 </div>
               </>
@@ -307,7 +342,7 @@ export default function PixLote() {
         </Card>
 
         <div className="lt2-stack">
-          {vitrine ? (
+          {(
             <>
               <Card pad aria-label="Enviando agora">
                 {loading ? <p className="ox-li-s">Carregando…</p> : rodando ? (
@@ -345,17 +380,11 @@ export default function PixLote() {
                 )}
               </Card>
             </>
-          ) : (
-            <Card pad aria-label="Envio em lote">
-              <Head title="Envio em lote" right={<StatusChip tone="warn">Em implantação</StatusChip>} />
-              <p className="lt2-impl">Você já pode baixar o modelo e conferir a planilha aqui: a conferência roda no seu navegador e não envia nada.</p>
-              <p className="lt2-impl">Mandar o lote para aprovação e pagar cada linha entra junto com a conta na instituição parceira. Até lá, nenhum lote sai por esta tela.</p>
-            </Card>
           )}
         </div>
       </Grid>
 
-      {vitrine && (
+      {(
         <Card aria-label="Lotes enviados">
           <Head title="Lotes enviados" sub="Cada linha vira um Pix normal no extrato, com o ID do lote."
             right={<div className="lt2-sum cn-only-d"><span>Pago em 7 dias <b className="cn-v">{brl(pago7, false)}</b></span><span>Linhas com falha <b>{NUM.format(falhas)}</b></span></div>} />
@@ -378,7 +407,7 @@ export default function PixLote() {
       <Drawer className="ox-pop" open={!!current} onOpenChange={(o) => { if (!o) setOpen(null); }} title={current ? current.arquivo : ""} description={current ? `${current.id}, enviado em ${fmtCompleto(current.criadoEm)}` : undefined}
         footer={current?.status === "aguardando_aprovacao" ? (
           <><Button variant="ghost" onClick={() => cancelar(current)}>Cancelar lote</Button>
-            <Button variant="primary" icon={<ShieldCheck aria-hidden />} onClick={() => aprovar(current)} disabled={current.criadoPor === "Você"} title={current.criadoPor === "Você" ? "Quem enviou não aprova o próprio lote" : undefined}>Aprovar com senha</Button></>
+            <Button variant="primary" icon={<ShieldCheck aria-hidden />} onClick={() => aprovar(current)} disabled={vitrine ? current.criadoPor === "Você" : !!current.meu} title={(vitrine ? current.criadoPor === "Você" : current.meu) ? "Quem enviou não aprova o próprio lote" : undefined}>Aprovar com senha</Button></>
         ) : undefined}
         footerLead={current?.status === "aguardando_aprovacao" ? "Pede a sua senha." : undefined}>
         {current && (
@@ -397,11 +426,13 @@ export default function PixLote() {
             <h5>Dados do lote</h5>
             <KvList box items={[
               { label: "Enviado por", value: current.criadoPor },
-              { label: "Aprovação", value: aprovacoesNecessarias(current.total, ALCADA) === 2 ? "2 aprovadores, acima de R$ 200 mil" : aprovacoesNecessarias(current.total, ALCADA) === 1 ? "1 aprovador, acima de R$ 50 mil" : "Dentro da alçada" },
+              { label: "Aprovação", value: vitrine
+                ? (aprovacoesNecessarias(current.total, ALCADA) === 2 ? "2 aprovadores, acima de R$ 200 mil" : aprovacoesNecessarias(current.total, ALCADA) === 1 ? "1 aprovador, acima de R$ 50 mil" : "Dentro da alçada")
+                : (current.precisa === 2 ? "2 aprovadores" : current.precisa === 1 ? "1 aprovador" : "Dentro da alçada") },
               { label: "Valor médio por saque", value: <span className="cn-v">{brl(Math.round((current.total / current.itens) * 100) / 100, false)}</span> },
             ]} />
             {current.status !== "aguardando_aprovacao" && current.status !== "cancelado" && (
-              <Button icon={<Download aria-hidden />} onClick={() => toast.info("No vitrine o retorno não é gerado.")}>Baixar retorno (CSV com E2E)</Button>
+              <Button icon={<Download aria-hidden />} onClick={() => toast.info(vitrine ? "No vitrine o retorno não é gerado." : "O retorno em CSV ainda não está disponível: cada Pix do lote aparece em Transferências com o ID fim a fim.")}>Baixar retorno (CSV com E2E)</Button>
             )}
             {current.status === "aguardando_aprovacao" && <Note icon={ShieldCheck}>O saldo de todas as linhas é reservado na aprovação. Cancelar só cancela linhas que ainda não foram enviadas.</Note>}
           </>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  brCodeInfo, maskForLog, normalizePixKey, parseChargeInput, parseRefundInput, parseSignatureHeaders, parseTransferInput, rateGroup, rateWindow,
+  brCodeInfo, maskForLog, validateBatchRows, normalizePixKey, parseChargeInput, parseRefundInput, parseSignatureHeaders, parseTransferInput, rateGroup, rateWindow,
   sandboxBrCode, sandboxE2e, sandboxTransferOutcome, signingString, translateDbError,
 } from "../../supabase/functions/_shared/sub-core";
 import { chargeStatusForDialog } from "@/features/sub/subPixApi";
@@ -106,5 +106,23 @@ describe("Cobrar via Pix no site real", () => {
     expect(chargeStatusForDialog("ativa")).toBe("pending");
     expect(chargeStatusForDialog("expirada")).toBe("expired");
     expect(chargeStatusForDialog("qualquer")).toBe("unknown");
+  });
+});
+
+describe("Sub: lote conferido no servidor", () => {
+  it("linha ruim fica inválida com o motivo; id_externo repetido no arquivo é recusado", () => {
+    const r = validateBatchRows([
+      { linha: 1, chave: "ana@exemplo.com", valor: 1500, id_externo: "a-1" },
+      { linha: 2, chave: "111.111.111-11", valor: 1500 },
+      { linha: 3, chave: "+5544999990000", valor: 10.5 },
+      { linha: 4, chave: "529.982.247-25", valor: 2000, id_externo: "a-1" },
+    ]) as { ok: true; data: { items: { line: number; errors: { codigo: string }[]; dest_key_type: string | null }[]; validos: number; total: number } };
+    expect(r.ok).toBe(true);
+    expect(r.data.validos).toBe(1);
+    expect(r.data.total).toBe(1500);
+    expect(r.data.items.map((i) => i.errors.map((e) => e.codigo))).toEqual([[], ["chave_invalida"], ["formato_invalido"], ["id_externo_repetido"]]);
+    expect(r.data.items[0].dest_key_type).toBe("email");
+    expect(validateBatchRows([]).ok).toBe(false);
+    expect(validateBatchRows(Array.from({ length: 1001 }, () => ({}))).ok).toBe(false);
   });
 });

@@ -13,7 +13,7 @@ import { efiApi, getEfi, parseDevolucao, type EfiWebhookEvent } from "../_shared
 import { safeError } from "../_shared/security.ts";
 import { refreshCharge, sandboxPay, type Admin, type ChargeRow } from "../_shared/sub-money.ts";
 import { processEfiEvent } from "../_shared/sub-partner.ts";
-import { sweepTransfers } from "../sub-pix/transfers.ts";
+import { sweepTransfers } from "../_shared/sub-transfers.ts";
 
 Deno.serve(async (req) => {
   if (!isInternalCall(req)) return unauthorizedResponse({});

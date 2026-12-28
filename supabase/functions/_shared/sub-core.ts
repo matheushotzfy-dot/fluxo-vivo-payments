@@ -262,6 +262,7 @@ const DB_ERRORS: Record<string, [number, string]> = {
 /** Erro de RPC do PostgREST (mensagem da exceção do banco) → erro da API. Nunca devolve texto interno. */
 export function translateDbError(err: { message?: string; code?: string } | null | undefined): { ok: false } & ApiError {
   const msg = (err?.message ?? "").trim();
+  if (/^reautentica/i.test(msg)) return fail(401, "senha_recente", "Confirme sua senha para continuar.");
   const key = Object.keys(DB_ERRORS).find((k) => msg === k || msg.startsWith(k + " ") || msg.startsWith(k + ":"));
   if (key) return fail(DB_ERRORS[key][0], key, DB_ERRORS[key][1]);
   if (err?.code === "42501") {
@@ -356,4 +357,50 @@ export function maskForLog(v: unknown, depth = 0): unknown {
   }
   if (typeof v === "string") return v.length > 200 ? v.slice(0, 200) + "…" : v.replace(/\b\d{11}\b|\b\d{14}\b/g, "***");
   return v;
+}
+
+/* ── Lote ────────────────────────────────────────────────────────── */
+
+export type KeyType = "cpf" | "cnpj" | "email" | "telefone" | "aleatoria";
+/** Tipo da chave JÁ normalizada por `normalizePixKey`. */
+export function keyTypeOf(k: string): KeyType {
+  if (/^[0-9a-f]{8}-/.test(k)) return "aleatoria";
+  if (k.startsWith("+")) return "telefone";
+  if (k.includes("@")) return "email";
+  return k.length === 14 ? "cnpj" : "cpf";
+}
+
+export interface BatchRowIn { linha?: unknown; chave?: unknown; valor?: unknown; descricao?: unknown; id_externo?: unknown }
+export interface BatchItem { line: number; amount_cents: number | null; dest_key_type: KeyType | null; dest_value: string; description: string | null; external_id: string | null; errors: { campo: string; codigo: string }[] }
+
+export const BATCH_MAX_ITEMS = 1000;
+
+/**
+ * Confere as linhas do lote no servidor (o navegador também confere, mas quem vale é aqui): chave no formato do DICT,
+ * valor em centavos inteiros, descrição até 140, id_externo único no arquivo. Linha com erro fica no lote como inválida.
+ */
+export function validateBatchRows(rows: unknown): Result<{ items: BatchItem[]; validos: number; invalidos: number; total: number }> {
+  if (!Array.isArray(rows) || rows.length === 0) return fail(400, "campo_obrigatorio", "O lote precisa de pelo menos uma linha.", [{ campo: "itens", codigo: "campo_obrigatorio" }]);
+  if (rows.length > BATCH_MAX_ITEMS) return fail(400, "lote_grande_demais", `O lote aceita até ${BATCH_MAX_ITEMS} linhas por envio.`);
+  const seenExt = new Set<string>();
+  const items: BatchItem[] = rows.map((r: BatchRowIn, i) => {
+    const errors: { campo: string; codigo: string }[] = [];
+    const line = isInt(r?.linha) && (r.linha as number) >= 1 && (r.linha as number) <= BATCH_MAX_ITEMS ? (r.linha as number) : i + 1;
+    const key = typeof r?.chave === "string" ? normalizePixKey(r.chave) : null;
+    if (!key) errors.push({ campo: "chave", codigo: "chave_invalida" });
+    const amount = isInt(r?.valor) && (r.valor as number) >= 1 && (r.valor as number) <= MAX_CENTS ? (r.valor as number) : null;
+    if (amount == null) errors.push({ campo: "valor", codigo: "formato_invalido" });
+    const desc = typeof r?.descricao === "string" ? r.descricao.trim().slice(0, 140) || null : null;
+    let ext: string | null = null;
+    if (r?.id_externo != null && r.id_externo !== "") {
+      if (typeof r.id_externo !== "string" || !EXTERNAL_ID_RE.test(r.id_externo)) errors.push({ campo: "id_externo", codigo: "formato_invalido" });
+      else if (seenExt.has(r.id_externo)) errors.push({ campo: "id_externo", codigo: "id_externo_repetido" });
+      else { ext = r.id_externo; seenExt.add(ext); }
+    }
+    return { line, amount_cents: amount, dest_key_type: key ? keyTypeOf(key) : null, dest_value: key ?? "", description: desc, external_id: ext, errors };
+  });
+  const lines = new Set<number>();
+  for (const it of items) { if (lines.has(it.line)) it.errors.push({ campo: "linha", codigo: "linha_repetida" }); lines.add(it.line); }
+  const ok = items.filter((x) => !x.errors.length);
+  return { ok: true, data: { items, validos: ok.length, invalidos: items.length - ok.length, total: ok.reduce((s, x) => s + (x.amount_cents ?? 0), 0) } };
 }
