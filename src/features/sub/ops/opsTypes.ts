@@ -118,6 +118,8 @@ export interface ReportJob {
   rows: number | null;
   expiresAt: string | null;
   progress?: number;
+  /** Só no site real: "todas", "principal" ou o id da subconta (para "Gerar de novo"). */
+  scopeRef?: string;
 }
 
 /* ---------- Logs da API ---------- */

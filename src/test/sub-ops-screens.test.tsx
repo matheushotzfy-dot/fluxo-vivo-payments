@@ -12,6 +12,7 @@ import Configuracoes from "@/pages/sub/Configuracoes";
 import Med from "@/pages/sub/Med";
 import Liquidacao from "@/pages/sub/Liquidacao";
 import { ipProblem } from "@/features/sub/ops/configModel";
+import { csvCell, rowsToCsv } from "@/features/sub/data/useReports";
 
 vi.mock("@/components/Seo", () => ({ Seo: () => null }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1", email: "a@b.com" } }) }));
@@ -24,17 +25,27 @@ function show(Page: ComponentType) {
   return render(<QueryClientProvider client={qc}><MemoryRouter><Page /></MemoryRouter></QueryClientProvider>);
 }
 
-/** Fora do modo vitrine (sem VITE_MOCK) as telas sem servidor dizem "Em implantação" e não mostram dado de exemplo. */
-describe("telas de operação no site real", () => {
-  it.each([
-    ["Relatórios", Relatorios],
-  ] as const)("%s mostra Em implantação, sem números inventados", (title, Page) => {
-    const { container } = show(Page);
-    expect(screen.getByRole("heading", { level: 1, name: title })).toBeTruthy();
-    expect(screen.getAllByText("Em implantação").length).toBeGreaterThan(0);
-    const text = container.textContent ?? "";
-    expect(text).not.toMatch(/Loja Aurora|Gateway Exemplo|R\$\s?\d/);
-    expect(screen.queryByRole("table")).toBeNull();
+/** Relatórios: fila e gráficos vêm do banco; o CSV é montado no navegador com dinheiro em reais e sem fórmula. */
+describe("Relatórios no site real", () => {
+  it("lista a fila do servidor e mostra os números do período", async () => {
+    rpc.mockImplementation(async (name: string) => name === "sub_list_reports" ? { data: [{
+      id: "r1", kind: "extrato", format: "csv", from: "2026-12-01T03:00:00Z", to: "2026-12-27T02:59:00Z", scope: "todas as subcontas", scope_kind: "todas", subaccount_id: null,
+      status: "pronto", requested_at: "2026-12-27T10:00:00Z", by: "Dono Real", rows: 321, size: 2048, expires_at: "2099-01-01T00:00:00Z", error: null }], error: null }
+      : name === "sub_report_overview" ? { data: { daily: [{ day: "2026-12-27", in_cents: 1234500, in_count: 3, out_cents: 0, fee_cents: 150 }], by_sub: [{ id: "s1", name: "Seller Relatório Real", volume_cents: 1234500 }], subaccounts: 4 }, error: null }
+      : { data: null, error: null });
+    const { container } = show(Relatorios);
+    await screen.findAllByText(/321 linhas/);
+    await screen.findAllByText("Seller Relatório Real");
+    expect(screen.queryAllByText("Em implantação")).toHaveLength(0);
+    expect(container.textContent ?? "").not.toMatch(/Loja Aurora|Gateway Exemplo|Ana Ribeiro/);
+    expect(screen.getByText(/Ver as 4 subcontas/)).toBeTruthy();
+    expect(rpc).toHaveBeenCalledWith("sub_report_overview", expect.objectContaining({ _days: 30 }));
+  });
+
+  it("CSV: centavos viram reais com vírgula e texto não vira fórmula", () => {
+    const csv = rowsToCsv(["data", "valor"], [["=HYPERLINK(1)", 123456], ["ok", null]], [1]);
+    expect(csv).toBe('"data";"valor"\n"\'=HYPERLINK(1)";1234,56\n"ok";');
+    expect(csvCell(-5, true)).toBe("-0,05");
   });
 });
 

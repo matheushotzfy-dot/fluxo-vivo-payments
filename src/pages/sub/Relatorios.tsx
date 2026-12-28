@@ -1,8 +1,10 @@
 /**
  * Relatórios (`/relatorios`, docs/sub/especificacao.md §12): relatórios para baixar (extrato, cobranças, envios,
  * MED, tarifas, subcontas) por período, escopo e formato, com fila de geração e histórico (arquivo fica 7 dias),
- * e dois gráficos simples (volume por dia e por subconta). Não existe geração no servidor ainda: no site real a
- * tela diz "Em implantação"; no vitrine a fila funciona com dados de exemplo e o CSV baixa de verdade.
+ * e dois gráficos simples (volume por dia e por subconta).
+ * Site real (`deploy/banco/sub-2026-12-28-08-relatorios.sql`, `useReports.ts`): o pedido entra na fila do banco, o
+ * navegador lê as linhas em páginas, monta o CSV, baixa e marca pronto. Só CSV por enquanto (PDF e OFX ficam
+ * desligados). Os gráficos vêm de `sub_report_overview`. No vitrine a fila anda com dados de exemplo.
  */
 import { spDayKey } from "@/components/home/time";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -10,7 +12,7 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { ArrowUpRight, BarChart3, Download, FileDown, QrCode, Percent, ReceiptText, RotateCw, ShieldAlert, Users, type LucideIcon } from "lucide-react";
 import {
-  AreaChart, Bar, Button, Card, ChartLegend, CnRoot, DataTable, Field, Grid, LabelTag, PageHeader, Segmented, Select, StatusChip, TileIcon, formatBRL, type Column,
+  AreaChart, Bar, Button, Card, ChartLegend, CnRoot, DataTable, ErrorState, Field, Grid, LabelTag, PageHeader, Segmented, Select, StatusChip, TileIcon, formatBRL, type Column,
 } from "@/components/kit";
 import { Seo } from "@/components/Seo";
 import { usePrivacyMode } from "@/hooks/usePrivacyMode";
@@ -18,6 +20,8 @@ import { useOpsShowcase } from "@/features/sub/ops/useOpsShowcase";
 import type { ReportFormat, ReportJob, ReportKind, SubOpsShowcase } from "@/features/sub/ops/opsTypes";
 import { fmtAgo, fmtBytes, fmtDate, fmtDateShort, fmtInt, qty } from "@/features/sub/ops/opsFormat";
 import { Head, NotYetCard, Trio } from "@/features/sub/opsv2/parts";
+import { SUB_REAL, subErrorMessage } from "@/features/sub/data/subRpc";
+import { buildReportCsv, finishReport, requestReport, useInvalidateReports, useReportJobs, useReportOverview } from "@/features/sub/data/useReports";
 import "./relatorios.css";
 
 const KINDS: Record<ReportKind, { label: string; desc: string; icon: LucideIcon }> = {
@@ -31,6 +35,13 @@ const KINDS: Record<ReportKind, { label: string; desc: string; icon: LucideIcon 
 const FORMATS: Record<ReportFormat, string> = { csv: "CSV", pdf: "PDF", ofx: "OFX" };
 type Period = "7" | "30" | "90" | "mes";
 const PERIODS: Array<{ value: Period; label: string }> = [{ value: "7", label: "Últimos 7 dias" }, { value: "30", label: "Últimos 30 dias" }, { value: "90", label: "Últimos 90 dias" }, { value: "mes", label: "Mês passado" }];
+
+function saveCsv(csv: string, j: Pick<ReportJob, "kind" | "from" | "to">) {
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a"); a.href = url; a.download = `coinpag-${j.kind}-${spDayKey(new Date(j.from))}-a-${spDayKey(new Date(j.to))}.csv`; a.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 function periodRange(p: Period): { from: string; to: string } {
   const end = new Date(); end.setDate(end.getDate() - 1); end.setHours(23, 59, 0, 0);
@@ -54,7 +65,20 @@ function exampleCsv(job: ReportJob, show: SubOpsShowcase): string {
 }
 
 /** "R$ 72,68 mi" / "R$ 980,4 mil". */
-const mi = (v: number) => (Math.abs(v) >= 1e6 ? `R$ ${(v / 1e6).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} mi` : `R$ ${(v / 1e3).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil`);
+const mi = (v: number) => (Math.abs(v) >= 1e6 ? `R$ ${(v / 1e6).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} mi` : Math.abs(v) >= 1e3 ? `R$ ${(v / 1e3).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil` : formatBRL(v));
+
+/** Escala do gráfico: em milhões quando o maior dia passa de R$ 1 mi (como no vitrine); abaixo disso, em mil ou em reais. */
+function chartScale(maxDay: number): { unit: number; suffix: string; top: number; ticks: number[]; mobileTicks: number[] } {
+  if (maxDay >= 1e6) {
+    const top = Math.ceil(maxDay / 1e6);
+    return { unit: 1e6, suffix: " mi", top, ticks: Array.from({ length: top + 1 }, (_, i) => i), mobileTicks: [...new Set([0, Math.round(top / 2), top])] };
+  }
+  const unit = maxDay >= 1e3 ? 1e3 : 1;
+  const raw = Math.max(maxDay / unit, 1);
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const top = ([1, 2, 2.5, 5, 10].map((m) => m * mag).find((n) => n >= raw) ?? 10 * mag);
+  return { unit, suffix: unit === 1e3 ? " mil" : "", top, ticks: [0, 1, 2, 3, 4].map((i) => (top * i) / 4), mobileTicks: [0, top / 2, top] };
+}
 const plain = (v: number) => formatBRL(v).replace("R$ ", "");
 
 export default function Relatorios() {
@@ -67,7 +91,23 @@ export default function Relatorios() {
   const [format, setFormat] = useState<ReportFormat>("csv");
   const [scope, setScope] = useState("todas");
   const [range, setRange] = useState<"7" | "30">("30");
-  useEffect(() => { if (format === "ofx" && kind !== "extrato") setFormat("csv"); }, [kind, format]);
+  useEffect(() => { if ((format === "ofx" && kind !== "extrato") || (SUB_REAL && format !== "csv")) setFormat("csv"); }, [kind, format]);
+  const serverJobs = useReportJobs();
+  const serverOverview = useReportOverview(30);
+  const invalidateReports = useInvalidateReports();
+  /** Relatórios que este navegador está montando agora, com o andamento. */
+  const [working, setWorking] = useState<Record<string, number>>({});
+  const shownJobs = useMemo<ReportJob[] | null>(() => {
+    if (!SUB_REAL) return jobs;
+    if (!serverJobs.data) return null;
+    return serverJobs.data.map((j) => {
+      if (working[j.id] != null) return { ...j, status: "gerando" as const, progress: working[j.id] };
+      // Quem monta é o navegador: pedido "gerando" que não está sendo montado aqui foi interrompido (aba fechada).
+      if (j.status === "gerando" && Date.now() - new Date(j.requestedAt).getTime() > 5 * 60_000) return { ...j, status: "falhou" as const };
+      return j;
+    });
+  }, [jobs, serverJobs.data, working]);
+  const reportData = SUB_REAL ? serverOverview.data : data?.reports;
 
   // A fila anda sozinha no vitrine: cada relatório "gerando" sobe até pronto.
   useEffect(() => {
@@ -90,14 +130,26 @@ export default function Relatorios() {
     for (const j of jobs) if (j.status === "pronto" && !seen.current.has(j.id)) { seen.current.add(j.id); toast.success(`${KINDS[j.kind].label} pronto para baixar.`); }
   }, [jobs]);
 
-  const allDaily = useMemo(() => data?.reports.daily ?? [], [data]);
+  const allDaily = useMemo(() => reportData?.daily ?? [], [reportData]);
   const daily = useMemo(() => allDaily.slice(range === "7" ? -7 : -30), [allDaily, range]);
   const totals = useMemo(() => ({
     in: daily.reduce((s, d) => s + d.in, 0), out: daily.reduce((s, d) => s + d.out, 0),
     cnt: daily.reduce((s, d) => s + (d.inCnt ?? 0), 0), fee: daily.reduce((s, d) => s + (d.fee ?? 0), 0),
   }), [daily]);
 
-  if (!data && !loading) {
+  if (SUB_REAL && serverJobs.isError && !serverJobs.data) {
+    return (
+      <CnRoot area="seller">
+        <Seo title="Relatórios | CoinPag Sub" description="Exportações e números do período." path="/relatorios" noindex />
+        <main className="cn-page rp2-page">
+          <PageHeader title="Relatórios" subtitle="Números para a gestão e a contabilidade, sem montar planilha à mão." />
+          <Card><ErrorState title="Não conseguimos carregar os relatórios" text={subErrorMessage(serverJobs.error)} onRetry={() => void serverJobs.refetch()} /></Card>
+        </main>
+      </CnRoot>
+    );
+  }
+
+  if (!SUB_REAL && !data && !loading) {
     return (
       <CnRoot area="seller">
         <Seo title="Relatórios | CoinPag Sub" description="Exportações e números do período." path="/relatorios" noindex />
@@ -111,22 +163,50 @@ export default function Relatorios() {
     );
   }
 
+  /** Site real: pede, monta o CSV aqui (páginas de 1000 linhas), baixa e marca pronto (ou falhou). */
+  const runReal = async (k: ReportKind, from: string, to: string, sc: string) => {
+    let job: ReportJob;
+    try { job = await requestReport(k, from, to, sc); } catch (e) { toast.error(subErrorMessage(e)); return; }
+    setWorking((w) => ({ ...w, [job.id]: 4 }));
+    void invalidateReports();
+    toast(`${KINDS[k].label} sendo gerado. Deixe esta aba aberta até baixar.`);
+    try {
+      const { csv, rows } = await buildReportCsv(job.id, (pct) => setWorking((w) => ({ ...w, [job.id]: pct })));
+      await finishReport(job.id, true, rows, new Blob([csv]).size);
+      saveCsv(csv, job);
+      toast.success(`${KINDS[k].label} pronto. O download começou.`);
+    } catch (e) {
+      await finishReport(job.id, false, 0, 0, subErrorMessage(e)).catch(() => undefined);
+      toast.error(`Não deu para gerar: ${subErrorMessage(e)}`);
+    } finally {
+      setWorking((w) => { const n = { ...w }; delete n[job.id]; return n; });
+      void invalidateReports();
+    }
+  };
+  const downloadReal = async (j: ReportJob) => {
+    setWorking((w) => ({ ...w, [j.id]: 4 }));
+    try {
+      const { csv } = await buildReportCsv(j.id, (pct) => setWorking((w) => ({ ...w, [j.id]: pct })));
+      saveCsv(csv, j);
+    } catch (e) { toast.error(subErrorMessage(e)); }
+    finally { setWorking((w) => { const n = { ...w }; delete n[j.id]; return n; }); }
+  };
+
   const request = () => {
     const { from, to } = periodRange(period);
+    if (SUB_REAL) { void runReal(kind, from, to, scope); return; }
     const scopeLabel = scope === "principal" ? "conta principal" : scope === "todas" ? "todas as subcontas" : data?.reports.bySub.find((s) => s.id === scope)?.name ?? scope;
     const job: ReportJob = { id: `rp_${Date.now().toString(36)}`, kind, format, from, to, scope: scopeLabel, status: "gerando", requestedAt: new Date().toISOString(), by: "Ana Ribeiro", size: null, rows: null, expiresAt: null, progress: 4 };
     setJobs((l) => [job, ...(l ?? [])]);
     toast(`${KINDS[kind].label} na fila. Você pode sair da tela: o arquivo fica aqui por 7 dias.`);
   };
   const download = (j: ReportJob) => {
+    if (SUB_REAL) { void downloadReal(j); return; }
     if (!data) return;
     if (j.format !== "csv") { toast("No modo de exemplo só o CSV é gerado de verdade."); return; }
-    const blob = new Blob(["\uFEFF" + exampleCsv(j, data)], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a"); a.href = url; a.download = `coinpag-${j.kind}-${spDayKey(new Date(j.from))}-a-${spDayKey(new Date(j.to))}.csv`; a.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    saveCsv("\uFEFF" + exampleCsv(j, data), j);
   };
-  const retry = (j: ReportJob) => setJobs((l) => (l ?? []).map((x) => (x.id === j.id ? { ...x, status: "gerando", progress: 4, requestedAt: new Date().toISOString() } : x)));
+  const retry = (j: ReportJob) => SUB_REAL ? void runReal(j.kind, j.from, j.to, j.scopeRef ?? "todas") : setJobs((l) => (l ?? []).map((x) => (x.id === j.id ? { ...x, status: "gerando", progress: 4, requestedAt: new Date().toISOString() } : x)));
   const expiresIn = (iso: string | null) => {
     if (!iso) return null;
     const d = Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000);
@@ -155,10 +235,13 @@ export default function Relatorios() {
         : <Button size="sm" icon={<RotateCw aria-hidden />} onClick={() => retry(j)}>Gerar de novo</Button> },
   ];
 
-  const bySub = data?.reports.bySub ?? [];
+  const bySub = reportData?.bySub ?? [];
+  const subCount = SUB_REAL ? serverOverview.data?.subaccounts ?? 0 : data?.subcontas.length ?? 0;
   const topSub = Math.max(1, ...bySub.map((s) => s.volume));
   const maxDay = Math.max(1, ...daily.flatMap((d) => [d.in, d.out]));
-  const top = Math.ceil(maxDay / 1e6) || 1;
+  const scale = chartScale(maxDay);
+  const top = scale.top;
+  const tickFmt = (v: number) => (v ? `${v.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}${scale.suffix}` : "0");
   const labels = daily.map((d, i) => (i === daily.length - 1 ? "hoje" : `${d.day.slice(8, 10)}/${d.day.slice(5, 7)}`));
 
   return (
@@ -179,11 +262,11 @@ export default function Relatorios() {
               ]} />
               {daily.length > 0 && (
                 <div className={hidden ? "cn-v" : undefined}>
-                  <AreaChart className="cn-only-d" labels={labels} a={daily.map((d) => d.in / 1e6)} b={daily.map((d) => d.out / 1e6)} max={top} ticks={Array.from({ length: top + 1 }, (_, i) => i)}
-                    fmt={(v) => (v ? `${v} mi` : "0")} every={range === "7" ? 1 : 5} h={280} aria={`Entradas e saídas por dia nos últimos ${range} dias`}
+                  <AreaChart className="cn-only-d" labels={labels} a={daily.map((d) => d.in / scale.unit)} b={daily.map((d) => d.out / scale.unit)} max={top} ticks={scale.ticks}
+                    fmt={tickFmt} every={range === "7" ? 1 : 5} h={280} aria={`Entradas e saídas por dia nos últimos ${range} dias`}
                     tip={(i) => [mi(daily[i]!.in), i === daily.length - 1 ? "entradas hoje" : `entradas em ${labels[i]}`]} />
-                  <AreaChart className="cn-only-m" w={340} h={220} labels={labels} a={daily.map((d) => d.in / 1e6)} b={daily.map((d) => d.out / 1e6)} max={top} ticks={[0, Math.round(top / 2), top]}
-                    fmt={(v) => (v ? `${v} mi` : "0")} every={range === "7" ? 2 : 10} aria="Entradas e saídas por dia" tip={(i) => [mi(daily[i]!.in), i === daily.length - 1 ? "entradas hoje" : labels[i]!]} />
+                  <AreaChart className="cn-only-m" w={340} h={220} labels={labels} a={daily.map((d) => d.in / scale.unit)} b={daily.map((d) => d.out / scale.unit)} max={top} ticks={scale.mobileTicks}
+                    fmt={tickFmt} every={range === "7" ? 2 : 10} aria="Entradas e saídas por dia" tip={(i) => [mi(daily[i]!.in), i === daily.length - 1 ? "entradas hoje" : labels[i]!]} />
                 </div>
               )}
             </div>
@@ -204,12 +287,12 @@ export default function Relatorios() {
                 </div>
               ))}
             </div>
-            <Link to="/subcontas" className="ox-link rp2-more">Ver as {fmtInt(data?.subcontas.length ?? 0)} subcontas</Link>
+            <Link to="/subcontas" className="ox-link rp2-more">Ver as {fmtInt(subCount)} subcontas</Link>
           </Card>
         </Grid>
 
         <Card pad aria-label="Gerar relatório">
-          <Head title="Gerar relatório" sub="Roda em segundo plano. Avisamos quando ficar pronto." />
+          <Head title="Gerar relatório" sub={SUB_REAL ? "Fica pronto em segundos e baixa sozinho. Por enquanto só em CSV." : "Roda em segundo plano. Avisamos quando ficar pronto."} />
           <div className="rp2-types" role="radiogroup" aria-label="Tipo de relatório">
             {(Object.keys(KINDS) as ReportKind[]).map((k) => (
               <button key={k} type="button" role="radio" aria-checked={kind === k} className="rp2-ty" onClick={() => setKind(k)}>
@@ -222,14 +305,14 @@ export default function Relatorios() {
           <div className="rp2-cfg">
             <Field label="Período">{(c) => <Select {...c} value={period} onValueChange={(v) => setPeriod(v as Period)} options={PERIODS} />}</Field>
             <Field label="De quem">{(c) => <Select {...c} value={scope} onValueChange={setScope} options={[{ value: "todas", label: "Todas as subcontas" }, { value: "principal", label: "Conta principal" }, ...bySub.map((s) => ({ value: s.id, label: s.name }))]} />}</Field>
-            <div className="cn-field"><span className="cn-label">Formato</span><Segmented<ReportFormat> label="Formato" value={format} onChange={setFormat} items={[{ value: "csv", label: "CSV" }, { value: "pdf", label: "PDF" }, { value: "ofx", label: "OFX", disabled: kind !== "extrato" }]} /></div>
-            <Button variant="primary" icon={<FileDown aria-hidden />} onClick={request} disabled={!jobs}>Gerar relatório</Button>
+            <div className="cn-field"><span className="cn-label">Formato</span><Segmented<ReportFormat> label="Formato" value={format} onChange={setFormat} items={[{ value: "csv", label: "CSV" }, { value: "pdf", label: "PDF", disabled: SUB_REAL }, { value: "ofx", label: "OFX", disabled: SUB_REAL || kind !== "extrato" }]} /></div>
+            <Button variant="primary" icon={<FileDown aria-hidden />} onClick={request} disabled={!shownJobs}>Gerar relatório</Button>
           </div>
         </Card>
 
         <Card aria-label="Fila e histórico">
-          <Head title="Fila e histórico" sub="Os arquivos ficam disponíveis por 7 dias." />
-          <DataTable caption="Relatórios pedidos" columns={columns} rows={jobs ?? []} rowKey={(j) => j.id} loading={!jobs} skeletonRows={4}
+          <Head title="Fila e histórico" sub={SUB_REAL ? "Pode baixar de novo por 7 dias; o arquivo é montado outra vez com os dados de agora." : "Os arquivos ficam disponíveis por 7 dias."} />
+          <DataTable caption="Relatórios pedidos" columns={columns} rows={shownJobs ?? []} rowKey={(j) => j.id} loading={!shownJobs} skeletonRows={4}
             mobileRow={(j) => ({ lead: <TileIcon icon={KINDS[j.kind].icon} tone="neutral" />, title: `${KINDS[j.kind].label}, ${FORMATS[j.format]}`, sub: `${fmtDateShort(j.from)} a ${fmtDate(j.to)}`,
               value: j.status === "pronto" ? <Button size="sm" icon={<Download aria-hidden />} onClick={() => download(j)}>Baixar</Button> : null,
               valueSub: j.status === "gerando" ? <StatusChip tone="run">Gerando, {j.progress ?? 0}%</StatusChip> : j.status === "pronto" ? undefined : <StatusChip tone={j.status === "falhou" ? "bad" : "neutral"}>{j.status === "falhou" ? "Falhou" : "Expirado"}</StatusChip> })}
