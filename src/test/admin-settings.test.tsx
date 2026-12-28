@@ -59,7 +59,7 @@ function wrap(ui: React.ReactElement) {
 }
 async function open(props: { isAdmin?: boolean; onNavigate?: (t: string) => void } = {}) {
   wrap(<SettingsCenter {...props} />);
-  await screen.findByText("Taxas da plataforma");
+  await screen.findByRole("heading", { name: "Tarifas do Pix" });
 }
 const feeInput = (group: string, label: string) => screen.getByLabelText(`${group}: ${label}`) as HTMLInputElement;
 
@@ -95,8 +95,8 @@ describe("settingsModel", () => {
 
   it("agrupa as taxas por meio de pagamento, com rótulo próprio, e deixa taxa desconhecida em outras", () => {
     const g = groupFees(parseSettings(settings()).fees);
-    expect(g.map((x) => x.title)).toEqual(["Pix", "Cartão de crédito", "Boleto", "Saque", "Outros meios", "Outras taxas"]);
-    expect(g[0].lines.map((l) => l.label)).toEqual(["Percentual por venda", "Valor fixo por venda"]);
+    expect(g.map((x) => x.title)).toEqual(["Pix recebido", "Cartão de crédito", "Boleto", "Pix enviado", "Outros meios", "Outras taxas"]);
+    expect(g[0].lines.map((l) => l.label)).toEqual(["Percentual por Pix recebido", "Valor fixo por Pix recebido"]);
     expect(g[2].lines.map((l) => l.name)).toEqual(["Taxa Boleto Percentual", "Taxa Fixa Boleto", "Taxa Boleto"]);
     expect(g[2].lines[2].label).toBe("Valor fixo de reserva");
     expect(g[5].lines[0]).toMatchObject({ name: "Taxa Antecipação", label: "Taxa Antecipação" });
@@ -144,14 +144,14 @@ describe("settingsModel", () => {
 
   it("descreve cada ação do histórico em português, com o motivo", () => {
     const h = (action: string, details: Record<string, unknown> = {}) => describeHistory({ id: "1", action, created_at: ago(1), admin_name: "Admin", details });
-    expect(h("platform_fee_update", { name: "Taxa PIX", fee_type: "percentage", from: 4.99, to: 5.99 })).toEqual({ title: "Taxa alterada", detail: "Pix, percentual: 4,99% → 5,99%", reason: null });
-    expect(h("platform_fee_update", { name: "Taxa de Saque", fee_type: "fixed", from: 5, to: 7 }).detail).toMatch(/^Saque: R\$\s5,00 → R\$\s7,00$/);
-    expect(h("custom_fees_reset", { sellers: 1, reason: " Voltar ao padrão " })).toEqual({ title: "Taxas individuais zeradas", detail: "1 seller voltou ao padrão", reason: "Voltar ao padrão" });
-    expect(h("custom_fees_reset", { sellers: 4 }).detail).toBe("4 sellers voltaram ao padrão");
+    expect(h("platform_fee_update", { name: "Taxa PIX", fee_type: "percentage", from: 4.99, to: 5.99 })).toEqual({ title: "Tarifa alterada", detail: "Pix recebido, percentual: 4,99% → 5,99%", reason: null });
+    expect(h("platform_fee_update", { name: "Taxa de Saque", fee_type: "fixed", from: 5, to: 7 }).detail).toMatch(/^Pix enviado: R\$\s5,00 → R\$\s7,00$/);
+    expect(h("custom_fees_reset", { sellers: 1, reason: " Voltar ao padrão " })).toEqual({ title: "Tarifas próprias zeradas", detail: "1 gateway voltou ao padrão", reason: "Voltar ao padrão" });
+    expect(h("custom_fees_reset", { sellers: 4 }).detail).toBe("4 gateways voltaram ao padrão");
     expect(h("max_ticket_set", { scope: "all", from: 200, to: 500 }).detail).toMatch(/para todos$/);
     expect(h("max_ticket_set", { scope: "new", from: 200, to: 500 }).detail).toMatch(/só para quem criar conta depois$/);
-    expect(h("card_release_set", { scope: "seller", from: 7, to: 15 })).toMatchObject({ title: "Prazo do cartão de um seller", detail: "D+7 → D+15" });
-    expect(h("card_release_set", { from: 7, to: 15 }).title).toBe("Prazo padrão do cartão");
+    expect(h("card_release_set", { scope: "seller", from: 7, to: 15 })).toMatchObject({ title: "Prazo do cartão de uma conta (antigo)", detail: "D+7 → D+15" });
+    expect(h("card_release_set", { from: 7, to: 15 }).title).toBe("Prazo padrão do cartão (antigo)");
     expect(h("card_release_clear", { from: 15, to: 7 }).detail).toBe("D+15 → D+7 (padrão)");
     expect(h("email_verification_set", { enabled: true }).title).toBe("Confirmação de e-mail ligada");
     expect(h("email_verification_set", { enabled: false }).title).toBe("Confirmação de e-mail desligada");
@@ -180,13 +180,16 @@ describe("Configurações: carregamento", () => {
 
   it("mostra todos os painéis e o aviso quando o cadastro não exige confirmação de e-mail", async () => {
     await open();
-    for (const t of ["Taxas da plataforma", "Liberação do cartão", "Limite por venda", "Cadastro", "Últimas mudanças", "Onde ficou o resto"]) expect(screen.getByRole("heading", { name: t })).toBeInTheDocument();
+    for (const t of ["Tarifas do Pix", "Limite por cobrança", "Cadastro", "Últimas mudanças", "Onde ficou o resto"]) expect(screen.getByRole("heading", { name: t })).toBeInTheDocument();
+    // A Sub só tem Pix: nada de cartão, boleto, prazo do cartão ou saque em cripto na tela.
+    for (const t of ["Liberação do cartão", "Cartão de crédito", "Boleto", "Outros meios"]) expect(screen.queryByRole("heading", { name: t })).toBeNull();
+    expect(screen.queryByText(/cripto/i)).toBeNull();
     expect(screen.getByText("Cadastro sem confirmação de e-mail")).toBeInTheDocument();
     expect(screen.getByRole("note")).toHaveTextContent(/receber o acesso aos cursos dele/);
-    expect(feeInput("Pix", "Percentual por venda").value).toBe("5,99");
-    expect(feeInput("Saque", "Valor por saque").value).toBe("5,00");
-    expect(screen.getByText(/3 sellers têm taxa própria/)).toBeInTheDocument();
-    expect(screen.getByText("Taxa alterada")).toBeInTheDocument();
+    expect(feeInput("Pix recebido", "Percentual por Pix recebido").value).toBe("5,99");
+    expect(feeInput("Pix enviado", "Valor por Pix enviado").value).toBe("5,00");
+    expect(screen.getByText(/3 gateways têm tarifa própria/)).toBeInTheDocument();
+    expect(screen.getByText("Tarifa alterada")).toBeInTheDocument();
     expect(screen.getByText("Motivo: Reduzir o risco de fraude")).toBeInTheDocument();
   });
 
@@ -202,10 +205,9 @@ describe("Configurações: carregamento", () => {
     handlers.get_admin_settings = () => ({ data: settings({ history: [], individual_fee_sellers: 0, release: { global_days: 7, updated_at: null, updated_by: null, overrides_total: 0, overrides: [] }, max_ticket: { value: 10000, configured: false, updated_at: null, updated_by: null, individual: 0 } }), error: null });
     await open();
     expect(screen.getByText(/Nenhuma mudança feita por aqui ainda/)).toBeInTheDocument();
-    expect(screen.getByText("Todos seguem D+7.")).toBeInTheDocument();
-    expect(screen.getByText(/Nenhum seller tem taxa própria/)).toBeInTheDocument();
+    expect(screen.getByText(/Nenhuma gateway tem tarifa própria/)).toBeInTheDocument();
     expect(screen.getByText("Valor de fábrica, ainda não alterado.")).toBeInTheDocument();
-    expect(screen.getByText(/Nenhum seller tem limite próprio/)).toBeInTheDocument();
+    expect(screen.getByText(/Nenhuma gateway tem limite próprio/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Voltar todos ao padrão/ })).toBeDisabled();
   });
 
@@ -214,10 +216,10 @@ describe("Configurações: carregamento", () => {
     wrap(<SettingsCenter />);
     expect(await screen.findByText("Não foi possível carregar as configurações.")).toBeInTheDocument();
     expect(screen.getByText("Não foi possível carregar")).toBeInTheDocument();
-    expect(screen.queryByText("Taxas da plataforma")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Tarifas do Pix" })).toBeNull();
     handlers.get_admin_settings = () => ({ data: settings(), error: null });
     fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
-    expect(await screen.findByText("Taxas da plataforma")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Tarifas do Pix" })).toBeInTheDocument();
   });
 
   it("resposta em formato inesperado vira erro", async () => {
@@ -229,11 +231,12 @@ describe("Configurações: carregamento", () => {
   it("os atalhos levam às outras abas", async () => {
     const go = vi.fn();
     await open({ onNavigate: go });
-    fireEvent.click(screen.getByRole("button", { name: /Aprovação manual de saques e reembolsos/ }));
-    fireEvent.click(screen.getByRole("button", { name: /Pausar saques ou o checkout/ }));
-    fireEvent.click(screen.getByRole("button", { name: /Avisos para os sellers/ }));
-    fireEvent.click(screen.getByRole("button", { name: /Taxa e limite de um seller só/ }));
-    expect(go.mock.calls.map((c) => c[0])).toEqual(["refund-approvals", "tools", "notifications", "sellers"]);
+    fireEvent.click(screen.getByRole("button", { name: /Aprovação manual de saques e devoluções/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Pausar saques ou cobranças/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Avisos para as gateways/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Tarifa própria de uma gateway/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Limites, prazo D\+N e reserva/ }));
+    expect(go.mock.calls.map((c) => c[0])).toEqual(["refund-approvals", "tools", "notifications", "sellers", "limits"]);
   });
 });
 
@@ -241,35 +244,35 @@ describe("Configurações: taxas", () => {
   it("só oferece Salvar depois de mudar o valor", async () => {
     await open();
     expect(screen.queryByRole("button", { name: "Salvar" })).toBeNull();
-    fireEvent.change(feeInput("Pix", "Percentual por venda"), { target: { value: "4,99" } });
+    fireEvent.change(feeInput("Pix recebido", "Percentual por Pix recebido"), { target: { value: "4,99" } });
     expect(screen.getByRole("button", { name: "Salvar" })).toBeInTheDocument();
-    fireEvent.change(feeInput("Pix", "Percentual por venda"), { target: { value: "5,99" } });
+    fireEvent.change(feeInput("Pix recebido", "Percentual por Pix recebido"), { target: { value: "5,99" } });
     expect(screen.queryByRole("button", { name: "Salvar" })).toBeNull();
   });
 
   it("salva pelo servidor depois de confirmar a senha, com o texto do que muda, e recarrega", async () => {
     await open();
-    fireEvent.change(feeInput("Pix", "Percentual por venda"), { target: { value: "4,99" } });
+    fireEvent.change(feeInput("Pix recebido", "Percentual por Pix recebido"), { target: { value: "4,99" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
     await waitFor(() => expect(calls("admin_set_platform_fee")).toHaveLength(1));
     expect(calls("admin_set_platform_fee")[0]).toEqual({ _id: "f1", _value: 4.99 });
-    expect(confirmSpy.mock.calls[0][0]).toBe("Pix, percentual: de 5,99% para 4,99%. Vale para os sellers sem taxa própria.");
+    expect(confirmSpy.mock.calls[0][0]).toBe("Pix recebido, percentual: de 5,99% para 4,99%. Vale para as gateways sem tarifa própria.");
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Taxa salva."));
     await waitFor(() => expect(calls("get_admin_settings").length).toBeGreaterThan(1));
   });
 
-  it("a taxa de saque avisa que vale para os próximos saques", async () => {
+  it("a tarifa do Pix enviado avisa que vale para os próximos envios e saques", async () => {
     await open();
-    fireEvent.change(feeInput("Saque", "Valor por saque"), { target: { value: "7" } });
+    fireEvent.change(feeInput("Pix enviado", "Valor por Pix enviado"), { target: { value: "7" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
     await waitFor(() => expect(calls("admin_set_platform_fee")).toHaveLength(1));
     expect(calls("admin_set_platform_fee")[0]).toEqual({ _id: "f8", _value: 7 });
-    expect(confirmSpy.mock.calls[0][0]).toMatch(/Vale para os próximos saques\.$/);
+    expect(confirmSpy.mock.calls[0][0]).toMatch(/Vale para os próximos envios e saques\.$/);
   });
 
   it("valor inválido mostra o erro na hora de sair do campo e nunca chama o servidor", async () => {
     await open();
-    const input = feeInput("Pix", "Percentual por venda");
+    const input = feeInput("Pix recebido", "Percentual por Pix recebido");
     fireEvent.change(input, { target: { value: "abc" } });
     fireEvent.blur(input);
     expect(await screen.findByRole("alert")).toHaveTextContent("Use só números, com até 2 casas decimais.");
@@ -285,10 +288,10 @@ describe("Configurações: taxas", () => {
   it("erro do servidor na hora de salvar aparece em aviso e o valor digitado continua", async () => {
     handlers.admin_set_platform_fee = () => ({ data: null, error: { message: "reautenticação necessária: confirme sua senha" } });
     await open();
-    fireEvent.change(feeInput("Cartão de crédito", "Percentual por venda"), { target: { value: "6,5" } });
+    fireEvent.change(feeInput("Pix recebido", "Valor fixo por Pix recebido"), { target: { value: "0,5" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
-    expect(feeInput("Cartão de crédito", "Percentual por venda").value).toBe("6,5");
+    expect(feeInput("Pix recebido", "Valor fixo por Pix recebido").value).toBe("0,5");
     expect(screen.getByRole("button", { name: "Salvar" })).toBeInTheDocument();
   });
 
@@ -297,18 +300,18 @@ describe("Configurações: taxas", () => {
     fireEvent.click(screen.getByRole("button", { name: /Voltar todos ao padrão/ }));
     const dlg = await screen.findByRole("dialog");
     expect(within(dlg).getByText("Voltar todos ao padrão?")).toBeInTheDocument();
-    expect(within(dlg).getByText("3 sellers com taxa própria")).toBeInTheDocument();
+    expect(within(dlg).getByText("3 gateways com tarifa própria")).toBeInTheDocument();
     fireEvent.click(within(dlg).getByRole("button", { name: "Voltar ao padrão" }));
     expect(await within(dlg).findByText("Escreva o motivo (mínimo 5 caracteres).")).toBeInTheDocument();
     expect(calls("admin_reset_custom_fees")).toHaveLength(0);
     fireEvent.change(within(dlg).getByLabelText("Motivo"), { target: { value: "ok" } });
     fireEvent.click(within(dlg).getByRole("button", { name: "Voltar ao padrão" }));
     expect(calls("admin_reset_custom_fees")).toHaveLength(0);
-    fireEvent.click(within(dlg).getByRole("button", { name: "Voltar ao padrão da plataforma" }));
+    fireEvent.click(within(dlg).getByRole("button", { name: "Voltar ao padrão da Sub" }));
     fireEvent.click(within(dlg).getByRole("button", { name: "Voltar ao padrão" }));
     await waitFor(() => expect(calls("admin_reset_custom_fees")).toHaveLength(1));
-    expect(calls("admin_reset_custom_fees")[0]).toEqual({ _reason: "Voltar ao padrão da plataforma" });
-    expect(confirmSpy.mock.calls[0][0]).toMatch(/Zerar as taxas individuais de 3 sellers/);
+    expect(calls("admin_reset_custom_fees")[0]).toEqual({ _reason: "Voltar ao padrão da Sub" });
+    expect(confirmSpy.mock.calls[0][0]).toMatch(/Zerar as tarifas próprias de 3 gateways/);
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
@@ -326,108 +329,6 @@ describe("Configurações: taxas", () => {
   });
 });
 
-describe("Configurações: liberação do cartão", () => {
-  it("destaca o prazo atual e não faz nada ao clicar nele", async () => {
-    await open();
-    const g = screen.getByRole("group", { name: "Prazo padrão do cartão" });
-    expect(within(g).getByRole("button", { name: "D+7" })).toHaveAttribute("aria-pressed", "true");
-    expect(within(g).getByRole("button", { name: "D+15" })).toHaveAttribute("aria-pressed", "false");
-    fireEvent.click(within(g).getByRole("button", { name: "D+7" }));
-    expect(screen.queryByRole("dialog")).toBeNull();
-  });
-
-  it("muda o prazo padrão com motivo e diz que vale só para as próximas vendas", async () => {
-    await open();
-    fireEvent.click(within(screen.getByRole("group", { name: "Prazo padrão do cartão" })).getByRole("button", { name: "D+15" }));
-    const dlg = await screen.findByRole("dialog");
-    expect(within(dlg).getByText("D+7 → D+15")).toBeInTheDocument();
-    expect(within(dlg).getByText(/ficam retidas por 15 dias/)).toBeInTheDocument();
-    fireEvent.change(within(dlg).getByLabelText("Motivo"), { target: { value: "Reduzir o risco" } });
-    fireEvent.click(within(dlg).getByRole("button", { name: "Mudar prazo" }));
-    await waitFor(() => expect(calls("admin_set_card_release")).toHaveLength(1));
-    expect(calls("admin_set_card_release")[0]).toEqual({ _user_id: null, _days: 15, _reason: "Reduzir o risco" });
-    expect(confirmSpy.mock.calls[0][0]).toMatch(/de D\+7 para D\+15/);
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Prazo padrão agora é D+15."));
-  });
-
-  it("D+1 fala 'dia' no singular", async () => {
-    await open();
-    fireEvent.click(within(screen.getByRole("group", { name: "Prazo padrão do cartão" })).getByRole("button", { name: "D+1" }));
-    expect(await screen.findByText(/ficam retidas por 1 dia\./)).toBeInTheDocument();
-  });
-
-  it("lista as exceções com o prazo de cada seller", async () => {
-    await open();
-    expect(screen.getByText("2 sellers têm prazo próprio.")).toBeInTheDocument();
-    expect(screen.getByLabelText("Prazo de Marina Duarte: D+15")).toBeInTheDocument();
-    expect(screen.getByLabelText("Prazo de Loja do Caio: D+1")).toBeInTheDocument();
-  });
-
-  it("remove a exceção de um seller com motivo", async () => {
-    await open();
-    fireEvent.click(screen.getByRole("button", { name: "Remover prazo de Marina Duarte" }));
-    const dlg = await screen.findByRole("dialog");
-    expect(within(dlg).getByText("Remover o prazo próprio?")).toBeInTheDocument();
-    expect(within(dlg).getByText(/volta ao prazo padrão \(D\+7\)/)).toBeInTheDocument();
-    fireEvent.change(within(dlg).getByLabelText("Motivo"), { target: { value: "Voltar ao padrão" } });
-    fireEvent.click(within(dlg).getByRole("button", { name: "Remover prazo" }));
-    await waitFor(() => expect(calls("admin_clear_card_release")).toHaveLength(1));
-    expect(calls("admin_clear_card_release")[0]).toEqual({ _user_id: "s1", _reason: "Voltar ao padrão" });
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Prazo próprio removido. O seller foi avisado."));
-  });
-
-  it("altera a exceção de um seller sem precisar buscar de novo", async () => {
-    await open();
-    fireEvent.click(screen.getByRole("button", { name: "Alterar prazo de Loja do Caio" }));
-    const dlg = await screen.findByRole("dialog");
-    expect(within(dlg).getByText("Loja do Caio")).toBeInTheDocument();
-    expect(within(dlg).getByRole("button", { name: "D+1" })).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(within(dlg).getByRole("button", { name: "D+30" }));
-    fireEvent.change(within(dlg).getByLabelText("Motivo"), { target: { value: "Seller de alto risco" } });
-    fireEvent.click(within(dlg).getByRole("button", { name: "Salvar prazo" }));
-    await waitFor(() => expect(calls("admin_set_card_release")).toHaveLength(1));
-    expect(calls("admin_set_card_release")[0]).toEqual({ _user_id: "s2", _days: 30, _reason: "Seller de alto risco" });
-  });
-
-  it("adiciona uma exceção: busca o seller no servidor, escolhe o prazo e envia", async () => {
-    handlers.admin_search_sellers = () => ({ data: [{ user_id: "s9", name: "Nova Loja", email: "nova@exemplo.com" }], error: null });
-    await open();
-    fireEvent.click(screen.getByRole("button", { name: "Adicionar exceção" }));
-    const dlg = await screen.findByRole("dialog");
-    fireEvent.click(within(dlg).getByRole("button", { name: "Salvar prazo" }));
-    expect(await within(dlg).findByText("Escolha o seller.")).toBeInTheDocument();
-    expect(calls("admin_set_card_release")).toHaveLength(0);
-    fireEvent.change(within(dlg).getByLabelText("Seller"), { target: { value: "n" } });
-    expect(calls("admin_search_sellers")).toHaveLength(0);
-    fireEvent.change(within(dlg).getByLabelText("Seller"), { target: { value: "nov" } });
-    fireEvent.click(await within(dlg).findByRole("button", { name: /Nova Loja/ }));
-    expect(calls("admin_search_sellers").at(-1)).toEqual({ _query: "nov" });
-    fireEvent.click(within(dlg).getByRole("button", { name: "Salvar prazo" }));
-    expect(await within(dlg).findByText("Escolha o prazo.")).toBeInTheDocument();
-    fireEvent.click(within(dlg).getByRole("button", { name: "D+15" }));
-    fireEvent.change(within(dlg).getByLabelText("Motivo"), { target: { value: "Primeiras vendas altas" } });
-    fireEvent.click(within(dlg).getByRole("button", { name: "Salvar prazo" }));
-    await waitFor(() => expect(calls("admin_set_card_release")).toHaveLength(1));
-    expect(calls("admin_set_card_release")[0]).toEqual({ _user_id: "s9", _days: 15, _reason: "Primeiras vendas altas" });
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Prazo de Nova Loja agora é D+15. O seller foi avisado."));
-  });
-
-  it("busca sem resultado avisa e deixa tentar de novo", async () => {
-    handlers.admin_search_sellers = () => ({ data: [], error: null });
-    await open();
-    fireEvent.click(screen.getByRole("button", { name: "Adicionar exceção" }));
-    const dlg = await screen.findByRole("dialog");
-    fireEvent.change(within(dlg).getByLabelText("Seller"), { target: { value: "zzz" } });
-    expect(await within(dlg).findByText(/Nenhuma conta encontrada para “zzz”/)).toBeInTheDocument();
-  });
-
-  it("avisa quando só parte das exceções está na lista", async () => {
-    handlers.get_admin_settings = () => ({ data: settings({ release: { ...settings().release, overrides_total: 60 } }), error: null });
-    await open();
-    expect(screen.getByText("Mostrando os 2 mais recentes de 60.")).toBeInTheDocument();
-  });
-});
-
 describe("Configurações: limite por venda", () => {
   const openTicket = async () => {
     await open();
@@ -438,12 +339,12 @@ describe("Configurações: limite por venda", () => {
   it("mostra o limite atual, quem tem limite próprio e começa com 'só para quem criar conta depois'", async () => {
     await open();
     expect(screen.getByLabelText("R$ 200,00")).toBeInTheDocument();
-    expect(screen.getByText(/2 sellers têm limite próprio/)).toBeInTheDocument();
+    expect(screen.getByText(/2 gateways têm limite próprio/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Alterar limite" }));
     const dlg = await screen.findByRole("dialog");
     expect((within(dlg).getByLabelText("Novo limite") as HTMLInputElement).value).toBe("200,00");
     expect(within(dlg).getByRole("radio", { name: /Só para quem criar conta depois/ })).toBeChecked();
-    expect(within(dlg).getByText("Apaga 2 limites individuais.")).toBeInTheDocument();
+    expect(within(dlg).getByText("Apaga 2 limites próprios.")).toBeInTheDocument();
   });
 
   it("não deixa salvar o mesmo limite, nem sem motivo", async () => {
@@ -473,13 +374,13 @@ describe("Configurações: limite por venda", () => {
 
   it("'para todos' avisa que apaga os limites individuais e deixa repetir o valor", async () => {
     const dlg = await openTicket();
-    fireEvent.click(within(dlg).getByRole("radio", { name: /Para todos os sellers/ }));
+    fireEvent.click(within(dlg).getByRole("radio", { name: /Para todas as gateways/ }));
     fireEvent.change(within(dlg).getByLabelText("Motivo"), { target: { value: "Padronizar para todos" } });
     fireEvent.click(within(dlg).getByRole("button", { name: "Salvar limite" }));
     await waitFor(() => expect(calls("admin_set_max_ticket")).toHaveLength(1));
     expect(calls("admin_set_max_ticket")[0]).toEqual({ _value: 200, _scope: "all", _reason: "Padronizar para todos" });
-    expect(confirmSpy.mock.calls[0][0]).toMatch(/para todos os sellers \(limites individuais são apagados\)/);
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Limite aplicado a todos os sellers."));
+    expect(confirmSpy.mock.calls[0][0]).toMatch(/para todas as gateways \(limites próprios são apagados\)/);
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Limite aplicado a todas as gateways."));
   });
 
   it("recusa limite acima do teto", async () => {

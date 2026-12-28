@@ -16,7 +16,7 @@ export function TicketPanel({ data }: { data: SettingsData }) {
     <Card id="st-limite" className="st-sec st-ticket">
       <div className="st-ticket-top">
         <IconChip tone="sky"><Ticket /></IconChip>
-        <h2 className="cn-h2">Limite por venda</h2>
+        <h2 className="cn-h2">Limite por cobrança</h2>
         <Button size="sm" variant="soft" icon={<Pencil />} onClick={() => setOpen(true)} className="st-ticket-btn">Alterar limite</Button>
       </div>
       <div className="st-ticket-value">
@@ -26,10 +26,10 @@ export function TicketPanel({ data }: { data: SettingsData }) {
         </p>
       </div>
       <p className="cn-small cn-muted st-ticket-note">
-        É o maior valor que uma venda pode ter para quem não tem limite próprio.{" "}
+        É o maior valor que uma cobrança Pix pode ter para quem não tem limite próprio.{" "}
         {t.individual > 0
-          ? `${t.individual} ${t.individual === 1 ? "seller tem" : "sellers têm"} limite próprio, definido em Sellers.`
-          : "Nenhum seller tem limite próprio."}
+          ? `${t.individual} ${t.individual === 1 ? "gateway tem" : "gateways têm"} limite próprio, definido na ficha da gateway.`
+          : "Nenhuma gateway tem limite próprio."}
       </p>
       <TicketDialog open={open} onClose={() => setOpen(false)} data={data} />
     </Card>
@@ -48,14 +48,14 @@ function TicketDialog({ open, onClose, data }: { open: boolean; onClose: () => v
   const problem = checkTicket(value > 0 ? value : null) ?? (value === cur.value && scope === "new" ? "Esse já é o limite atual." : null);
 
   return (
-    <ReasonDialog open={open} onClose={onClose} icon={<Ticket />} title="Alterar o limite por venda"
+    <ReasonDialog open={open} onClose={onClose} icon={<Ticket />} title="Alterar o limite por cobrança"
       subtitle={`Hoje: ${brl(cur.value)}`} confirmLabel="Salvar limite" reason="required" presets={REASON_PRESETS.ticket}
       extraProblem={problem} onTouched={() => setShown(true)}
-      confirmText={`Limite por venda: de ${brl(cur.value)} para ${brl(value)}, ${scope === "all" ? "para todos os sellers (limites individuais são apagados)" : "só para quem criar conta depois"}.`}
+      confirmText={`Limite por cobrança: de ${brl(cur.value)} para ${brl(value)}, ${scope === "all" ? "para todas as gateways (limites próprios são apagados)" : "só para quem criar conta depois"}.`}
       onSubmit={async (reason) => {
         const r = await callRpc("admin_set_max_ticket", { _value: value, _scope: scope, _reason: reason }) as { sellers_kept?: number; overrides_cleared?: number } | null;
         const kept = r?.sellers_kept ?? 0;
-        toast.success(scope === "all" ? "Limite aplicado a todos os sellers." : kept > 0 ? `Novo limite salvo. ${kept} ${kept === 1 ? "conta existente continua" : "contas existentes continuam"} com ${brl(cur.value)}.` : "Novo limite salvo.");
+        toast.success(scope === "all" ? "Limite aplicado a todas as gateways." : kept > 0 ? `Novo limite salvo. ${kept} ${kept === 1 ? "conta existente continua" : "contas existentes continuam"} com ${brl(cur.value)}.` : "Novo limite salvo.");
         await qc.invalidateQueries({ queryKey: SETTINGS_KEY });
       }}>
       <Field label="Novo limite" error={shown && problem ? problem : undefined} hint={`Entre ${brl(1)} e ${brl(1_000_000)}.`}>

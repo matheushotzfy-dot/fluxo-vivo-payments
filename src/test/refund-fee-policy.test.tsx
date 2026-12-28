@@ -29,10 +29,10 @@ describe("taxa da plataforma no reembolso", () => {
   it("mostra a regra atual e quem paga o quê", async () => {
     rpc.mockResolvedValue({ data: { return_fee: false, updated_at: null, updated_by: null, dispute_return_fee: true }, error: null });
     wrap(<RefundFeePanel />);
-    const sw = await screen.findByRole("switch", { name: "Devolver a nossa taxa quando a venda é reembolsada" });
+    const sw = await screen.findByRole("switch", { name: "Devolver a nossa tarifa quando o Pix é devolvido" });
     expect(sw).toHaveAttribute("aria-checked", "false");
-    expect(screen.getByText(/a plataforma fica com a taxa/)).toBeInTheDocument();
-    expect(screen.getByRole("switch", { name: "Devolver a nossa taxa em MED e chargeback" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByText(/a Sub fica com a tarifa/)).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Devolver a nossa tarifa no MED" })).toHaveAttribute("aria-checked", "true");
     expect(rpc).toHaveBeenCalledWith("get_refund_fee_policy", {});
   });
 

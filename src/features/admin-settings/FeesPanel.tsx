@@ -18,13 +18,16 @@ const GROUP_LOOK: Record<FeeGroupId, { tone: ChipTone; icon: ReactNode }> = {
   extra: { tone: "sky", icon: <Percent /> },
 };
 
+const SUB_HIDDEN = new Set<FeeGroupId>(["card", "boleto", "other"]);
+
 /** Taxas da plataforma: uma coluna por forma de pagamento, cada taxa com o próprio campo e o "Salvar" que só aparece quando muda. */
 export function FeesPanel({ data }: { data: SettingsData }) {
-  const groups = groupFees(data.fees);
+  // A Sub só tem Pix: as linhas antigas de cartão, boleto e "outros meios" ficam no banco, mas não aparecem nem são cobradas.
+  const groups = groupFees(data.fees).filter((g) => !SUB_HIDDEN.has(g.id));
   return (
     <Card id="st-taxas" className="st-sec">
-      <CardHead title="Taxas da plataforma"
-        description="Valem para todo seller que não tem taxa própria e aparecem para ele em Taxas e prazos. A taxa de saque já vale nos próximos saques. As taxas de venda passam a ser cobradas quando o checkout tiver adquirente." />
+      <CardHead title="Tarifas do Pix"
+        description="Valem para toda gateway que não tem tarifa própria e aparecem para ela em Taxas e limites. A do Pix recebido sai de cada cobrança paga; a do Pix enviado, de cada envio e saque. Mudança vale do próximo Pix em diante." />
       <div className="st-body">
         {groups.length === 0 ? (
           <p className="cn-small cn-muted">Nenhuma taxa cadastrada.</p>
@@ -45,7 +48,7 @@ export function FeesPanel({ data }: { data: SettingsData }) {
   );
 }
 
-/** Quem tem taxa própria (definida na ficha do seller ou por gerente) e o botão de voltar todos ao padrão. */
+/** Quem tem taxa própria (definida na ficha da gateway ou por gerente) e o botão de voltar todos ao padrão. */
 export function CustomFeesPanel({ data }: { data: SettingsData }) {
   const [resetOpen, setResetOpen] = useState(false);
   const n = data.individualFeeSellers;
@@ -55,14 +58,14 @@ export function CustomFeesPanel({ data }: { data: SettingsData }) {
         <div className="st-split-num" data-zero={n === 0 || undefined}>
           <IconChip tone={n === 0 ? "slate" : "amber"}><Users /></IconChip>
           <b className="cn-num">{n}</b>
-          <span>{n === 1 ? "seller com taxa própria" : "sellers com taxa própria"}</span>
+          <span>{n === 1 ? "gateway com tarifa própria" : "gateways com tarifa própria"}</span>
         </div>
         <div className="st-split-main">
-          <h2 className="cn-h2">Taxas individuais</h2>
+          <h2 className="cn-h2">Tarifas próprias</h2>
           <p className="cn-small cn-muted">
             {n === 0
-              ? "Nenhum seller tem taxa própria: todos pagam as taxas acima."
-              : <>{n === 1 ? "1 seller tem taxa própria" : `${n} sellers têm taxa própria`}. Ela vale no lugar das taxas acima, até você tirar. Para mudar a de um seller só, abra a ficha dele em Sellers.</>}
+              ? "Nenhuma gateway tem tarifa própria: todas pagam as tarifas acima."
+              : <>{n === 1 ? "1 gateway tem tarifa própria" : `${n} gateways têm tarifa própria`}. Ela vale no lugar das tarifas acima, até você tirar. Para mudar a de uma gateway só, abra a ficha dela em Gateways clientes.</>}
           </p>
         </div>
         <Button icon={<RotateCcw />} disabled={n === 0} onClick={() => setResetOpen(true)} className="st-split-btn">Voltar todos ao padrão</Button>
@@ -89,7 +92,7 @@ function FeeField({ fee, group }: { fee: FeeLine; group: string }) {
     setShown(true);
     if (!("value" in res) || res.value === fee.value) return;
     const to = res.value;
-    const effect = fee.name === "Taxa de Saque" ? "Vale para os próximos saques." : "Vale para os sellers sem taxa própria.";
+    const effect = fee.name === "Taxa de Saque" ? "Vale para os próximos envios e saques." : "Vale para as gateways sem tarifa própria.";
     sensitive.confirm(`${feeShortName(fee.name)}: de ${fmtFee(fee.fee_type, fee.value)} para ${fmtFee(fee.fee_type, to)}. ${effect}`, async () => {
       setBusy(true);
       try {
@@ -125,16 +128,16 @@ function ResetFeesDialog({ open, onClose, count }: { open: boolean; onClose: () 
   const qc = useQueryClient();
   return (
     <ReasonDialog open={open} onClose={onClose} icon={<RotateCcw />} title="Voltar todos ao padrão?"
-      subtitle={`${count} ${count === 1 ? "seller com taxa própria" : "sellers com taxa própria"}`}
+      subtitle={`${count} ${count === 1 ? "gateway com tarifa própria" : "gateways com tarifa própria"}`}
       confirmLabel="Voltar ao padrão" danger reason="required" presets={REASON_PRESETS.fees}
-      confirmText={`Zerar as taxas individuais de ${count} ${count === 1 ? "seller" : "sellers"}: todos passam a pagar as taxas da plataforma.`}
+      confirmText={`Zerar as tarifas próprias de ${count} ${count === 1 ? "gateway" : "gateways"}: todas passam a pagar as tarifas da Sub.`}
       onSubmit={async (reason) => {
         await callRpc("admin_reset_custom_fees", { _reason: reason });
-        toast.success(count === 1 ? "Taxa individual removida. O seller foi avisado." : "Taxas individuais removidas. Os sellers foram avisados.");
+        toast.success(count === 1 ? "Tarifa própria removida. A gateway foi avisada." : "Tarifas próprias removidas. As gateways foram avisadas.");
         await qc.invalidateQueries({ queryKey: SETTINGS_KEY });
       }}>
       <p className="st-dlg-text">
-        {count === 1 ? "O seller" : "Os sellers"} passa{count === 1 ? "" : "m"} a pagar as taxas da plataforma e {count === 1 ? "é avisado" : "são avisados"}. Isso inclui taxas que gerentes definiram. O limite de ticket individual não muda.
+        {count === 1 ? "A gateway" : "As gateways"} passa{count === 1 ? "" : "m"} a pagar as tarifas da Sub e {count === 1 ? "é avisada" : "são avisadas"}. Isso inclui tarifas que gerentes definiram. O limite por cobrança próprio não muda.
       </p>
     </ReasonDialog>
   );

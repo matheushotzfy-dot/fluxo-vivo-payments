@@ -53,20 +53,20 @@ interface FeeMeta { group: FeeGroupId; label: string; short: string; hint?: stri
 
 // Os nomes são o contrato com o banco (o gatilho do saque e `split_transaction_fee` procuram por eles): a tela só troca o valor.
 const FEE_META: Record<string, FeeMeta> = {
-  "Taxa PIX": { group: "pix", label: "Percentual por venda", short: "Pix, percentual" },
-  "Taxa Fixa PIX": { group: "pix", label: "Valor fixo por venda", short: "Pix, valor fixo" },
+  "Taxa PIX": { group: "pix", label: "Percentual por Pix recebido", short: "Pix recebido, percentual" },
+  "Taxa Fixa PIX": { group: "pix", label: "Valor fixo por Pix recebido", short: "Pix recebido, valor fixo" },
   "Taxa Cartão": { group: "card", label: "Percentual por venda", short: "Cartão, percentual" },
   "Taxa Fixa Cartão": { group: "card", label: "Valor fixo por venda", short: "Cartão, valor fixo" },
   "Taxa Boleto Percentual": { group: "boleto", label: "Percentual por venda", short: "Boleto, percentual" },
   "Taxa Fixa Boleto": { group: "boleto", label: "Valor fixo por venda", short: "Boleto, valor fixo" },
   "Taxa Boleto": { group: "boleto", label: "Valor fixo de reserva", short: "Boleto, valor fixo de reserva", hint: "Só vale quando o valor fixo por venda não existe." },
-  "Taxa de Saque": { group: "withdrawal", label: "Valor por saque", short: "Saque", hint: "Descontado de cada saque pedido a partir de agora." },
+  "Taxa de Saque": { group: "withdrawal", label: "Valor por Pix enviado", short: "Pix enviado", hint: "Descontado de cada envio e saque pedido a partir de agora." },
   "Taxa Fixa por Transação": { group: "other", label: "Valor fixo por venda", short: "Outros meios, valor fixo", hint: "Para vendas que não são Pix, cartão nem boleto." },
 };
 
 export const FEE_GROUPS: { id: FeeGroupId; title: string }[] = [
-  { id: "pix", title: "Pix" }, { id: "card", title: "Cartão de crédito" }, { id: "boleto", title: "Boleto" },
-  { id: "withdrawal", title: "Saque" }, { id: "other", title: "Outros meios" }, { id: "extra", title: "Outras taxas" },
+  { id: "pix", title: "Pix recebido" }, { id: "card", title: "Cartão de crédito" }, { id: "boleto", title: "Boleto" },
+  { id: "withdrawal", title: "Pix enviado" }, { id: "other", title: "Outros meios" }, { id: "extra", title: "Outras taxas" },
 ];
 
 export interface FeeLine extends FeeRow { label: string; hint?: string }
@@ -114,7 +114,7 @@ export function checkTicket(value: number | null): string | null {
 export type TicketScope = "new" | "all";
 export const TICKET_SCOPES: { value: TicketScope; title: string; hint: (current: number, individual: number) => string }[] = [
   { value: "new", title: "Só para quem criar conta depois", hint: (cur) => `Quem já tem conta continua com ${brl(cur)}.` },
-  { value: "all", title: "Para todos os sellers", hint: (_c, ind) => (ind > 0 ? `Apaga ${ind} ${ind === 1 ? "limite individual" : "limites individuais"}.` : "Ninguém tem limite individual hoje.") },
+  { value: "all", title: "Para todas as gateways", hint: (_c, ind) => (ind > 0 ? `Apaga ${ind} ${ind === 1 ? "limite próprio" : "limites próprios"}.` : "Ninguém tem limite próprio hoje.") },
 ];
 
 /* ───────── prazo do cartão ───────── */
@@ -128,8 +128,8 @@ export const REASON_MIN = 5;
 export const checkReason = (text: string): string | null => (text.trim().length < REASON_MIN ? "Escreva o motivo (mínimo 5 caracteres)." : null);
 
 export const REASON_PRESETS = {
-  fees: ["Acordo comercial com os sellers", "Voltar ao padrão da plataforma"],
-  ticket: ["Reduzir o risco de fraude", "Liberar vendas de ticket mais alto", "Padronizar para todos"],
+  fees: ["Acordo comercial com as gateways", "Voltar ao padrão da Sub"],
+  ticket: ["Reduzir o risco de fraude", "Liberar cobranças de valor mais alto", "Padronizar para todas"],
   release: ["Reduzir o risco de chargeback", "Seller com histórico limpo", "Voltar ao padrão"],
   email: ["Ainda sem envio de e-mail configurado", "Teste interno"],
 } as const;
@@ -145,16 +145,16 @@ export function describeHistory(h: HistoryItem): HistoryLine {
   switch (h.action) {
     case "platform_fee_update": {
       const kind: FeeKind = x.fee_type === "percentage" ? "percentage" : "fixed";
-      return { title: "Taxa alterada", detail: `${feeShortName(String(x.name ?? "Taxa"))}: ${fmtFee(kind, num(x.from))} → ${fmtFee(kind, num(x.to))}`, reason };
+      return { title: "Tarifa alterada", detail: `${feeShortName(String(x.name ?? "Taxa"))}: ${fmtFee(kind, num(x.from))} → ${fmtFee(kind, num(x.to))}`, reason };
     }
     case "custom_fees_reset": {
       const n = num(x.sellers);
-      return { title: "Taxas individuais zeradas", detail: `${n} ${n === 1 ? "seller voltou" : "sellers voltaram"} ao padrão`, reason };
+      return { title: "Tarifas próprias zeradas", detail: `${n} ${n === 1 ? "gateway voltou" : "gateways voltaram"} ao padrão`, reason };
     }
     case "max_ticket_set":
       return { title: "Limite de ticket alterado", detail: `${brl(num(x.from))} → ${brl(num(x.to))}, ${x.scope === "all" ? "para todos" : "só para quem criar conta depois"}`, reason };
     case "card_release_set":
-      return { title: x.scope === "seller" ? "Prazo do cartão de um seller" : "Prazo padrão do cartão", detail: `${releaseLabel(num(x.from))} → ${releaseLabel(num(x.to))}`, reason };
+      return { title: x.scope === "seller" ? "Prazo do cartão de uma conta (antigo)" : "Prazo padrão do cartão (antigo)", detail: `${releaseLabel(num(x.from))} → ${releaseLabel(num(x.to))}`, reason };
     case "card_release_clear":
       return { title: "Prazo individual removido", detail: `${releaseLabel(num(x.from))} → ${releaseLabel(num(x.to))} (padrão)`, reason };
     case "email_verification_set":

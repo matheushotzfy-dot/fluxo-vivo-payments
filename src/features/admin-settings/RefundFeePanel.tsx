@@ -36,22 +36,22 @@ const RULES: Record<RuleId, {
   askOn: string; askOff: string; doneOn: string; doneOff: string; presetOn: string; presetOff: string;
 }> = {
   refund: {
-    label: "Devolver a nossa taxa quando a venda é reembolsada",
-    on: "Ligado: o seller devolve só o que recebeu e a plataforma abre mão da taxa da parte reembolsada.",
-    off: "Desligado: a plataforma fica com a taxa e o seller devolve o valor inteiro do reembolso.",
-    rpc: "admin_set_refund_fee_policy", scope: "num reembolso total",
-    askOn: "Voltar a devolver a taxa no reembolso?", askOff: "Ficar com a taxa no reembolso?",
-    doneOn: "A taxa volta a ser devolvida no reembolso.", doneOff: "A plataforma passa a ficar com a taxa no reembolso.",
-    presetOn: "Política de reembolso mais leve para o seller", presetOff: "Cobrir o custo da operação em vendas reembolsadas",
+    label: "Devolver a nossa tarifa quando o Pix é devolvido",
+    on: "Ligado: a gateway devolve só o que recebeu e a Sub abre mão da tarifa da parte devolvida.",
+    off: "Desligado: a Sub fica com a tarifa e a gateway devolve o valor inteiro.",
+    rpc: "admin_set_refund_fee_policy", scope: "numa devolução total",
+    askOn: "Voltar a devolver a tarifa na devolução?", askOff: "Ficar com a tarifa na devolução?",
+    doneOn: "A tarifa volta a ser devolvida na devolução.", doneOff: "A Sub passa a ficar com a tarifa na devolução.",
+    presetOn: "Política de devolução mais leve para a gateway", presetOff: "Cobrir o custo da operação em Pix devolvidos",
   },
   dispute: {
-    label: "Devolver a nossa taxa em MED e chargeback",
-    on: "Ligado: perdendo a disputa, o seller perde só o que recebeu e a plataforma abre mão da taxa.",
-    off: "Desligado: a plataforma fica com a taxa e o seller perde o valor inteiro da venda.",
-    rpc: "admin_set_dispute_fee_policy", scope: "num MED ou chargeback perdido",
-    askOn: "Voltar a devolver a taxa em MED e chargeback?", askOff: "Ficar com a taxa em MED e chargeback?",
-    doneOn: "A taxa volta a ser devolvida em MED e chargeback.", doneOff: "A plataforma passa a ficar com a taxa em MED e chargeback.",
-    presetOn: "Política de disputa mais leve para o seller", presetOff: "Cobrir o custo da operação em MED e chargeback",
+    label: "Devolver a nossa tarifa no MED",
+    on: "Ligado: perdendo o MED, a gateway perde só o que recebeu e a Sub abre mão da tarifa.",
+    off: "Desligado: a Sub fica com a tarifa e a gateway perde o valor inteiro do Pix.",
+    rpc: "admin_set_dispute_fee_policy", scope: "num MED perdido",
+    askOn: "Voltar a devolver a tarifa no MED?", askOff: "Ficar com a tarifa no MED?",
+    doneOn: "A tarifa volta a ser devolvida no MED.", doneOff: "A Sub passa a ficar com a tarifa no MED.",
+    presetOn: "Política de MED mais leve para a gateway", presetOff: "Cobrir o custo da operação no MED",
   },
 };
 
@@ -83,12 +83,12 @@ export function RefundFeePanel() {
             {fromPlatform > 0 && <span className="st-flow-platform" style={{ flexGrow: fromPlatform }} />}
           </div>
           <div className="st-flow-legend">
-            <span><i data-k="seller" />Do seller <b>{brl(ex.sellerDebit)}</b></span>
-            <span><i data-k="platform" />Da plataforma <b>{brl(fromPlatform)}</b></span>
+            <span><i data-k="seller" />Da gateway <b>{brl(ex.sellerDebit)}</b></span>
+            <span><i data-k="platform" />Da Sub <b>{brl(fromPlatform)}</b></span>
           </div>
         </div>
         <p className="st-rule-ex">
-          Venda de {brl(ex.amount)} com taxa de {brl(ex.fee)}: saem <strong>{brl(ex.sellerDebit)}</strong> do saldo do seller e a plataforma fica com <strong>{brl(ex.platformKeeps)}</strong>.
+          Pix de {brl(ex.amount)} com tarifa de {brl(ex.fee)}: saem <strong>{brl(ex.sellerDebit)}</strong> do saldo da gateway e a Sub fica com <strong>{brl(ex.platformKeeps)}</strong>.
         </p>
       </div>
     );
@@ -96,7 +96,7 @@ export function RefundFeePanel() {
 
   return (
     <Card id="st-reembolso" className="st-sec">
-      <CardHead title="Taxa em reembolso, MED e chargeback" description="Quem paga a nossa taxa quando o dinheiro volta para o comprador." />
+      <CardHead title="Tarifa na devolução e no MED" description="Quem paga a nossa tarifa quando o dinheiro volta para quem pagou o Pix." />
       <div className="st-body">
         {q.isLoading ? (
           <SkeletonRows rows={3} />
@@ -112,7 +112,7 @@ export function RefundFeePanel() {
               {row("dispute", policy.dispute)}
             </div>
             <p className="cn-hint st-rules-note">
-              Cada chave vale para o que acontecer depois da troca. Reembolso parcial segue a proporção. Em MED e chargeback o líquido já fica congelado na abertura; a taxa só entra na conta se o seller perder.
+              Cada chave vale para o que acontecer depois da troca. Devolução parcial segue a proporção. No MED o líquido já fica bloqueado na abertura; a tarifa só entra na conta se a gateway perder.
             </p>
           </>
         )}
@@ -122,7 +122,7 @@ export function RefundFeePanel() {
         title={ask.next ? meta.askOn : meta.askOff}
         confirmLabel={ask.next ? "Devolver a taxa" : "Ficar com a taxa"} danger={!ask.next}
         reason="required" presets={[ask.next ? meta.presetOn : meta.presetOff]}
-        confirmText={`Daqui para frente, ${meta.scope} de ${brl(next.amount)} com taxa de ${brl(next.fee)}, saem ${brl(next.sellerDebit)} do saldo do seller.`}
+        confirmText={`Daqui para frente, ${meta.scope} de ${brl(next.amount)} com taxa de ${brl(next.fee)}, saem ${brl(next.sellerDebit)} do saldo da gateway.`}
         onSubmit={async (reason) => {
           await callRpc(meta.rpc, { _return_fee: ask.next, _reason: reason });
           toast.success(ask.next ? meta.doneOn : meta.doneOff);
@@ -130,8 +130,8 @@ export function RefundFeePanel() {
         }}>
         <p className="st-dlg-text">
           {ask.next
-            ? "O seller volta a ser debitado só do líquido. A taxa sai da receita da plataforma."
-            : "O seller passa a ser debitado do valor inteiro, taxa incluída. O que já foi decidido não muda."}
+            ? "A gateway volta a ser debitada só do líquido. A tarifa sai da receita da Sub."
+            : "A gateway passa a ser debitada do valor inteiro, tarifa incluída. O que já foi decidido não muda."}
         </p>
       </ReasonDialog>
     </Card>

@@ -1,33 +1,31 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, Bitcoin, ChevronRight, History, LifeBuoy, MailCheck, PauseCircle, Percent, ShieldCheck, Ticket, Undo2, Users, Vault } from "lucide-react";
+import { Bell, ChevronRight, Gauge, History, LifeBuoy, MailCheck, PauseCircle, Percent, ShieldCheck, Ticket, Undo2, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardHead, CnRoot, EmptyState, ErrorState, Icon, IconChip, Notice, SkeletonRows, formatBRL, type ChipTone } from "@/components/kit";
+import { Card, CardHead, CnRoot, EmptyState, ErrorState, IconChip, Notice, SkeletonRows, formatBRL, type ChipTone } from "@/components/kit";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { uniqueChannelName } from "@/lib/realtime";
 import { friendlyError } from "@/lib/friendlyError";
 import { CustomFeesPanel, FeesPanel } from "./FeesPanel";
 import { HistoryPanel } from "./HistoryPanel";
-import { ReleasePanel } from "./ReleasePanel";
 import { SignupPanel, SignupRisk, useSignupSwitch } from "./SignupPanel";
 import { TicketPanel } from "./TicketPanel";
-import { ReservePanel } from "@/features/admin-reserve/ReservePanel";
-import { CryptoTermsPanel } from "@/features/admin-crypto/CryptoTermsPanel";
 import { RefundFeePanel } from "./RefundFeePanel";
 import { SETTINGS_KEY, callRpc } from "./settingsApi";
-import { parseSettings, releaseLabel, type SettingsData } from "./settingsModel";
+import { parseSettings, type SettingsData } from "./settingsModel";
 import "./settings.css";
 
 const WATCHED = ["platform_settings", "fees", "retention_settings", "custom_user_fees"] as const;
 
 const ELSEWHERE: { tab: string; icon: ReactNode; tone: ChipTone; title: string; hint: string }[] = [
-  { tab: "refund-approvals", icon: <ShieldCheck />, tone: "teal", title: "Aprovação manual de saques e reembolsos", hint: "Em Pendentes de aprovação" },
-  { tab: "tools", icon: <PauseCircle />, tone: "coral", title: "Pausar saques ou o checkout", hint: "Em Ferramentas" },
-  { tab: "sellers", icon: <Users />, tone: "blue", title: "Taxa e limite de um seller só", hint: "Na ficha do seller, em Sellers" },
-  { tab: "notifications", icon: <Bell />, tone: "amber", title: "Avisos para os sellers", hint: "Em Notificações" },
+  { tab: "limits", icon: <Gauge />, tone: "blue", title: "Limites, prazo D+N e reserva de cada gateway", hint: "Em Risco, Limites" },
+  { tab: "refund-approvals", icon: <ShieldCheck />, tone: "teal", title: "Aprovação manual de saques e devoluções", hint: "Na Fila de aprovações" },
+  { tab: "tools", icon: <PauseCircle />, tone: "coral", title: "Pausar saques ou cobranças", hint: "Em Ferramentas" },
+  { tab: "sellers", icon: <Users />, tone: "blue", title: "Tarifa própria de uma gateway", hint: "Na ficha da gateway, em Gateways clientes" },
+  { tab: "notifications", icon: <Bell />, tone: "amber", title: "Avisos para as gateways", hint: "Em Avisos" },
 ];
 
-/** Configurações da plataforma: taxas, prazo do cartão, limite por venda e cadastro. Só administrador. */
+/** Configurações da Sub: tarifas do Pix, limite por cobrança, devolução de tarifa e cadastro. Só administrador. */
 export default function SettingsCenter({ isAdmin = true, onNavigate }: { isAdmin?: boolean; onNavigate?: (tab: string) => void }) {
   if (!isAdmin) {
     return (
@@ -40,16 +38,12 @@ export default function SettingsCenter({ isAdmin = true, onNavigate }: { isAdmin
 }
 
 function indexOf(d: SettingsData) {
-  const r = d.release;
   return [
     { id: "st-cadastro", icon: <MailCheck />, tone: (d.signup.requireEmailVerification ? "teal" : "coral") as ChipTone, label: "E-mail no cadastro", sub: d.signup.requireEmailVerification ? "confirmação ligada" : "confirmação desligada", alert: !d.signup.requireEmailVerification },
     { id: "st-limite", icon: <Ticket />, tone: "sky" as ChipTone, label: "Limite", sub: `até ${formatBRL(d.maxTicket.value)} por venda` },
-    { id: "st-taxas", icon: <Percent />, tone: "blue" as ChipTone, label: "Taxas", sub: `${d.fees.length} ${d.fees.length === 1 ? "taxa" : "taxas"} da plataforma` },
-    { id: "st-individuais", icon: <Users />, tone: "amber" as ChipTone, label: "Taxas próprias", sub: d.individualFeeSellers === 0 ? "ninguém fora do padrão" : `${d.individualFeeSellers} ${d.individualFeeSellers === 1 ? "conta" : "contas"} fora do padrão` },
-    { id: "st-cartao", icon: <Icon name="card" />, tone: "blue" as ChipTone, label: "Prazo do cartão", sub: `padrão ${releaseLabel(r.globalDays)}, ${r.overridesTotal} ${r.overridesTotal === 1 ? "exceção" : "exceções"}` },
-    { id: "st-reembolso", icon: <Undo2 />, tone: "coral" as ChipTone, label: "Reembolso e MED", sub: "quem paga a nossa taxa" },
-    { id: "st-reserva", icon: <Vault />, tone: "navy" as ChipTone, label: "Reserva de saldo", sub: "parte de cada venda presa" },
-    { id: "st-cripto", icon: <Bitcoin />, tone: "teal" as ChipTone, label: "Saque em cripto", sub: "USDT na rede TRON" },
+    { id: "st-taxas", icon: <Percent />, tone: "blue" as ChipTone, label: "Tarifas do Pix", sub: "Pix recebido e Pix enviado" },
+    { id: "st-individuais", icon: <Users />, tone: "amber" as ChipTone, label: "Tarifas próprias", sub: d.individualFeeSellers === 0 ? "ninguém fora do padrão" : `${d.individualFeeSellers} ${d.individualFeeSellers === 1 ? "conta" : "contas"} fora do padrão` },
+    { id: "st-reembolso", icon: <Undo2 />, tone: "coral" as ChipTone, label: "Devolução e MED", sub: "quem paga a nossa tarifa" },
     { id: "st-historico", icon: <History />, tone: "slate" as ChipTone, label: "Histórico", sub: `${d.history.length} ${d.history.length === 1 ? "mudança recente" : "mudanças recentes"}` },
   ];
 }
@@ -97,7 +91,7 @@ function Center({ onNavigate }: { onNavigate?: (tab: string) => void }) {
   return (
     <div className="st">
       <AdminPageHeader title="Configurações" status={status}
-        subtitle="As tarifas, a retenção de saldo, o limite por cobrança e as regras de cadastro de toda a sub. Cada mudança pede o motivo e a sua senha, e fica no histórico." />
+        subtitle="As tarifas do Pix, o limite por cobrança, a devolução de tarifa e as regras de cadastro de toda a Sub. Limites, prazo e reserva de cada gateway ficam em Limites. Cada mudança pede o motivo e a sua senha, e fica no histórico." />
 
       {q.isError && !q.isFetching && !d ? (
         <Card pad>
@@ -136,12 +130,7 @@ function Center({ onNavigate }: { onNavigate?: (tab: string) => void }) {
               </div>
               <FeesPanel data={d} />
               <CustomFeesPanel data={d} />
-              <div className="st-pair st-pair--wide">
-                <ReleasePanel data={d} />
-                <RefundFeePanel />
-              </div>
-              <div id="st-reserva" className="st-sec st-foreign"><ReservePanel /></div>
-              <div id="st-cripto" className="st-sec st-foreign"><CryptoTermsPanel /></div>
+              <RefundFeePanel />
               <div className="st-pair st-pair--wide">
                 <HistoryPanel items={d.history} />
                 <Card className="st-sec st-else">
