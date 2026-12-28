@@ -42,6 +42,11 @@
   [data-cn].nt-pin[data-compact] { grid-template-columns: auto minmax(0, 1fr); }
   [data-cn].nt-pin[data-compact] .nt-pin-actions { grid-column: 2; }
 }
+/* Celular: uma linha com o título e "Ler" (abre o aviso inteiro). */
+[data-cn].nt-pin[data-line] { grid-template-columns: auto minmax(0, 1fr) auto; padding: 8px 8px 8px 14px; gap: 10px; border-radius: 16px; }
+[data-cn].nt-pin[data-line] .nt-pin-ic { display: grid; width: 30px; height: 30px; border-radius: 10px !important; }
+[data-cn].nt-pin[data-line] .nt-pin-ic svg { width: 15px; height: 15px; }
+[data-cn] .nt-pin-line { min-width: 0; font-size: 14px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 [data-cn].nt-pin-enter { animation: nt-drop 420ms var(--cn-spring, ease-out) both; }
 @keyframes nt-drop { from { opacity: 0; transform: translateY(-8px); } }
 
