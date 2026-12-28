@@ -176,3 +176,65 @@ export function baixarArquivo(nome: string, conteudo: string, tipo = "text/csv;c
   a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+/* ── razão da Sub (sub_ledger, RPC sub_extrato) ───────────────────── */
+
+/** Linha do RPC `sub_extrato`: só a caixinha "disponível", valores em centavos. */
+export interface SubLedgerRow {
+  id: string; at: string; kind: string; amount_cents: number; description: string | null; e2e_id: string | null;
+  ref_type: string | null; ref_id: string | null; subaccount_id: string | null; subconta_nome: string | null; saldo_apos: number;
+  contraparte: { nome?: string | null; doc?: string | null; chave?: string | null; externo?: string | null; publico?: string | null } | null;
+}
+
+/** Situação do dia na conferência com a instituição → selo da linha. Sem parceira (ou ambiente de teste) = sem selo. */
+export function concDoDia(status: string | null | undefined): Conciliacao {
+  if (status === "ok") return "ok";
+  if (status === "com_pendencias" || status === "nao_conferido") return "wait";
+  if (status === "divergente" || status === "erro") return "diff";
+  return null;
+}
+
+const LIQ_LABEL: Record<string, string> = {
+  reserva_retida: "Reserva retida", envio_reservado: "Pix enviado (reservado)", envio_estornado: "Envio não feito, valor de volta",
+  liquidacao: "Valor a liberar", tarifa_estorno: "Tarifa devolvida",
+};
+
+export function tipoDoSubRazao(kind: string, cents: number): LancTipo {
+  switch (kind) {
+    case "pix_recebido": return "pix_in";
+    case "pix_enviado": case "envio_reservado": return "pix_out";
+    case "devolucao_enviada": return "devolucao_out";
+    case "devolucao_recebida": return "devolucao_in";
+    case "tarifa": case "tarifa_estorno": return "tarifa";
+    case "split_credito": return "split_in";
+    case "split_debito": return "split_out";
+    case "transferencia_interna": return cents >= 0 ? "interna_in" : "interna_out";
+    case "bloqueio_med": return "med_bloqueio";
+    case "desbloqueio_med": return "med_desbloqueio";
+    case "devolucao_med": return "med_devolucao";
+    case "reserva_liberada": return "liberacao";
+    case "liquidacao": return cents >= 0 ? "liberacao" : "ajuste";
+    default: return "ajuste";
+  }
+}
+
+export function lancamentoDoSubRazao(r: SubLedgerRow, conciliacao: Conciliacao = null): Lancamento {
+  const tipo = tipoDoSubRazao(r.kind, r.amount_cents);
+  const cp = r.contraparte;
+  const nome = cp?.nome?.trim() || (cp?.chave ? cp.chave : null);
+  return {
+    id: r.id,
+    at: r.at,
+    tipo,
+    descricao: r.description?.trim() || LIQ_LABEL[r.kind] || TIPO_LABEL[tipo],
+    subconta: r.subaccount_id ? { id: r.subaccount_id, nome: r.subconta_nome ?? "Subconta" } : null,
+    contraparte: nome ? { nome, doc: cp?.doc ?? null } : null,
+    e2e: r.e2e_id,
+    externo: cp?.externo ?? null,
+    valor: r.amount_cents / 100,
+    saldoApos: r.saldo_apos / 100,
+    status: { label: "Concluído", tone: "ok" },
+    conciliacao,
+    origem: r.ref_type === "envio" ? { label: "Ver os envios", to: "/pix/transferencias" } : r.ref_type === "cobranca" || r.ref_type === "recebido" ? { label: "Ver as cobranças", to: "/pix/cobrancas" } : null,
+  };
+}

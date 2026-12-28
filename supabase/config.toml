@@ -1,7 +1,7 @@
 project_id = "akimdbsyoovwhhvmlrpt"
 
 # Chamadas sem sessão de usuário: a própria função confere quem chama.
-# efi-webhook: segredo na URL + IP da Efí. sub-api: credencial da gateway. sub-pix-sweeper e webhook-dispatcher: x-cron-secret
+# efi-webhook: segredo na URL + IP da Efí. sub-api: credencial da gateway. sub-pix-sweeper, sub-reconcile e webhook-dispatcher: x-cron-secret
 # (o webhook-dispatcher é o worker de webhooks que já existia; agora também entrega os eventos da Sub).
 [functions.efi-webhook]
 verify_jwt = false
@@ -10,6 +10,9 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.sub-pix-sweeper]
+verify_jwt = false
+
+[functions.sub-reconcile]
 verify_jwt = false
 
 [functions.webhook-dispatcher]

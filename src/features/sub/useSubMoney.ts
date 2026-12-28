@@ -18,7 +18,7 @@ import { deriveTransactionStatus } from "@/lib/utils";
 import type { Tables } from "@/integrations/supabase/types";
 import { loadAllPages } from "@/components/financeiro/saquesModel";
 import { SHOWCASE_ON, useSubShowcase as useSubShowcaseData } from "./useSubShowcase";
-import { filtrarExtrato, grupoDe, lancamentoDoRazao, totaisDoPeriodo, type LedgerRow } from "./extratoModel";
+import { concDoDia, filtrarExtrato, grupoDe, lancamentoDoSubRazao, totaisDoPeriodo, type SubLedgerRow } from "./extratoModel";
 import { enviosPage } from "./transferModel";
 import type {
   AgendaItem, CobFiltro, Cobranca, CobrancaStatus, CobrancasPage, CobrancasParams, DataSource, Envio, EnvioFiltro, EnviosPage, ExtratoPage, ExtratoQuery,
@@ -64,6 +64,31 @@ export function useSubcontas(): SubcontaRef[] {
 
 export interface ExtratoData { rows: Lancamento[]; saldoInicial: number; capped: boolean }
 
+/** Dia no calendário de São Paulo, "AAAA-MM-DD". */
+const spDate = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+
+/** Um dia da conciliação (RPC `sub_conciliacao_dias`), valores em centavos. `parceira`: ok, com_pendencias, divergente, erro, sem_parceira, nao_conferido ou teste. */
+export interface ConcDia { dia: string; saldo_inicio: number; entradas: number; saidas: number; saldo_fim: number; lancamentos: number; parceira: string; conferido_em: string | null }
+
+/** Conciliação por dia (até 92 dias) para a aba Extrato → Conciliação. */
+export function useConciliacaoDias(from: Date, to: Date, enabled = true): ListResult<ConcDia[]> {
+  const { user } = useAuth();
+  const f = spDate(from), t = spDate(to);
+  const long = to.getTime() - from.getTime() > 92 * 86_400_000;
+  const q = useQuery<ConcDia[]>({
+    queryKey: ["sub-conciliacao", user?.id, f, t],
+    enabled: enabled && !SHOWCASE_ON && !!user?.id && !long,
+    staleTime: 60_000,
+    placeholderData: (prev) => prev,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("sub_conciliacao_dias" as never, { _env: PANEL_ENV, _from: f, _to: t } as never);
+      if (error) throw error;
+      return (data ?? []) as unknown as ConcDia[];
+    },
+  });
+  return wrap(q, "real");
+}
+
 /** Razão real do período (site real). No vitrine fica parado: `useExtratoView` lê do módulo de exemplo. */
 export function useExtrato(from: Date, to: Date): ListResult<ExtratoData> {
   const { user } = useAuth();
@@ -74,30 +99,20 @@ export function useExtrato(from: Date, to: Date): ListResult<ExtratoData> {
     staleTime: 30_000,
     placeholderData: (prev) => prev,
     queryFn: async () => {
-      const uid = user!.id;
-      const before = await supabase.from("financial_ledger").select("balance_after").eq("user_id", uid).lt("created_at", fromIso)
-        .order("created_at", { ascending: false }).limit(1).maybeSingle();
-      if (before.error) throw before.error;
-      const { rows, capped } = await loadAllPages<LedgerRow>((a, b) => supabase.from("financial_ledger")
-        .select("id, entry_type, amount, balance_after, description, transaction_id, withdrawal_id, created_at")
-        .eq("user_id", uid).gte("created_at", fromIso).lte("created_at", toIso)
-        .order("created_at", { ascending: false }).range(a, b), 1000, 5);
-      const txIds = [...new Set(rows.map((r) => r.transaction_id).filter(Boolean))] as string[];
-      const names = new Map<string, { name: string | null; ext: string | null }>();
-      for (let i = 0; i < txIds.length; i += 200) {
-        const { data, error } = await supabase.from("transactions").select("id, customer_name, external_id").in("id", txIds.slice(i, i + 200));
-        if (error) throw error;
-        (data ?? []).forEach((t) => names.set(t.id, { name: t.customer_name, ext: t.external_id }));
+      // Razão da Sub (sub_ledger), só o disponível. A conferência do dia com a instituição marca cada linha
+      // quando o período cabe em 92 dias (limite do RPC); fora disso a linha fica sem selo.
+      const { data, error } = await supabase.rpc("sub_extrato" as never, { _env: PANEL_ENV, _from: fromIso, _to: toIso, _limit: 5000 } as never);
+      if (error) throw error;
+      const res = (data ?? {}) as unknown as { saldo_inicial?: number; limitado?: boolean; linhas?: SubLedgerRow[] };
+      const dias = new Map<string, string>();
+      if (to.getTime() - from.getTime() <= 92 * 86_400_000) {
+        const c = await supabase.rpc("sub_conciliacao_dias" as never, { _env: PANEL_ENV, _from: spDate(from), _to: spDate(to) } as never);
+        if (!c.error) for (const d of ((c.data ?? []) as unknown as ConcDia[])) dias.set(d.dia, d.parceira);
       }
       return {
-        rows: rows.map((r) => {
-          const tx = r.transaction_id ? names.get(r.transaction_id) : undefined;
-          const l = lancamentoDoRazao(r, tx?.name ?? null);
-          return tx?.ext ? { ...l, externo: tx.ext } : l;
-        }),
-        // Sem lançamento antes do período, a conta começou do zero.
-        saldoInicial: before.data?.balance_after != null ? Number(before.data.balance_after) : 0,
-        capped,
+        rows: (res.linhas ?? []).map((r) => lancamentoDoSubRazao(r, concDoDia(dias.get(spDate(new Date(r.at)))))),
+        saldoInicial: (res.saldo_inicial ?? 0) / 100,
+        capped: !!res.limitado,
       };
     },
   });

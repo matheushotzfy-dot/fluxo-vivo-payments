@@ -68,7 +68,7 @@ https://<endereço-das-funções>/functions/v1/efi-webhook?hmac=<EFI_WEBHOOK_SEC
 ```
 
 - `ignorar=` no fim faz a Efí não acrescentar `/pix` ao endereço.
-- O cadastro é feito pelo admin da Sub (Configurações → Instituição parceira → **Cadastrar webhook**), que chama a função `sub-efi-admin` (`register_webhook`). Ela manda `PUT /v2/webhook/:chave` com o cabeçalho `x-skip-mtls-checking: true`.
+- O cadastro é automático: a função `sub-reconcile` (diária) confere o webhook da chave Pix (`GET /v2/webhook/:chave`) e, se ele não existe ou aponta para outro endereço, cadastra o nosso com `PUT /v2/webhook/:chave` e o cabeçalho `x-skip-mtls-checking: true`. Para desligar, `EFI_WEBHOOK_AUTO=0`. Para cadastrar na hora, depois de pôr os segredos, chame a `sub-reconcile` uma vez (mesmo SQL do agendamento, sem o `cron.schedule`). O resultado fica em `sub_partner_accounts` (`webhook_registered_at`, `webhook_last_error`) e aparece em `public.sub_admin_reconciliations()` para o painel da operação.
 - **Por que sem mTLS na entrada:** o servidor de funções (Supabase/Lovable Cloud) não pede certificado de quem chama. A Efí permite esse modo e diz que, nele, a origem tem de ser conferida por quem recebe; a Sub confere o **segredo da URL** (comparação em tempo constante) **e o IP da Efí**. E, mais importante, **o webhook não move dinheiro sozinho**: cada aviso é gravado uma vez e só é aplicado depois de a Sub consultar a própria API da Efí (com o certificado) e a resposta confirmar o Pix, a devolução ou o envio.
 - A Efí manda uma notificação de teste ao cadastrar; a função responde 200.
 
@@ -78,7 +78,7 @@ Duas funções precisam rodar a cada minuto pelo agendador do banco (pg_cron), c
 
 - `sub-pix-sweeper`: vence cobranças, paga sozinho o ambiente de teste, aplica avisos da Efí que ficaram para trás, consulta na Efí cobranças, devoluções e envios com resultado em aberto e, a cada 10 minutos, as infrações MED (a Efí não avisa MED por webhook) e manda as defesas.
 - `webhook-dispatcher` (o worker de webhooks que já existia): agora entrega também os eventos da Sub para as gateways (`X-CoinPag-*`). A tarefa dele (`webhook_dispatcher_every_min`) já está no `deploy/banco/pos-restauracao.sql`; se aquele script já rodou, não precisa agendar de novo.
-- `sub-reconcile` uma vez por dia (conciliação do saldo; ver `docs/sub/banco-aplicado.md`).
+- `sub-reconcile` uma vez por dia: testa o token, confere/cadastra o webhook e concilia o saldo da Efí com o razão da Sub (ver `docs/sub/banco-aplicado.md`). Opcional: `EFI_SALDO_INCLUI_BLOQUEIOS=1` se, na homologação, o `saldo` da Efí já vier somando os bloqueios.
 
 O SQL para agendar (rodar uma vez no banco, trocando `<URL>` pelo endereço das funções e com o `cron_secret` já guardado no cofre, como em `deploy/banco/pos-restauracao.sql`):
 

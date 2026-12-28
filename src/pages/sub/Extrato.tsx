@@ -13,7 +13,7 @@ import { NUM, brl, fmtCompleto } from "@/components/sub-money/parts";
 import { ConcLabel, DetailHero, FlowSummary, PeriodBar } from "@/components/sub-money/v2";
 import { usePeriodState } from "@/components/sub-money/usePeriodState";
 import { FILTRO_INICIAL, TIPO_LABEL, baixarArquivo, extratoCsv, filtrarExtrato, type ExtratoFiltro } from "@/features/sub/extratoModel";
-import { useExtrato, useExtratoView, useSubcontas, useVitrine } from "@/features/sub/useSubMoney";
+import { useConciliacaoDias, useExtrato, useExtratoView, useSubcontas, useVitrine, type ConcDia } from "@/features/sub/useSubMoney";
 import type { Lancamento } from "@/features/sub/moneyTypes";
 
 const PAGE = 20;
@@ -85,7 +85,7 @@ export default function Extrato() {
     { key: "s", header: "Subconta", width: "120px", cell: (l) => <span className="truncate">{subName(l)}</span> },
     { key: "e", header: "ID fim a fim", width: "150px", cell: (l) => (l.e2e ? <IdMask id={l.e2e} label="ID fim a fim" /> : <span className="cn-mut">sem ID</span>) },
     { key: "h", header: oneDay ? "Hora" : "Data e hora", width: oneDay ? "92px" : "112px", cell: (l) => <span className="cn-num">{(oneDay ? HOUR : DAYHOUR).format(new Date(l.at)).replace(",", "")}</span> },
-    { key: "c", header: "Conciliação", width: "148px", cell: (l) => (vitrine ? <ConcLabel c={l.conciliacao} /> : <span className="cn-mut">Em implantação</span>) },
+    { key: "c", header: "Conciliação", width: "148px", cell: (l) => <ConcLabel c={l.conciliacao} /> },
     { key: "v", header: "Valor (R$)", align: "end", width: "130px", cell: (l) => <span className={`cn-v ${l.valor > 0 ? "mv-in" : ""}`}>{signedPlain(l.valor, hidden)}</span> },
     { key: "a", header: "Saldo após", align: "end", width: "130px", hideOnMobile: true, cell: (l) => <span className="mv-after cn-v">{l.saldoApos == null ? "—" : hidden ? "••••" : brl(l.saldoApos, false).replace("R$ ", "")}</span> },
   ];
@@ -133,13 +133,7 @@ export default function Extrato() {
       )}
 
       {tab === "conc" && !vitrine ? (
-        <section className="cn-card">
-          <div className="cn-empty">
-            <span className="cn-empty-tile" aria-hidden><Landmark /></span>
-            <p className="cn-empty-title">Conciliação com a instituição: em implantação</p>
-            <p className="cn-empty-text">Quando a conta estiver ligada à instituição parceira, cada lançamento é conferido no dia seguinte e o que não bater aparece aqui.</p>
-          </div>
-        </section>
+        <ConcDias from={period.from} to={period.to} hidden={hidden} />
       ) : (
         <section className="cn-card mv-card">
           {tab === "conc" && <div className="px-6 pt-5"><Note icon={Landmark} tone="or">Lançamentos que a instituição ainda não confirmou com o mesmo valor. A equipe confere; nada precisa ser feito por você.</Note></div>}
@@ -189,7 +183,7 @@ export default function Extrato() {
             })}
           />
           {total > PAGE && <Pagination page={page} pageSize={PAGE} total={total} onPageChange={setPage} noun="lançamentos" />}
-          {!vitrine && tab === "lanc" && <p className="px-6 pb-5 text-[12px] cn-mut">Conciliação diária com a instituição parceira e separação por subconta: em implantação. O saldo após cada linha vem do razão da conta.</p>}
+          {!vitrine && tab === "lanc" && <p className="px-6 pb-5 text-[12px] cn-mut">O saldo após cada linha vem do razão da conta (disponível). A coluna Conciliação mostra a conferência diária do saldo com a instituição parceira; a conferência linha a linha com o extrato da instituição ainda não existe.</p>}
         </section>
       )}
 
@@ -224,7 +218,7 @@ function LancDetalhe({ l, hidden, vitrine }: { l: Lancamento; hidden: boolean; v
         l.origem && { label: "Origem", value: <Link className="cn-link" to={l.origem.to}>{l.origem.label}</Link> },
         l.externo && { label: "ID externo", value: <IdMask id={l.externo} label="ID externo" /> },
         l.saldoApos != null && { label: "Saldo após", value: <span className="cn-v">{brl(l.saldoApos, hidden)}</span> },
-        { label: "Conciliação", value: vitrine ? <ConcLabel c={l.conciliacao} /> : <span className="cn-mut">Em implantação</span> },
+        { label: "Conciliação", value: <ConcLabel c={l.conciliacao} /> },
         { label: "ID do lançamento", value: <IdMask id={l.id} label="ID do lançamento" /> },
       ].filter(Boolean) as Array<{ label: string; value: React.ReactNode }>} />
       {l.conciliacao === "diff" && <Note icon={ShieldAlert} tone="warn">Em conferência pela equipe CoinPag Sub: o valor da instituição não bateu com o nosso. Nada precisa ser feito por você.</Note>}
@@ -236,5 +230,53 @@ function LancDetalhe({ l, hidden, vitrine }: { l: Lancamento; hidden: boolean; v
       )}
       {!vitrine && <Note icon={ScrollText}>O comprovante em PDF e o caminho do Pix na instituição aparecem aqui quando a conta da Sub estiver ligada à instituição parceira.</Note>}
     </>
+  );
+}
+
+const PARCEIRA_LABEL: Record<string, { label: string; tone: "ok" | "warn" | "bad" | "mut" }> = {
+  ok: { label: "Conferido", tone: "ok" },
+  com_pendencias: { label: "Conferindo", tone: "mut" },
+  nao_conferido: { label: "Ainda não conferido", tone: "mut" },
+  divergente: { label: "Em conferência", tone: "warn" },
+  erro: { label: "Em conferência", tone: "warn" },
+  sem_parceira: { label: "Sem instituição ligada", tone: "mut" },
+  teste: { label: "Ambiente de teste", tone: "mut" },
+};
+
+/** Aba Conciliação (site real): um dia por linha, com o razão do dia fechado e a conferência do saldo com a instituição. */
+function ConcDias({ from, to, hidden }: { from: Date; to: Date; hidden: boolean }) {
+  const q = useConciliacaoDias(from, to);
+  const long = to.getTime() - from.getTime() > 92 * 86_400_000;
+  const money = (c: number) => (hidden ? "••••" : brl(c / 100, false).replace("R$ ", ""));
+  const cols: Column<ConcDia>[] = [
+    { key: "d", header: "Dia", primary: true, cell: (d) => <span className="mv-ttl">{cap(LONGDAY.format(new Date(`${d.dia}T12:00:00-03:00`)).replace("-feira", ""))}</span> },
+    { key: "i", header: "Saldo no começo", align: "end", width: "140px", cell: (d) => <span className="cn-v">{money(d.saldo_inicio)}</span> },
+    { key: "e", header: "Entradas", align: "end", width: "130px", cell: (d) => <span className="cn-v mv-in">{money(d.entradas)}</span> },
+    { key: "s", header: "Saídas", align: "end", width: "130px", cell: (d) => <span className="cn-v">{money(Math.abs(d.saidas))}</span> },
+    { key: "f", header: "Saldo no fim", align: "end", width: "140px", cell: (d) => <span className="cn-v">{money(d.saldo_fim)}</span> },
+    { key: "p", header: "Instituição", width: "170px", cell: (d) => { const k = PARCEIRA_LABEL[d.parceira] ?? PARCEIRA_LABEL.nao_conferido; return <span className="mv-conc" data-tone={k.tone}>{k.label}</span>; } },
+  ];
+  return (
+    <section className="cn-card mv-card">
+      <div className="px-6 pt-5"><Note icon={Landmark} tone="or">Cada dia fecha pelo razão da conta (saldo no começo + entradas − saídas = saldo no fim). Uma vez por dia a CoinPag Sub confere o saldo de todas as contas com a instituição parceira; "Em conferência" é com a equipe e nada precisa ser feito por você.</Note></div>
+      {long ? (
+        <div className="cn-empty"><p className="cn-empty-title">Escolha até 92 dias</p><p className="cn-empty-text">A conciliação mostra no máximo três meses por vez.</p></div>
+      ) : (
+        <DataTable
+          caption="Conciliação por dia"
+          columns={cols}
+          rows={q.data ?? []}
+          rowKey={(d) => d.dia}
+          loading={q.loading}
+          skeletonRows={6}
+          error={q.error && !q.data ? { title: "Não foi possível carregar a conciliação", text: "Nada foi alterado. Tente de novo.", onRetry: q.refetch } : null}
+          empty={{ icon: ScrollText, title: "Nenhum dia neste período", text: "Escolha outro período acima." }}
+          mobileRow={(d) => {
+            const k = PARCEIRA_LABEL[d.parceira] ?? PARCEIRA_LABEL.nao_conferido;
+            return { title: cap(LONGDAY.format(new Date(`${d.dia}T12:00:00-03:00`)).replace("-feira", "")), sub: <span className="mv-conc" data-tone={k.tone}>{k.label}</span>, value: <span className="cn-v">{money(d.saldo_fim)}</span>, valueSub: `${NUM.format(d.lancamentos)} lançamentos` };
+          }}
+        />
+      )}
+    </section>
   );
 }

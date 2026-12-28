@@ -217,3 +217,22 @@ describe("gráfico Fluxo Pix", () => {
     expect(preferBars(p(Array.from({ length: 24 }, (_, i) => (i % 3 === 0 ? 10 : 0))))).toBe(true);
   });
 });
+
+describe("extrato pelo razão da Sub", () => {
+  it("traduz cada tipo do razão, centavos em reais e a conferência do dia", async () => {
+    const { lancamentoDoSubRazao, tipoDoSubRazao, concDoDia } = await import("@/features/sub/extratoModel");
+    const row = { id: "l1", at: "2026-12-28T15:00:00Z", kind: "pix_recebido", amount_cents: 19700, description: null, e2e_id: "E1", ref_type: "cobranca", ref_id: "c1",
+      subaccount_id: null, subconta_nome: null, saldo_apos: 50000, contraparte: { nome: "Maria Souza", doc: "***.456.789-**", externo: "pedido-1" } };
+    const l = lancamentoDoSubRazao(row, concDoDia("ok"));
+    expect(l).toMatchObject({ tipo: "pix_in", valor: 197, saldoApos: 500, e2e: "E1", externo: "pedido-1", conciliacao: "ok", contraparte: { nome: "Maria Souza" } });
+    expect(tipoDoSubRazao("envio_reservado", -100)).toBe("pix_out");
+    expect(tipoDoSubRazao("liquidacao", -100)).toBe("ajuste");
+    expect(tipoDoSubRazao("liquidacao", 100)).toBe("liberacao");
+    expect(tipoDoSubRazao("bloqueio_med", -100)).toBe("med_bloqueio");
+    expect(tipoDoSubRazao("transferencia_interna", -1)).toBe("interna_out");
+    expect(lancamentoDoSubRazao({ ...row, kind: "envio_estornado", ref_type: "envio", contraparte: { chave: "cl***@x.com" } }).descricao).toBe("Envio não feito, valor de volta");
+    expect(concDoDia("com_pendencias")).toBe("wait");
+    expect(concDoDia("divergente")).toBe("diff");
+    expect(concDoDia("sem_parceira")).toBeNull();
+  });
+});
