@@ -16,34 +16,35 @@ Sete passos num único formulário, conforme a seção 2 de `especificacao.md` (
 
 Depois de enviar, a tela diz que a conta passa por **análise de compliance** e que a produção só abre depois da aprovação. Nenhum texto promete aprovação automática ou prazo.
 
-## O que o servidor grava hoje
+## O que o servidor grava (desde 28/12/2026)
 
-A função `secure-signup` não foi alterada. Ela só aceita `email`, `password` e `metadata` com chaves de texto da lista antiga
-(`full_name`, `nickname`, `document_number`, `document_type`, `phone`, `company_name`, `segment`, `monthly_revenue_band`, `referral_source`).
-Chave fora da lista é descartada em silêncio; valor que não é texto (um objeto JSON, por exemplo) faz a função responder 400 e o cadastro falha. Por isso não dá para mandar os dados extras num JSON junto.
+Tudo. `buildKybSignupRequest` manda para `secure-signup`:
 
-`buildKybSignupRequest` manda:
+- `metadata` (texto): `full_name`, `nickname`, `document_number` (CNPJ), `document_type` (`cnpj`), `phone`, `company_name` (razão social) e os campos antigos nulos;
+- `kyb` (objeto, formato de `kybPendingData`): nome fantasia, site, segmento, volume, ticket, CPF e cargo do responsável, sócios (nome, CPF, %) e endereço.
 
-| Campo da função | Vem de |
+A função recusa (400) CPF no lugar de CNPJ, razão social vazia e `kyb` fora do formato (`supabase/functions/_shared/sub-kyb.ts`, testado em `auth-kyb-model.test.ts` com o mesmo objeto da tela). O `kyb` validado vai no metadado do usuário como `sub_kyb`; o banco (`handle_new_user` → `app_private.sub_bootstrap_signup`) cria:
+
+| Tabela | O quê |
 |---|---|
-| `email`, `password` | e-mail do responsável, senha |
-| `full_name`, `nickname` | nome do responsável (apelido = primeiro nome) |
-| `document_number`, `document_type` | CNPJ (`cnpj`) |
-| `company_name` | razão social |
-| `phone` | celular do responsável |
-| `monthly_revenue_band` | `acima_200k` quando a faixa de volume é de R$ 500 mil para cima; nulo em "Até R$ 500 mil" (não cabe inteira numa faixa antiga) |
-| `segment`, `referral_source` | nulos (as listas antigas são de infoproduto) |
+| `sub_companies` | razão social, fantasia, CNPJ (cifrado + mascarado), site, segmento, volume, ticket, responsável (CPF cifrado), endereço, número da conta (sequencial, 6 dígitos), situação `em_analise` |
+| `sub_company_members` | o dono como Administrador (`is_owner`) |
+| `sub_company_partners` | cada sócio (CPF cifrado + mascarado, participação) |
+| `profiles` | endereço (o mesmo da empresa, para a aba Empresa) |
+| `sub_audit_log` | "empresa.cadastrada" |
 
-## O que AINDA NÃO é gravado
+Depois de gravar, `sub_kyb` sai do metadado do usuário (o CPF dos sócios não fica em texto aberto no `auth.users`).
+A função `secure-signup` só vale depois de publicada de novo (as edge functions do Lovable saem do ramo principal).
 
-Nome fantasia, site, segmento da gateway, faixa de volume exata, ticket médio, CPF e cargo do responsável, sócios (nome, CPF, %) e endereço.
-Eles são conferidos na tela e aparecem na revisão, mas se perdem ao enviar. A revisão avisa: "Os dados de atividade, sócios e endereço são conferidos de novo com os documentos, na análise de compliance dentro do painel."
+## Conta da empresa (`/perfil`)
 
-`kybPendingData(form)` (em `kybModel.ts`) já monta esses dados no formato que deve ir para o servidor.
+- Topo: número da conta e situação da empresa.
+- Aba Empresa: cartão "Dados da empresa" com tudo do cadastro e a lista de sócios (`get_my_sub_company`).
+- Aba Verificação: "Documentos da empresa" com envio de verdade (contrato social, comprovante de endereço, política de PLD/FT, política de KYC dos sellers e o documento com foto de cada sócio) no bucket privado `kyc-documents`, pasta `kyb/<empresa>/`, registrado por `sub_register_kyb_document`. Só o Administrador da empresa envia, e só em análise/pendência. Documento com foto e selfie do responsável e o cartão CNPJ continuam no envio de baixo (`mark_kyc_submitted`).
+- RPCs para editar durante a análise (ainda sem tela): `sub_update_company(jsonb)`, `sub_add_partner`, `sub_remove_partner`.
 
-## Para fechar (próxima etapa, servidor)
+## Pendências
 
-- Aceitar em `secure-signup` um campo `kyb` (objeto) com o formato de `kybPendingData`, validado no servidor, e gravar numa tabela própria (`company_kyb` ou a desenhada em `banco.md`), com CPFs criptografados como o `document_number_enc`.
-- Recusar CPF (11 dígitos) no `secure-signup` da Sub: hoje a tela só manda CNPJ, mas a função ainda aceita CPF de quem chamar direto.
 - Rascunho salvo ("dá para sair e voltar", da especificação), confirmação de e-mail e celular por código e 2FA no cadastro não foram feitos.
 - Busca automática dos dados do CNPJ (razão social, situação cadastral) não foi feita: depende de escolher a fonte.
+- Quem aprova a empresa (muda `sub_companies.status` para `ativa`) é o admin (outro agente).

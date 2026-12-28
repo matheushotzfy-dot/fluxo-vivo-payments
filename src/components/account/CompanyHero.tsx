@@ -6,6 +6,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useProfile } from "@/hooks/useProfile";
 import { useBankAccounts, usePixKeys } from "@/hooks/useQueryData";
 import { useSubShowcase } from "@/features/sub/useSubShowcase";
+import { COMPANY_STATUS, useSubCompany } from "@/features/sub/data/useSubCompany";
 import { accountReadiness, documentLabel, formatDay, hasAddress, kycInfo, payoutChecklist } from "./accountMeta";
 
 const initials = (name: string) => name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join("") || "?";
@@ -36,12 +37,14 @@ export function CompanyHero() {
   const pix = usePixKeys();
   const banks = useBankAccounts();
   const status = kycInfo(profile?.account_status);
-  const company = info.data?.company_name?.trim() || null;
+  const sub = useSubCompany().data?.company ?? null;
+  const company = sub?.legal_name || info.data?.company_name?.trim() || null;
   const title = company || profile?.full_name?.trim() || "Sua empresa";
   const { items } = payoutChecklist({ approved: status.key === "approved", kyc: status.key, hasAddress: hasAddress(profile), pixCount: pix.data?.length ?? 0, bankCount: banks.data?.length ?? 0 });
   const progress = accountReadiness(items);
-  // Número da conta e agência só existem no vitrine (a conta Pix da sub ainda não tem número no banco).
+  // Vitrine: conta e agência de exemplo. Site real: o número da conta da empresa (`sub_companies.account_number`).
   const show = useSubShowcase();
+  const subStatus = sub ? COMPANY_STATUS[sub.status] : null;
 
   return (
     <section className="pf-co cn-card cn-rise" style={{ "--d": 1 } as React.CSSProperties} aria-label="A empresa">
@@ -51,9 +54,10 @@ export function CompanyHero() {
           <span className="pf-co-chips">
             <span className="cn-st" data-tone={TAG[status.key]}>{status.label}</span>
             {status.key === "approved" && <span className="cn-st" data-plain>Produção liberada</span>}
+            {subStatus && <span className="cn-st" data-tone={subStatus.tone}>Empresa {subStatus.label.toLowerCase()}</span>}
           </span>
           <h2 className="pf-co-name">{title}</h2>
-          <p className="pf-co-doc"><Lock aria-hidden />{documentLabel(profile)}{show && <span className="pf-co-acct">Conta {show.company.account}, agência {show.company.agency}</span>}{!company && <span>, razão social não informada no cadastro</span>}</p>
+          <p className="pf-co-doc"><Lock aria-hidden />{documentLabel(profile)}{show ? <span className="pf-co-acct">Conta {show.company.account}, agência {show.company.agency}</span> : sub ? <span className="pf-co-acct">Conta {sub.account_number}</span> : null}{!company && <span>, razão social não informada no cadastro</span>}</p>
           <dl className="pf-co-facts">
             <div><dt>Responsável</dt><dd>{profile?.full_name?.trim() || "—"}</dd></div>
             <div><dt>E-mail de acesso</dt><dd>{profile?.email || user?.email || "—"}</dd></div>

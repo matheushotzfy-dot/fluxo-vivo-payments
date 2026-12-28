@@ -6,6 +6,8 @@ import { canEditDocs, kycInfo } from "./accountMeta";
 import { DocsSection } from "./DocsSection";
 import { KycHero } from "./KycHero";
 import { KybDocsList } from "./KybDocsList";
+import { KybCompanyDocs } from "./KybCompanyDocs";
+import { useSubCompany } from "@/features/sub/data/useSubCompany";
 import { useKycDocs } from "./useAccountData";
 
 /** Aba Verificação (KYB): situação da análise, o que a análise da empresa pede e o envio dos documentos que o painel já aceita. */
@@ -13,6 +15,7 @@ export function IdentityTab({ scrollToDocs, onScrolled }: { scrollToDocs: boolea
   const { user } = useAuth();
   const { profile } = useProfile();
   const docsRef = useRef<HTMLElement>(null);
+  const sub = useSubCompany();
 
   const info = kycInfo(profile?.account_status);
   const showDocs = !!profile && info.key !== "approved" && info.key !== "blocked";
@@ -37,7 +40,8 @@ export function IdentityTab({ scrollToDocs, onScrolled }: { scrollToDocs: boolea
   return (
     <div className="cn-stack">
       <KycHero info={info} reason={profile.kyc_rejection_reason} sent={sent} required={steps.length} checking={docs.isLoading} />
-      <KybDocsList sent={docs.data?.docs ?? {}} isCnpj={!!isCnpj} approved={info.key === "approved"} loading={showDocs && docs.isLoading} />
+      {/* Empresa da Sub: documentos da empresa com envio de verdade; conta antiga (ou vitrine): a lista do que a análise pede. */}
+      {sub.data ? <KybCompanyDocs data={sub.data} /> : <KybDocsList sent={docs.data?.docs ?? {}} isCnpj={!!isCnpj} approved={info.key === "approved"} loading={showDocs && docs.isLoading} />}
       {showDocs && <DocsSection ref={docsRef} kyc={info.key} isCnpj={!!isCnpj} docs={docs} editable={canEditDocs(info.key)} />}
     </div>
   );

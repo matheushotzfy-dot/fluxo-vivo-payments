@@ -207,3 +207,10 @@
 [data-cn] .pf-co-chips { display: inline-flex; flex-wrap: wrap; gap: 8px; }
 [data-cn] .pf-co-acct { margin-left: 12px; color: rgb(var(--cn-ink-3)); }
 [data-cn] .pf-co-name { font-size: 28px; font-weight: 600; letter-spacing: -.025em; }
+
+/* Conta da empresa (Sub): sócios no cartão de dados e ações por documento KYB. */
+[data-cn] .pf-cdata-sub { margin: 10px 22px 0; font-size: 12px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: rgb(var(--cn-ink-3)); }
+[data-cn] .pf-kyb-act { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 640px) {
+  [data-cn] .pf-cdata-sub { margin-left: 16px; margin-right: 16px; }
+}

@@ -318,7 +318,7 @@ describe("abrir conta (cadastro da empresa)", () => {
     expect(within(screen.getByRole("region", { name: "Responsável legal" })).getByText("outra@pagueexemplo.com.br")).toBeTruthy();
   });
 
-  it("envia ao servidor só os campos que ele aceita, com o CNPJ como documento", async () => {
+  it("envia ao servidor os campos antigos no metadata e o resto do KYB em `kyb`, com o CNPJ como documento", async () => {
     api.requestSignup.mockResolvedValue({ ok: true, kind: null, message: "", requireVerification: false });
     api.signInSeller.mockResolvedValue(ok());
     const { onSuccess } = setup();
@@ -333,6 +333,7 @@ describe("abrir conta (cadastro da empresa)", () => {
         full_name: "Maria da Silva", nickname: "Maria", document_number: "11222333000181", document_type: "cnpj", phone: "11912345678",
         company_name: "Gateway Exemplo LTDA", segment: null, monthly_revenue_band: "acima_200k", referral_source: null,
       },
+      kyb: expect.objectContaining({ segment: expect.any(String), partners: expect.any(Array), address: expect.objectContaining({ state: expect.any(String) }) }),
     });
     expect(api.signInSeller).toHaveBeenCalledWith("maria@pagueexemplo.com.br", "Abcdef12!");
     expect(api.toast).toHaveBeenCalled();

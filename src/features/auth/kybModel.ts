@@ -2,15 +2,12 @@
  * Cadastro da EMPRESA (KYB) da CoinPag Sub: regras puras (sem React, sem rede).
  * Desenho em `docs/sub/especificacao.md`, seção 2. Só CNPJ: a Sub não atende pessoa física como cliente direto.
  *
- * O QUE O SERVIDOR GRAVA HOJE. A função `secure-signup` (não mexida nesta etapa) só aceita os campos do cadastro
- * antigo, todos texto: e-mail, senha e `metadata` com `full_name`, `nickname`, `document_number`, `document_type`,
- * `phone`, `company_name`, `segment`, `monthly_revenue_band` e `referral_source`. Chave desconhecida é descartada
- * e valor que não é texto (um objeto JSON, por exemplo) faz a função recusar o cadastro inteiro com 400. Por isso
- * `buildKybSignupRequest` manda só o que cabe nesses campos (CNPJ, razão social, responsável, e-mail, celular, senha
- * e a faixa de volume quando ela cabe numa faixa antiga) e os demais dados (nome fantasia, site, segmento,
- * ticket, CPF e cargo do responsável, sócios e endereço) AINDA NÃO SÃO GRAVADOS: a tela os usa para conferir e
- * mostrar na revisão, e eles são pedidos de novo, com os documentos, no KYB dentro do painel.
- * Pendência registrada em `docs/sub/cadastro-empresa.md`.
+ * O QUE O SERVIDOR GRAVA. `buildKybSignupRequest` manda para `secure-signup` os campos de texto do cadastro antigo
+ * (CNPJ, razão social, responsável, e-mail, celular, senha) em `metadata` e TODO o resto em `kyb` (o objeto de
+ * `kybPendingData`: nome fantasia, site, segmento, volume, ticket, CPF e cargo do responsável, sócios e endereço).
+ * A função valida `kyb` no servidor (`supabase/functions/_shared/sub-kyb.ts`; fora do formato = cadastro recusado)
+ * e o banco grava a empresa (`sub_companies`), o dono como membro e os sócios (`sub_company_partners`, CPF
+ * criptografado) pelo `handle_new_user` → `app_private.sub_bootstrap_signup`. Ver `docs/sub/cadastro-empresa.md`.
  */
 import {
   formatDocument, formatPhone, normalizeEmail, onlyDigits, phoneDigits, squeeze, validateCompanyName, validateDocument,
@@ -305,8 +302,8 @@ const LEGACY_BAND: Record<string, string | null> = {
 };
 
 /**
- * Corpo para `secure-signup`: só os campos que a função aceita hoje (ver o topo do arquivo).
- * `segment` e `referral_source` vão nulos: as listas antigas são de infoproduto e não descrevem uma gateway.
+ * Corpo para `secure-signup` (ver o topo do arquivo): `metadata` com os campos antigos e `kyb` com o resto.
+ * `segment` e `referral_source` do metadata vão nulos: as listas antigas são de infoproduto (o segmento da gateway vai no `kyb`).
  */
 export function buildKybSignupRequest(form: KybForm): SignupRequest {
   const name = squeeze(form.repName);
@@ -324,13 +321,11 @@ export function buildKybSignupRequest(form: KybForm): SignupRequest {
       monthly_revenue_band: LEGACY_BAND[form.monthlyVolume] ?? null,
       referral_source: null,
     },
+    kyb: kybPendingData(form),
   };
 }
 
-/**
- * Dados do cadastro que a função de hoje NÃO grava (ficam só no navegador até a tela fechar).
- * Exportado para a próxima etapa: quando o servidor aceitar, é este objeto que deve ir junto.
- */
+/** Dados do KYB que vão em `kyb` no cadastro (o servidor confere o mesmo formato em `parseSubKyb`). */
 export function kybPendingData(form: KybForm) {
   return {
     trade_name: squeeze(form.tradeName),

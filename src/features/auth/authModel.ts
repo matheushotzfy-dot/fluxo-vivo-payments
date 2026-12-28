@@ -226,6 +226,8 @@ export interface SignupRequest {
   email: string;
   password: string;
   metadata: Record<string, string | null>;
+  /** CoinPag Sub: dados extras do KYB da empresa (validados de novo em `secure-signup`). */
+  kyb?: unknown;
 }
 
 /** Segundos que faltam até `until` (ms), nunca negativo. */

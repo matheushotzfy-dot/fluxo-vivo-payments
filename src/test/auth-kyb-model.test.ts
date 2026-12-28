@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { parseSubKyb } from "../../supabase/functions/_shared/sub-kyb";
 import {
   KYB_AFTER, KYB_STEPS, buildKybSignupRequest, emptyKyb, firstInvalidKybStep, formatShare, kybPendingData, kybStepErrors, kybSummary,
   newPartner, normalizeSite, parseShare, partnerKey, sharesTotal, validatePartners, validateSite, type KybForm,
@@ -92,7 +93,25 @@ describe("envio para o servidor de hoje", () => {
     expect(buildKybSignupRequest(filled({ monthlyVolume: "ate_500k" })).metadata.monthly_revenue_band).toBeNull();
   });
 
-  it("guarda à parte o que ainda não é gravado (para a próxima etapa)", () => {
+  it("manda o resto do KYB em `kyb`, no formato que o servidor aceita", () => {
+    const body = buildKybSignupRequest(filled());
+    expect(body.kyb).toEqual(kybPendingData(filled()));
+    const parsed = parseSubKyb(JSON.parse(JSON.stringify(body.kyb)));
+    expect(parsed).not.toBeNull();
+    expect(parsed!.partners.map((p) => p.cpf)).toEqual(["52998224725", "11144477735"]);
+    expect(parsed!.address).toMatchObject({ cep: "01310100", state: "SP", complement: null });
+    // O servidor recusa o que a tela também recusa.
+    const bad = (patch: Record<string, unknown>) => parseSubKyb({ ...kybPendingData(filled()), ...patch });
+    expect(bad({ website: "http://x.com" })).toBeNull();
+    expect(bad({ segment: "infoproduto" })).toBeNull();
+    expect(bad({ partners: [] })).toBeNull();
+    expect(bad({ partners: [{ name: "Maria da Silva", cpf: "52998224725", share_pct: 60 }, { name: "Outra Pessoa", cpf: "52998224725", share_pct: 10 }] })).toBeNull();
+    expect(bad({ partners: [{ name: "Maria da Silva", cpf: "52998224725", share_pct: 70 }, { name: "João Souza", cpf: "11144477735", share_pct: 40 }] })).toBeNull();
+    expect(bad({ representative: { cpf: "52998224724", role: "Sócia" } })).toBeNull();
+    expect(bad({ address: { ...kybPendingData(filled()).address, state: "XX" } })).toBeNull();
+  });
+
+  it("o KYB extra tem o formato combinado", () => {
     const extra = kybPendingData(filled());
     expect(extra.website).toBe("https://pagueexemplo.com.br");
     expect(extra.partners).toEqual([{ name: "Maria da Silva", cpf: "52998224725", share_pct: 60 }, { name: "João Souza", cpf: "11144477735", share_pct: 40 }]);

@@ -1,7 +1,6 @@
 /**
  * Abrir conta da CoinPag Sub = cadastro da EMPRESA (KYB), em sete passos num único `<form noValidate>`.
- * Regras em `kybModel.ts`. Importante: o servidor de hoje (`secure-signup`) só grava CNPJ, razão social,
- * responsável, e-mail, celular e senha; o resto é conferido aqui e pedido de novo no KYB dentro do painel
+ * Regras em `kybModel.ts`. O servidor (`secure-signup` + banco) grava tudo: empresa, responsável, sócios e endereço
  * (ver o topo de `kybModel.ts` e `docs/sub/cadastro-empresa.md`).
  */
 import { useEffect, useRef, useState, type ComponentProps, type FormEvent, type ReactNode } from "react";

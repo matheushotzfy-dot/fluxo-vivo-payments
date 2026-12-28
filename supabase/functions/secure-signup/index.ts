@@ -1,11 +1,14 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { buildCorsHeaders, isAllowedOrigin, preflight } from "../_shared/security.ts";
 import { validCpfOrCnpj } from "../_shared/documents.ts";
+import { parseSubKyb } from "../_shared/sub-kyb.ts";
 
 interface SignupPayload {
   email?: unknown;
   password?: unknown;
   metadata?: unknown;
+  /** CoinPag Sub: dados extras do cadastro da empresa (formato de `kybPendingData`). */
+  kyb?: unknown;
 }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -91,6 +94,15 @@ Deno.serve(async (req) => {
       || phone.length < 10 || phone.length > 13) {
       return json({ success: false, error: "Não foi possível criar a conta com os dados informados." }, 400, corsHeaders);
     }
+    // CoinPag Sub: a conta é sempre de uma empresa (CNPJ) com razão social; os dados extras do KYB, quando vêm,
+    // precisam estar todos no formato (senão o cadastro é recusado, para nada se perder em silêncio).
+    if (documentNumber.length !== 14 || (metadata.company_name ?? "").length < 2) {
+      return json({ success: false, error: "Não foi possível criar a conta com os dados informados." }, 400, corsHeaders);
+    }
+    const kyb = body?.kyb === undefined || body?.kyb === null ? null : parseSubKyb(body.kyb);
+    if (body?.kyb !== undefined && body?.kyb !== null && !kyb) {
+      return json({ success: false, error: "Confira os dados da empresa, dos sócios e do endereço." }, 400, corsHeaders);
+    }
     metadata.document_number = documentNumber;
     metadata.phone = phone;
     // O tipo do documento sai dos dígitos, nunca do que o navegador mandou; razão social só existe para CNPJ.
@@ -109,7 +121,8 @@ Deno.serve(async (req) => {
       email,
       password,
       options: {
-        data: metadata,
+        // `sub_kyb` é gravado pelo banco (handle_new_user → sub_bootstrap_signup) e depois tirado do metadado.
+        data: kyb ? { ...metadata, sub_kyb: kyb } : metadata,
         emailRedirectTo: origin ? `${origin}/auth/callback` : undefined,
       },
     });
