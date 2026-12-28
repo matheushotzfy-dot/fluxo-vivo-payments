@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { Button, IconButton } from "./Button";
 import { Notice } from "./States";
 import { useCnAttrs } from "./CnRoot";
-import { formatAmount } from "./Money";
+import { formatAmount, formatAmountShort } from "./Money";
 
 /**
  * Peças da base v2 da CoinPag Sub (`docs/design/sub/v2/`, kit em `/home/claude/sub-design/v2/base/00-kit.html`).
@@ -104,9 +104,13 @@ export function IdMask({ id, keep = 9, box, label = "identificador", className }
 export function Amount({ value, flat, sign, className }: { value: number; flat?: boolean; sign?: boolean; className?: string }) {
   const [int, dec] = formatAmount(value).split(",");
   const sg = sign ? (value < 0 ? "−\u2009" : "+\u2009") : value < 0 ? "−\u2009" : "";
+  // Dentro de um FitLine, quando o valor inteiro só caberia encolhendo demais, aparece o formato curto
+  // ("R$ 1,17 mi"): o FitLine liga `data-short` e o CSS mostra `data-sh` no lugar do número (o texto e o rótulo
+  // acessível continuam com o valor exato).
+  const short = formatAmountShort(value);
   return (
-    <span className={cn("cn-amt cn-v", className)} data-flat={flat || undefined} aria-label={`${sg.trim()}R$ ${int},${dec}`}>
-      <span aria-hidden>{sg}</span><i aria-hidden>R$</i><span aria-hidden>{int}</span><small aria-hidden>,{dec}</small>
+    <span className={cn("cn-amt cn-v", className)} data-flat={flat || undefined} data-sh={short ?? undefined} aria-label={`${sg.trim()}R$ ${int},${dec}`}>
+      <span aria-hidden>{sg}</span><i aria-hidden>R$</i><span aria-hidden className="cn-amt-int">{int}</span><small aria-hidden>,{dec}</small>
     </span>
   );
 }

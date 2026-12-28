@@ -7,6 +7,20 @@ export const formatAmount = (value: number) => BRL.format(Math.abs(Number.isFini
 /** "R$ 1.234,56", com espaço comum (o do Intl é não separável e quebra comparação em teste). */
 export const formatBRL = (value: number) => `${value < 0 ? "−" : ""}R$ ${formatAmount(value)}`;
 
+const SHORT2 = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+const SHORT1 = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 1 });
+/**
+ * Formato curto, para quando o valor inteiro não cabe: "1,17 mi", "2,9 bi", "345,8 mil" (sem o R$).
+ * Abaixo de mil devolve `null` (o valor inteiro sempre cabe). O valor exato continua no rótulo acessível e no `title`.
+ */
+export function formatAmountShort(value: number): string | null {
+  const v = Math.abs(Number.isFinite(value) ? value : 0);
+  if (v >= 1e9) return `${SHORT2.format(v / 1e9)} bi`;
+  if (v >= 1e6) return `${SHORT2.format(v / 1e6)} mi`;
+  if (v >= 1e3) return `${SHORT1.format(v / 1e3)} mil`;
+  return null;
+}
+
 export interface MoneyProps {
   /** Em reais. Para centavos inteiros use `cents`. */
   value?: number | null;

@@ -1564,6 +1564,9 @@ html :is([data-cn="seller"], [data-cn="seller"] *, [data-cn="site"], [data-cn="s
 :is([data-cn="seller"], [data-cn="site"], [data-cn="admin"]) .cn-amt > i { font-style: normal; font-size: .5em; font-weight: 500; color: rgb(var(--cn-ink-3)); margin-right: .35em; letter-spacing: 0; }
 :is([data-cn="seller"], [data-cn="site"], [data-cn="admin"]) .cn-amt > small { font-size: .62em; color: rgb(var(--cn-ink-2)); font-weight: 550; }
 :is([data-cn="seller"], [data-cn="site"], [data-cn="admin"]) .cn-amt[data-flat] > i, :is([data-cn="seller"], [data-cn="site"], [data-cn="admin"]) .cn-amt[data-flat] > small { font-size: 1em; color: inherit; font-weight: inherit; }
+/* Formato curto ("R$ 1,17 mi"): o FitLine liga `data-short` quando o valor inteiro só caberia encolhendo demais. */
+:is([data-cn="seller"], [data-cn="site"], [data-cn="admin"]) [data-short] .cn-amt[data-sh] > :is(.cn-amt-int, small) { display: none; }
+:is([data-cn="seller"], [data-cn="site"], [data-cn="admin"]) [data-short] .cn-amt[data-sh]::after { content: attr(data-sh); }
 :is([data-cn="seller"], [data-cn="site"], [data-cn="admin"]) .cn-delta2 { display: inline-flex; align-items: center; gap: 4px; flex: none; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; background: rgb(var(--cn-surface-3)); color: rgb(var(--cn-ink-2)); }
 :is([data-cn="seller"], [data-cn="site"], [data-cn="admin"]) .cn-delta2[data-dir="up"] { background: rgb(61 214 140 / .12); color: rgb(var(--cn-ok)); }
 :is([data-cn="seller"], [data-cn="site"], [data-cn="admin"]) .cn-hero-amt { padding: 20px; border-radius: 14px; background: rgb(var(--cn-surface-2)); box-shadow: 0 0 0 1px var(--cn-hair) inset; }

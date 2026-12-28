@@ -230,7 +230,7 @@ export default function Saques({ tabs }: { tabs?: ReactNode } = {}) {
                   {fee == null ? (failed ? "Tarifa indisponível" : "Lendo a tarifa…") : fee === 0 ? "Saque sem tarifa" : <>Tarifa por saque <b className="cn-v">{formatBRL(fee)}</b></>}
                 </span>
               </div>
-              <FitLine className="sq2-big ox-big">
+              <FitLine exact className="sq2-big ox-big">
                 {loading ? <Skeleton width={320} height={56} /> : failed ? (
                   <div className="sq2-bal-err" role="alert">
                     <p>Não conseguimos ler o saldo agora.</p>
