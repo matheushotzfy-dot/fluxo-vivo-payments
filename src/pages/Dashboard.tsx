@@ -341,7 +341,7 @@ export default function Dashboard() {
         quick={<QuickAccess items={quick} />}
         chart={
           <PixFlowChart range={range} onRange={setRange} points={vitrinePoints ?? points} hidden={hidden}
-            loading={showcase ? !vitrinePoints : chartQ.isPending || outChartQ.isPending} error={chartQ.isError && !chartQ.data}
+            loading={showcase ? !vitrinePoints : chartQ.isPending || outChartQ.isPending} error={(chartQ.isError && !chartQ.data) || (outChartQ.isError && !outChartQ.data)}
             onRetry={() => { void chartQ.refetch(); void outChartQ.refetch(); }} />
         }
         pending={<PendingCard items={pending} limit={showcase?.limit ?? null} hidden={hidden} />}

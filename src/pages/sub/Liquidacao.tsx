@@ -67,6 +67,8 @@ export default function Liquidacao() {
   const itens = useMemo(() => q.data?.itens ?? [], [q.data]);
   const totais = useMemo(() => totaisAgenda(itens), [itens]);
   const loading = q.loading || (!q.data && !q.error);
+  /** A agenda não carregou: nada de "R$ 0,00" ou "Nada guardado" como se fosse verdade. */
+  const failed = !loading && !!q.error && !q.data;
   const atHour = vitrine ? ", às 06:00" : "";
 
   const porDia = useMemo(() => {
@@ -162,15 +164,15 @@ export default function Liquidacao() {
             </p>
           </div>
           <Trio items={[
-            { key: "7", label: "Próximos 7 dias", desc: loading ? undefined : datas7 === 1 ? "1 data" : `${datas7} datas`, value: loading ? <Skeleton width={110} height={22} /> : <Amount value={totais.d7} /> },
-            { key: "30", label: "Próximos 30 dias", desc: totais.semData > 0 ? `Mais ${formatBRL(totais.semData)} sem data` : "Tudo com data marcada", value: loading ? <Skeleton width={110} height={22} /> : <Amount value={totais.d30} /> },
-            { key: "r", label: <><span className="lq2-dot" />Retido, sem data</>, desc: vitrine ? "Em análise pela CoinPag Sub" : "Retenção cautelar: em implantação", value: loading ? <Skeleton width={110} height={22} /> : <Amount value={totais.retido} /> },
+            { key: "7", label: "Próximos 7 dias", desc: loading ? undefined : failed ? "Não carregou" : datas7 === 1 ? "1 data" : `${datas7} datas`, value: loading ? <Skeleton width={110} height={22} /> : failed ? "—" : <Amount value={totais.d7} /> },
+            { key: "30", label: "Próximos 30 dias", desc: failed ? "Não carregou" : totais.semData > 0 ? `Mais ${formatBRL(totais.semData)} sem data` : "Tudo com data marcada", value: loading ? <Skeleton width={110} height={22} /> : failed ? "—" : <Amount value={totais.d30} /> },
+            { key: "r", label: <><span className="lq2-dot" />Retido, sem data</>, desc: failed ? "Não carregou" : vitrine ? "Em análise pela CoinPag Sub" : "Retenção cautelar: em implantação", value: loading ? <Skeleton width={110} height={22} /> : failed ? "—" : <Amount value={totais.retido} /> },
           ]} />
         </Card>
 
         <Card pad aria-label="Por que o dinheiro espera">
           <Head title="Por que o dinheiro espera" sub="O Pix cai na hora. Uma parte fica guardada por um tempo." />
-          {loading ? <Skeleton height={120} /> : motivos.length === 0 ? <p className="lq2-small">Nada guardado agora.</p> : motivos.map(({ k, v }) => (
+          {loading ? <Skeleton height={120} /> : failed ? <p className="lq2-small">A agenda não carregou.</p> : motivos.length === 0 ? <p className="lq2-small">Nada guardado agora.</p> : motivos.map(({ k, v }) => (
             <LineItem key={k} lead={<TileIcon icon={WHY[k].icon} tone={WHY[k].tone} />} title={WHY[k].title} sub={WHY[k].sub} end={<span className="cn-v">{plain(v)}</span>} />
           ))}
           <Link to="/taxas" className="ox-link lq2-more">Ver a política em Taxas e limites</Link>
@@ -213,11 +215,11 @@ export default function Liquidacao() {
               <span className="lq2-dcal"><b>{Number(dd(selDay))}</b><span>{mon(selDay)}</span></span>
               <div className="min-w-0 flex-1">
                 <div className="lq2-small">{dayName(selDay, today)}{sel?.prev ? atHour : ""}</div>
-                <div className="lq2-dh-v"><Amount value={sel ? (sel.prev || sel.lib) : 0} /></div>
+                <div className="lq2-dh-v">{failed ? "—" : <Amount value={sel ? (sel.prev || sel.lib) : 0} />}</div>
               </div>
               {sel && <StatusChip tone={sel.prev ? "warn" : "ok"}>{sel.prev ? "Prevista" : "Liberada"}</StatusChip>}
             </div>
-            {!sel ? <p className="lq2-small lq2-dempty">Nada libera neste dia.</p> : (
+            {failed ? <p className="lq2-small lq2-dempty">A agenda não carregou.</p> : !sel ? <p className="lq2-small lq2-dempty">Nada libera neste dia.</p> : (
               <div className="lq2-ditems">
                 {groupBySub(sel.itens).slice(0, 5).map((g) => (
                   <LineItem key={g.id} lead={g.nome ? <Initials name={g.nome} shape="sq" /> : <TileIcon icon={CalendarClock} tone="neutral" />}

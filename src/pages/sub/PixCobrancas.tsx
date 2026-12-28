@@ -223,7 +223,7 @@ export default function PixCobrancas() {
           right={undefined}>
           {resumo?.conversao != null && <div className="mt-3"><Bar value={resumo.conversao} label="Conversão" /></div>}
         </Stat>
-        <Stat icon={Banknote} tone="ok" label="Recebido" value={<Amount value={resumo?.recebido ?? 0} />}
+        <Stat icon={Banknote} tone="ok" label="Recebido" value={resumo ? <Amount value={resumo.recebido ?? 0} /> : "—"}
           desc={resumo && resumo.pagas > 0 ? <>Ticket médio <span className="cn-v">{brl((resumo.recebido ?? 0) / resumo.pagas, hidden)}</span></> : "Valor das cobranças pagas"} />
       </Grid>
 

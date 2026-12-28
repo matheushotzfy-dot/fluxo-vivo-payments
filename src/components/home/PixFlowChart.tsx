@@ -130,9 +130,9 @@ export function PixFlowChart(p: PixFlowChartProps) {
         </div>
       </div>
       <div className="cn-legend2 hm-ch-lg">
-        <div><div className="cn-legend2-k"><i aria-hidden />Entradas</div><div className="cn-legend2-v cn-v">{p.loading ? "—" : p.hidden ? "R$ ••••" : legendValue(totalIn)}</div></div>
-        <div><div className="cn-legend2-k"><i data-dash aria-hidden />Saídas</div><div className="cn-legend2-v cn-v">{p.loading ? "—" : p.hidden ? "R$ ••••" : legendValue(totalOut)}</div></div>
-        <div className="cn-only-d"><div className="cn-legend2-k">Ficou na conta</div><div className={`cn-legend2-v cn-v ${totalIn - totalOut >= 0 ? "cn-tone-ok" : ""}`}>{p.loading ? "—" : p.hidden ? "R$ ••••" : `${totalIn - totalOut >= 0 ? "+" : "−"} ${legendValue(Math.abs(totalIn - totalOut))}`}</div></div>
+        <div><div className="cn-legend2-k"><i aria-hidden />Entradas</div><div className="cn-legend2-v cn-v">{p.loading || p.error ? "—" : p.hidden ? "R$ ••••" : legendValue(totalIn)}</div></div>
+        <div><div className="cn-legend2-k"><i data-dash aria-hidden />Saídas</div><div className="cn-legend2-v cn-v">{p.loading || p.error ? "—" : p.hidden ? "R$ ••••" : legendValue(totalOut)}</div></div>
+        <div className="cn-only-d"><div className="cn-legend2-k">Ficou na conta</div><div className={`cn-legend2-v cn-v ${totalIn - totalOut >= 0 ? "cn-tone-ok" : ""}`}>{p.loading || p.error ? "—" : p.hidden ? "R$ ••••" : `${totalIn - totalOut >= 0 ? "+" : "−"} ${legendValue(Math.abs(totalIn - totalOut))}`}</div></div>
       </div>
 
       <div ref={box} className="hm-ch-box" style={{ height: H }}>

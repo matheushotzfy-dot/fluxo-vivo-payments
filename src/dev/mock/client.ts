@@ -144,12 +144,40 @@ function channel(name: string) {
   return ch;
 }
 
+/**
+ * `?falhar=1` (fica na aba): toda leitura de dados responde erro, para conferir as telas de "Tentar de novo".
+ * Login, perfil e papéis continuam funcionando, senão nem o painel abriria. `?falhar=0` desliga.
+ */
+const FAIL = (() => {
+  try {
+    const v = new URLSearchParams(window.location.search).get("falhar");
+    if (v !== null) window.sessionStorage.setItem("mock:falhar", v);
+    return window.sessionStorage.getItem("mock:falhar") === "1";
+  } catch { return false; }
+})();
+const FAIL_KEEP_TABLES = new Set(["profiles", "user_roles"]);
+const FAIL_KEEP_RPCS = new Set(["has_role", "current_user_has_role", "get_my_roles"]);
+function failing(): any {
+  const promise = delay({ data: null, error: { message: "Falha simulada no vitrine (?falhar=1)", code: "MOCK_FAIL" }, count: null }, 120);
+  const p: any = new Proxy(function () { /* encadeável */ }, {
+    get(_t, prop) {
+      if (prop === "then") return (a: any, b: any) => promise.then(a, b);
+      if (prop === "catch") return (b: any) => promise.catch(b);
+      if (prop === "finally") return (f: any) => promise.finally(f);
+      return () => p;
+    },
+  });
+  return p;
+}
+if (FAIL) console.info("[mock] ?falhar=1: as leituras de dados respondem erro");
+
 export const supabase = {
   auth,
   functions,
-  from: (name: string) => new Query(name),
+  from: (name: string) => (FAIL && !FAIL_KEEP_TABLES.has(name) ? failing() : new Query(name)),
   schema: () => supabase,
   rpc(name: string, args?: Record<string, unknown>) {
+    if (FAIL && !FAIL_KEEP_RPCS.has(name)) return failing();
     const run = () => { try { return callRpc(name, args as Record<string, any>); } catch (e) { console.error("[mock] rpc falhou:", name, e); return { data: null, error: { message: String(e), code: "MOCK" } }; } };
     const promise = delay(null, 50).then(run);
     const thenable: any = { then: (a: any, b: any) => promise.then(a, b), catch: (b: any) => promise.catch(b), finally: (f: any) => promise.finally(f) };

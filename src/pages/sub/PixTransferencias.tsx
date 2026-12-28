@@ -82,6 +82,8 @@ export default function PixTransferencias() {
   }, [data, extra, local, open]);
   const total = (data?.total ?? 0) + extras.length;
   const loading = q.loading || (!data && !q.error);
+  /** A lista não carregou: indicadores e contagens ficam em "—", não em zero. */
+  const failed = !loading && !!q.error && !data;
   const current = open ? apply(open) : null;
 
   const aprovar = (e: Envio) => {
@@ -158,9 +160,9 @@ export default function PixTransferencias() {
           <Grid cols="4" m2>
             {vitrine && showcase
               ? <Stat icon={ArrowUpRight} label="Enviado hoje" value={<Amount value={showcase.today.out.amount} />} desc={`${NUM.format(showcase.today.out.count)} envios concluídos`} />
-              : <Stat icon={ArrowUpRight} label="Enviado em 30 dias" value={<Amount value={counts.sums.enviado30} />} desc={`${NUM.format(counts.sums.enviado30Cnt)} concluídos`} />}
+              : <Stat icon={ArrowUpRight} label="Enviado em 30 dias" value={failed ? "—" : <Amount value={counts.sums.enviado30} />} desc={failed ? "Não carregou" : `${NUM.format(counts.sums.enviado30Cnt)} ${counts.sums.enviado30Cnt === 1 ? "concluído" : "concluídos"}`} />}
             <Stat icon={ShieldCheck} tone="warn" label="Para aprovar" value={vitrine ? NUM.format(counts.c.aprovar) : "—"} desc={vitrine ? <span className="cn-v">{brl(counts.sums.aprovar, hidden)} reservados</span> : "Aprovação dupla em implantação"} />
-            <Stat icon={Loader} tone="run" label={vitrine ? "Em processamento" : "Em análise"} value={NUM.format(counts.c.andamento)} desc={<span className="cn-v">{brl(counts.sums.andamento, hidden)}{vitrine ? " na instituição" : " em análise"}</span>} />
+            <Stat icon={Loader} tone="run" label={vitrine ? "Em processamento" : "Em análise"} value={failed ? "—" : NUM.format(counts.c.andamento)} desc={failed ? "Não carregou" : <span className="cn-v">{brl(counts.sums.andamento, hidden)}{vitrine ? " na instituição" : " em análise"}</span>} />
             <Stat icon={Gauge} label="Limite diário" right={limPct != null ? <span className="cn-mut tf-reset text-[12px]">reinicia 00:00</span> : undefined}
               value={limPct != null ? `${limPct}%` : "—"} desc={lim ? <>Restam <span className="cn-v">{brl(Math.max(0, lim.total - lim.used), hidden)}</span> hoje</> : "Em implantação"}>
               {limPct != null && <div className="mt-3"><Bar value={limPct} label="Limite diário usado" /></div>}
@@ -171,7 +173,7 @@ export default function PixTransferencias() {
             <div className="cn-fbar">
               <div className="cn-chips" role="group" aria-label="Situação">
                 {([["todas", "Todas", counts.c.todas], ["andamento", vitrine ? "Em processamento" : "Em análise", counts.c.andamento], ["concluido", "Concluídas", counts.c.concluido], ["falhou", "Não concluídas", counts.c.falhou]] as Array<[Filtro, string, number]>).map(([k, t, n]) => (
-                  <button key={k} type="button" className="cn-chip" aria-pressed={f === k} onClick={() => { setF(k); setPage(1); }}>{t}<span className="cn-count">{NUM.format(n)}</span></button>
+                  <button key={k} type="button" className="cn-chip" aria-pressed={f === k} onClick={() => { setF(k); setPage(1); }}>{t}{!failed && <span className="cn-count">{NUM.format(n)}</span>}</button>
                 ))}
               </div>
               <div className="cn-fbar-search"><SearchInput label="Buscar envios" size="sm" placeholder="Favorecido, ID fim a fim ou valor" value={busca} onChange={(e) => { setBusca(e.target.value); setPage(1); }} /></div>

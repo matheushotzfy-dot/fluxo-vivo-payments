@@ -47,7 +47,9 @@ export default function TaxasLimites() {
   const [asking, setAsking] = useState(false);
   const [raw, setRaw] = useState("100,00");
 
-  const fees: FeeLine[] | null = data ? data.fees : real && !rf.loading ? [
+  // Se a leitura falhou, nada de tabela nem simulador: os valores padrão pareceriam os da conta.
+  const failed = real && rf.error;
+  const fees: FeeLine[] | null = data ? data.fees : real && !rf.loading && !rf.error ? [
     { id: "pix_in", label: "Pix recebido", note: "Por cobrança paga", pct: rf.pixPct, fixed: rf.pixFixed },
     { id: "withdraw", label: "Saque para a conta da empresa", note: "Por saque", pct: null, fixed: rf.withdrawFee },
   ] : null;
@@ -66,10 +68,11 @@ export default function TaxasLimites() {
       <main className="cn-page op-page">
         <PageHeader className="cn-rise" title="Taxas e limites" subtitle="Quanto custa cada operação e até quanto a sua empresa pode movimentar, sem letra miúda." actions={askBtn} />
 
-        {real && rf.error && (
+        {failed && (
           <Card><ErrorState title="Não foi possível carregar as suas taxas" text="Os valores podem não ser os que a sua conta paga. Tente de novo." onRetry={rf.retry} /></Card>
         )}
 
+        {!failed && <>
         <Grid cols="main" className="cn-rise">
           <Card aria-label="Tarifas">
             <CardHead title="Tarifas por operação"
@@ -135,6 +138,7 @@ export default function TaxasLimites() {
           </Grid>
         )}
         {real && <p className="cn-small cn-mut">Limites de envio (por dia, noturno, por mês) entram com os envios Pix a terceiros. Hoje vale o limite por cobrança{rf.pixHold?.active ? " e a retenção do Pix" : ""}.</p>}
+        </>}
 
         {data && (
           <Card className="cn-rise" aria-label="Pedidos de aumento">

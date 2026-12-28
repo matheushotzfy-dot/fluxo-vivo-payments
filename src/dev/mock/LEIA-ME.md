@@ -29,7 +29,7 @@ Escolha pela URL; a escolha fica em `sessionStorage` (vale para a aba inteira, i
 | `?persona=socio` | Rafael Costa, papel `partner` | `/socio` (painel do sócio) |
 | `?persona=anon` | visitante | `/`, `/auth`, `/status`, `/documentacao` |
 
-Outros parâmetros: `?tema=escuro|claro` força o tema do perfil; `?popup=0` esconde o popup de verificação
+Outros parâmetros: `?falhar=1` faz toda leitura de dados responder erro (login, perfil e papéis continuam), para conferir os "Tentar de novo"; `?falhar=0` desliga. A persona `seller-novo` vê o painel como uma conta real recém-aberta: os dados de exemplo da gateway (`subShowcase*`, `subMoney`) ficam desligados para ela. `?tema=escuro|claro` força o tema do perfil; `?popup=0` esconde o popup de verificação
 da conta nova (para fotografar o estado vazio por baixo). Entrar por um formulário de login também funciona:
 qualquer senha serve e a conta sai do endereço (`/central` vira admin, `/gerentes` gerente).
 "Sair" vira `anon`. No console do navegador: `__mock.table("transactions")`, `__mock.setPersona("admin")`.
