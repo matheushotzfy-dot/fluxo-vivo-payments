@@ -103,3 +103,13 @@ Aplicado no banco do projeto "sub gateway" em 28/12/2026 pela ferramenta do Lova
 - `sub_subaccount_json` passou a contar MED aberta por subconta.
 - Tela: as disputas antigas (`disputes_seller`) continuam aparecendo junto e com defesa só em texto.
 - Conferido numa transação desfeita: Pix de R$ 100,00, MED de R$ 60,00 bloqueia R$ 60,00 (disponível R$ 40,00); abrir de novo = repetido; anexo em pasta de outra infração recusado pela política; defesa curta recusada; defesa com 1 anexo aceita; decisão "aceita" devolve R$ 60,00; defesa depois de decidida recusada.
+
+### `sub-2026-12-28-07-liquidacao.sql` (item 5: liquidação)
+- Regras: `sub_companies.settlement_days` (D+N), `reserve_pct` e `reserve_days` (padrão 0 = tudo cai na hora, como hoje) e as mesmas colunas, opcionais, em `sub_subaccounts`. Quem define é a CoinPag Sub (sem tela de cliente; o admin edita).
+- Tabela `sub_settlements` (agenda: conta, Pix recebido, balde `a_liberar|reserva`, motivo `prazo_cliente|reserva|retencao_cautelar`, valor, quando libera, `prevista|liberada|retida|usada_med|cancelada`).
+- Gancho do banco 2 `app_private.sub_settlement_on_received(_received_id)`: depois do crédito e do split, para cada conta que ficou com dinheiro do Pix, move a reserva (disponivel→reserva, `reserva_retida`) e, com prazo, o resto (disponivel→a_liberar, `liquidacao`) e grava a agenda. Idempotente, nunca derruba o crédito.
+- `app_private.sub_release_due_settlements(_limit)` no pg_cron `sub-release-settlements` (de 5 em 5 min): solta o que venceu para o disponível (`liquidacao` / `reserva_liberada`, chave `settle_release:<item>`).
+- `app_private.sub_med_open` (item 4) passou a prender também o que ainda está a liberar daquele Pix quando o disponível não cobre (itens viram `usada_med`, com divisão do item quando é parcial).
+- Equipe da Sub (service role, para o admin embrulhar): `app_private.sub_staff_hold_settlement(_id, _reter, _motivo)` (retenção cautelar, sem data).
+- RPC: `sub_list_settlements(_env, _limit)` (o que está por liberar + o que saiu nos últimos 90 dias, até 5.000 itens, e a regra da empresa). A tela `/liquidacao` (via `useAgenda` em `useSubMoney.ts`) lê daqui.
+- Conferido numa transação desfeita: com D+2 e reserva de 10% por 30 dias, Pix de R$ 100,00 e R$ 50,00 viram R$ 135,00 a liberar e R$ 15,00 de reserva (disponível 0); MED de R$ 95,00 prende R$ 90,00 a liberar + R$ 5,00 da reserva do mesmo Pix; vencidos, o job solta R$ 55,00 para o disponível.

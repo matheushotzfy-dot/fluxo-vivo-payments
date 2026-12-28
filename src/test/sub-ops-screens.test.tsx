@@ -10,6 +10,7 @@ import ApiLogs from "@/pages/sub/ApiLogs";
 import Equipe from "@/pages/sub/Equipe";
 import Configuracoes from "@/pages/sub/Configuracoes";
 import Med from "@/pages/sub/Med";
+import Liquidacao from "@/pages/sub/Liquidacao";
 import { ipProblem } from "@/features/sub/ops/configModel";
 
 vi.mock("@/components/Seo", () => ({ Seo: () => null }));
@@ -115,6 +116,16 @@ describe("MED no site real", () => {
     show(Med);
     expect((await screen.findAllByText("Golpe real")).length).toBeGreaterThan(0);
     expect(rpc).toHaveBeenCalledWith("sub_list_med", expect.objectContaining({ _env: "producao" }));
+  });
+});
+
+describe("Liquidação no site real", () => {
+  it("lê a agenda da Sub (prazo e reserva de cada Pix)", async () => {
+    rpc.mockImplementation(async (name: string) => name === "sub_list_settlements" ? { data: { capped: false, policy: { settlement_days: 2, reserve_pct: 10, reserve_days: 30 },
+      items: [{ id: "s1", data: "2099-01-10T10:00:00Z", valor_cents: 450000, motivo: "prazo_cliente", status: "prevista", subconta: { id: "sc_1", nome: "Seller Agenda Real" }, origem: "Pix de Fulano" }] }, error: null } : { data: null, error: null });
+    show(Liquidacao);
+    await screen.findAllByText(/4\.500,00/);
+    expect(rpc).toHaveBeenCalledWith("sub_list_settlements", expect.objectContaining({ _env: "producao" }));
   });
 });
 

@@ -251,7 +251,7 @@ export default function Liquidacao() {
           mobileRow={(it) => ({ lead: <DayChip k={it.data ? diaSP(it.data) : null} />, title: it.subconta?.nome ?? "Conta principal", sub: AGENDA_MOTIVO[it.motivo], value: <span className="cn-v">{plain(it.valor)}</span>, valueSub: <StatusChip tone={STATUS[it.status].tone}>{STATUS[it.status].label}</StatusChip> })}
           empty={itens.length === 0 ? { icon: CalendarClock, title: "Nada a liberar", text: "Seus recebimentos ficam disponíveis na hora." } : { title: "Nada com esse filtro", text: "Troque a situação ou a subconta." }} />
         {!loading && lista.length > 0 && <Pagination page={page} pageSize={PAGE} total={lista.length} onPageChange={setPage} noun={lista.length === 1 ? "item" : "itens"} />}
-        {!vitrine && !loading && <div className="cn-card-foot"><span>Valores vêm da reserva de cada Pix recebido. Agenda por subconta e retenção cautelar entram junto com as subcontas.</span></div>}
+        {!vitrine && !loading && <div className="cn-card-foot"><span>Cada Pix recebido segue o prazo de liberação e a reserva da sua conta (definidos pela CoinPag Sub); sem prazo nem reserva, o valor cai direto no saldo e não aparece aqui.</span></div>}
       </Card>
 
       <Drawer open={!!open} onOpenChange={(o) => { if (!o) setOpen(null); }} className={hidden ? "ox-pop cn-hide-values" : "ox-pop"}

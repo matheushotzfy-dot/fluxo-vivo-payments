@@ -353,15 +353,15 @@ export function useAgenda(): ListResult<{ itens: AgendaItem[]; capped: boolean }
     staleTime: 30_000,
     queryFn: async () => {
       if (SHOWCASE_ON && v) { await wait(); return { itens: v.agendaVitrine(), capped: false }; }
-      const { rows, capped } = await loadAllPages<{ id: string; retained_amount: number | null; retained_until: string | null; customer_name: string | null; created_at: string }>((a, b) =>
-        supabase.from("transactions").select("id, retained_amount, retained_until, customer_name, created_at")
-          .eq("user_id", user!.id).in("status", ["approved", "paid", "completed"]).eq("retention_released", false).gt("retained_amount", 0)
-          .order("id").range(a, b));
+      // Site real: a agenda da Sub (`sub_list_settlements`, banco 1 item 5): prazo de liberação e reserva de cada Pix
+      // recebido, por subconta, com o que foi liberado ou usado para cobrir MED nos últimos 90 dias.
+      const { data, error } = await supabase.rpc("sub_list_settlements" as never, { _env: "producao", _limit: 3000 } as never);
+      if (error) throw error;
+      const r = data as unknown as { items: Array<{ id: string; data: string | null; valor_cents: number; motivo: AgendaItem["motivo"]; status: AgendaItem["status"]; subconta: { id: string; nome: string } | null; origem: string }>; capped: boolean };
       return {
-        capped,
-        itens: rows.map((t) => ({
-          id: t.id, data: t.retained_until, valor: Number(t.retained_amount || 0), motivo: "reserva", status: "prevista",
-          subconta: null, origem: t.customer_name ? `Pix de ${t.customer_name}` : "Pix recebido",
+        capped: !!r.capped,
+        itens: (r.items ?? []).map((t) => ({
+          id: t.id, data: t.data, valor: Number(t.valor_cents || 0) / 100, motivo: t.motivo, status: t.status, subconta: t.subconta, origem: t.origem,
         } satisfies AgendaItem)),
       };
     },
