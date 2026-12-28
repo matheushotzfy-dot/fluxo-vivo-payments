@@ -8,6 +8,7 @@ import Split from "@/pages/sub/Split";
 import Relatorios from "@/pages/sub/Relatorios";
 import ApiLogs from "@/pages/sub/ApiLogs";
 import Equipe from "@/pages/sub/Equipe";
+import Configuracoes from "@/pages/sub/Configuracoes";
 import { ipProblem } from "@/features/sub/ops/configModel";
 
 vi.mock("@/components/Seo", () => ({ Seo: () => null }));
@@ -66,6 +67,21 @@ describe("Equipe no site real", () => {
     expect(screen.getByText("fin@empresa.com")).toBeTruthy();
     expect(screen.getByText(/ainda não tem regra de aprovação/)).toBeTruthy();
     expect(screen.queryAllByText("Em implantação")).toHaveLength(0);
+  });
+});
+
+describe("Configurações no site real", () => {
+  it("lista os IPs liberados do servidor", async () => {
+    rpc.mockImplementation(async (name: string) => name === "sub_get_settings" ? { data: {
+      notify: [{ id: "med", label: "MED aberta ou perto do prazo", desc: "x", event: "med.aberta", email: true }], notify_emails: [],
+      night: { start: "20:00", end: "06:00", limit_cents: null, contracted_cents: null },
+      ips: [{ id: "ip1", cidr: "203.0.113.0/24", label: "Servidores reais", env: "producao", scope: "tudo", created_at: "2026-12-28T10:00:00Z" }],
+    }, error: null } : { data: null, error: null });
+    const qc = new QueryClient();
+    render(<QueryClientProvider client={qc}><MemoryRouter initialEntries={["/configuracoes?aba=ips"]}><Configuracoes /></MemoryRouter></QueryClientProvider>);
+    expect(await screen.findByText("Servidores reais")).toBeTruthy();
+    expect(screen.getByText("203.0.113.0/24")).toBeTruthy();
+    expect(screen.queryByText("45.160.12.9")).toBeNull();
   });
 });
 

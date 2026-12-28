@@ -2,9 +2,9 @@
  * Configurações (`/configuracoes`, docs/sub/especificacao.md §16): dados da conta, notificações por e-mail e
  * webhook, horário noturno, IPs liberados e ambiente de teste.
  *
- * Site real: "Dados da conta" lê o perfil (o que existe hoje; mudar é em Conta da empresa). Notificações por
- * e-mail, horário noturno, IPs por empresa e ambiente de teste ainda não existem no servidor e cada seção diz
- * isso, com o atalho para o que já dá para usar. Vitrine: tudo funcionando com dados de exemplo.
+ * Site real (`useSubSettings.ts`): dados da empresa, avisos por e-mail (a escolha fica gravada; o envio do e-mail
+ * ainda não existe), horário noturno e IPs liberados por ambiente, gravados no servidor com senha e auditoria.
+ * O ambiente de teste ainda não existe e a seção diz isso. Vitrine: tudo com dados de exemplo.
  */
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -23,6 +23,10 @@ import { ipProblem } from "@/features/sub/ops/configModel";
 import { fmtAgo, fmtDate, parseMoney } from "@/features/sub/ops/opsFormat";
 import { KeyRows } from "@/features/sub/ops/SidePanel";
 import { St, rise } from "@/features/sub/ops/OpsParts";
+import { SUB_REAL, subErrorMessage } from "@/features/sub/data/subRpc";
+import { useSubCompany } from "@/features/sub/data/useSubCompany";
+import { addIp, removeIp, saveNight, saveNotifications, toSettings, useInvalidateSettings, useSubSettings, type Settings } from "@/features/sub/data/useSubSettings";
+import { ErrorState } from "@/components/kit";
 import "@/features/sub/ops/ops.css";
 import "./config.css";
 
@@ -36,7 +40,7 @@ const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", curren
 
 export default function Configuracoes() {
   const { data, loading } = useOpsShowcase();
-  const real = !data && !loading;
+  const real = SUB_REAL || (!data && !loading);
   const [params] = useSearchParams();
   const [sec, setSec] = useState<Sec>(() => (SECS.find((x) => x.value === params.get("aba"))?.value ?? "empresa"));
   return (
@@ -45,13 +49,34 @@ export default function Configuracoes() {
       <main className="cn-page op-page">
         <PageHeader className="cn-rise" title="Configurações" subtitle="Dados da conta, avisos, horário noturno, os IPs que podem chamar a API e o ambiente de teste." />
         <LineTabs<Sec> label="Seções das configurações" value={sec} onChange={setSec} items={SECS} className="cf-tabs cn-rise" />
-        {real ? <RealSection sec={sec} /> : !data ? <Card><div className="op-card-b" style={{ paddingTop: 22 }}><Skeleton height={220} /></div></Card> : <ShowSection sec={sec} data={data} />}
+        {SUB_REAL ? <ServerSection sec={sec} /> : real ? <RealSection sec={sec} /> : !data ? <Card><div className="op-card-b" style={{ paddingTop: 22 }}><Skeleton height={220} /></div></Card> : <ShowSection sec={sec} s={data.settings} />}
       </main>
     </CnRoot>
   );
 }
 
-/* ---------------- site real ---------------- */
+/* ---------------- site real, com servidor ---------------- */
+interface Api {
+  saveNotify: (rules: NotifyRule[], emails: string[]) => Promise<unknown>;
+  saveNight: (start: string, end: string, limit: number) => Promise<unknown>;
+  addIp: (ip: IpRule) => Promise<unknown>;
+  removeIp: (id: string) => Promise<unknown>;
+}
+function ServerSection({ sec }: { sec: Sec }) {
+  const { user } = useAuth();
+  const q = useSubSettings();
+  const company = useSubCompany();
+  const invalidate = useInvalidateSettings();
+  if (sec === "teste") return <RealSection sec={sec} />;
+  if (q.isError && !q.data) return <Card><ErrorState title="Não conseguimos carregar as configurações" text={subErrorMessage(q.error)} onRetry={() => void q.refetch()} /></Card>;
+  if (!q.data || company.isLoading) return <Card><div className="op-card-b" style={{ paddingTop: 22 }}><Skeleton height={220} /></div></Card>;
+  const s = toSettings(q.data, company.data, user?.email ?? "—");
+  const wrap = <A extends unknown[]>(fn: (...a: A) => Promise<unknown>) => async (...a: A) => { await fn(...a); await invalidate(); };
+  const api: Api = { saveNotify: wrap(saveNotifications), saveNight: wrap(saveNight), addIp: wrap(addIp), removeIp: wrap(removeIp) };
+  return <ShowSection key={JSON.stringify(q.data)} sec={sec} s={s} api={api} />;
+}
+
+/* ---------------- site real sem servidor (antes do banco) ---------------- */
 function RealSection({ sec }: { sec: Sec }) {
   const { user } = useAuth();
   const { profile, loading } = useProfile();
@@ -90,19 +115,24 @@ function RealSection({ sec }: { sec: Sec }) {
   );
 }
 
-/* ---------------- vitrine ---------------- */
-function ShowSection({ sec, data }: { sec: Sec; data: SubOpsShowcase }) {
-  const s = data.settings;
+/* ---------------- vitrine e site real (com `api`, grava no servidor) ---------------- */
+function ShowSection({ sec, s, api }: { sec: Sec; s: SubOpsShowcase["settings"] | Settings; api?: Api }) {
   const sensitive = useSensitiveConfirm("Confirme sua senha");
+  const contracted = "nightContracted" in s ? s.nightContracted : s.night.limit;
+  /** Site real: chama o servidor e mostra o erro; vitrine: só a mensagem. */
+  const act = async (call: (() => Promise<unknown>) | null, local: () => void, msg: string) => {
+    if (!call) { local(); toast.success(msg); return true; }
+    try { await call(); toast.success(msg); return true; } catch (e) { toast.error(subErrorMessage(e)); return false; }
+  };
   const [notify, setNotify] = useState<NotifyRule[]>(s.notify);
   const [emails, setEmails] = useState(s.notifyEmails.join(", "));
   const [hook, setHook] = useState(s.webhookUrl);
-  const [night, setNight] = useState({ start: s.night.start, end: s.night.end, raw: s.night.limit.toLocaleString("pt-BR", { minimumFractionDigits: 2 }) });
+  const [night, setNight] = useState({ start: s.night.start, end: s.night.end, raw: s.night.limit ? s.night.limit.toLocaleString("pt-BR", { minimumFractionDigits: 2 }) : "" });
   const [ips, setIps] = useState<IpRule[]>(s.ips);
   const [adding, setAdding] = useState(false);
   const [sandbox, setSandbox] = useState(true);
   const emailsErr = emails.split(",").map((x) => x.trim()).filter(Boolean).some((x) => !EMAIL_RE.test(x)) ? "Um dos e-mails está inválido. Separe por vírgula." : null;
-  const hookErr = !/^https:\/\/[^\s/]+\.[^\s]+$/i.test(hook.trim()) ? "Só endereço https público." : null;
+  const hookErr = api ? null : !/^https:\/\/[^\s/]+\.[^\s]+$/i.test(hook.trim()) ? "Só endereço https público." : null;
   const nightLimit = parseMoney(night.raw);
 
   const body = (() => {
@@ -126,27 +156,30 @@ function ShowSection({ sec, data }: { sec: Sec; data: SubOpsShowcase }) {
       return (
         <div className="op-grid op-grid--2">
           <Card className="cn-rise" style={rise(1)} aria-label="Notificações">
-            <div className="op-card-h"><div><h2>O que avisar</h2><p>Por e-mail para a equipe e por webhook para o seu sistema.</p></div></div>
+            <div className="op-card-h"><div><h2>O que avisar</h2><p>{api ? "Por e-mail para a equipe. Os eventos para o seu sistema saem pelos webhooks." : "Por e-mail para a equipe e por webhook para o seu sistema."}</p></div></div>
             <div className="op-card-b">
               <ul className="opcf-notify">
-                <li data-head><span>Aviso</span><span>E-mail</span><span>Webhook</span></li>
+                <li data-head><span>Aviso</span><span>E-mail</span><span>{api ? "" : "Webhook"}</span></li>
                 {notify.map((n) => (
                   <li key={n.id}>
                     <span><b>{n.label}</b><small>{n.desc}{n.event ? <> · <span className="op-id">{n.event}</span></> : null}</small></span>
                     <span><Switch aria-label={`${n.label} por e-mail`} checked={n.email} onCheckedChange={(v) => setNotify((l) => l.map((x) => (x.id === n.id ? { ...x, email: v } : x)))} /></span>
-                    <span>{n.event ? <Switch aria-label={`${n.label} por webhook`} checked={n.webhook} onCheckedChange={(v) => setNotify((l) => l.map((x) => (x.id === n.id ? { ...x, webhook: v } : x)))} /> : <span className="op-muted">—</span>}</span>
+                    <span>{api ? null : n.event ? <Switch aria-label={`${n.label} por webhook`} checked={n.webhook} onCheckedChange={(v) => setNotify((l) => l.map((x) => (x.id === n.id ? { ...x, webhook: v } : x)))} /> : <span className="op-muted">—</span>}</span>
                   </li>
                 ))}
               </ul>
             </div>
           </Card>
           <Card className="cn-rise" style={rise(2)} aria-label="Destinos">
-            <div className="op-card-h"><div><h2>Para onde</h2><p>Mudar o webhook pede a sua senha.</p></div></div>
+            <div className="op-card-h"><div><h2>Para onde</h2><p>{api ? "Até 10 e-mails." : "Mudar o webhook pede a sua senha."}</p></div></div>
             <div className="op-card-b op-form">
               <Field label="E-mails que recebem" error={emailsErr} hint="Separe por vírgula.">{(c) => <Input {...c} value={emails} onChange={(e) => setEmails(e.target.value)} />}</Field>
-              <Field label="Endereço do webhook" error={hookErr}>{(c) => <Input {...c} value={hook} onChange={(e) => setHook(e.target.value)} />}</Field>
+              {!api && <Field label="Endereço do webhook" error={hookErr}>{(c) => <Input {...c} value={hook} onChange={(e) => setHook(e.target.value)} />}</Field>}
+              {api && <Notice tone="info">A escolha fica gravada. O envio dos e-mails de aviso entra quando o envio de e-mail da CoinPag Sub for ligado.</Notice>}
               <Button variant="primary" disabled={!!emailsErr || !!hookErr}
-                onClick={() => (hook !== s.webhookUrl ? sensitive.confirm("Trocar o endereço do webhook dos avisos.", async () => { toast.success("Avisos salvos."); }) : toast.success("Avisos salvos."))}>Salvar avisos</Button>
+                onClick={() => api
+                  ? void act(() => api.saveNotify(notify, emails.split(",").map((x) => x.trim()).filter(Boolean)), () => undefined, "Avisos salvos.")
+                  : (hook !== s.webhookUrl ? sensitive.confirm("Trocar o endereço do webhook dos avisos.", async () => { toast.success("Avisos salvos."); }) : toast.success("Avisos salvos."))}>Salvar avisos</Button>
               <Link to="/integracoes?tab=webhooks" className="op-small op-strong">Ver entregas e segredo dos webhooks</Link>
             </div>
           </Card>
@@ -154,18 +187,24 @@ function ShowSection({ sec, data }: { sec: Sec; data: SubOpsShowcase }) {
       );
     }
     if (sec === "noturno") {
-      const err = nightLimit == null || nightLimit <= 0 ? "Informe o limite." : nightLimit > 2_000_000 ? `Acima de ${brl(1_000_000)} precisa de pedido em Taxas e limites.` : null;
+      const err = nightLimit == null || nightLimit <= 0 ? "Informe o limite."
+        : api ? (contracted != null && nightLimit > contracted ? `Acima de ${brl(contracted)} (o contratado) precisa de pedido em Taxas e limites.` : null)
+        : nightLimit > 2_000_000 ? `Acima de ${brl(1_000_000)} precisa de pedido em Taxas e limites.` : null;
       return (
         <Card className="cn-rise" style={rise(1)} aria-label="Horário noturno">
-          <div className="op-card-h"><div><h2>Horário noturno</h2><p>Golpes de Pix se concentram à noite. Neste horário vale um limite menor para envios.</p></div><St tone="ok">Ligado</St></div>
+          <div className="op-card-h"><div><h2>Horário noturno</h2><p>Golpes de Pix se concentram à noite. Neste horário vale um limite menor para envios.</p></div>{api && !s.night.limit ? <St tone="neutral">Sem limite definido</St> : <St tone="ok">Ligado</St>}</div>
           <div className="op-card-b op-form">
             <div className="opcf-night">
               <Field label="Começa às">{(c) => <Select {...c} value={night.start} onValueChange={(v) => setNight((n) => ({ ...n, start: v }))} options={["19:00", "20:00", "21:00", "22:00"].map((h) => ({ value: h, label: h }))} />}</Field>
               <Field label="Termina às">{(c) => <Select {...c} value={night.end} onValueChange={(v) => setNight((n) => ({ ...n, end: v }))} options={["05:00", "06:00", "07:00"].map((h) => ({ value: h, label: h }))} />}</Field>
               <Field label="Limite no período" error={err}>{(c) => <Input {...c} money prefix="R$" inputMode="decimal" value={night.raw} onChange={(e) => setNight((n) => ({ ...n, raw: e.target.value.replace(/[^\d.,]/g, "") }))} />}</Field>
             </div>
-            <Notice tone="info">Diminuir vale na hora. Aumentar acima do contratado ({brl(s.night.limit)}) é pedido em <Link to="/taxas" className="op-strong">Taxas e limites</Link>.</Notice>
-            <div><Button variant="primary" disabled={!!err} onClick={() => sensitive.confirm(`Horário noturno das ${night.start} às ${night.end}, limite de ${brl(nightLimit ?? 0)}.`, async () => { toast.success("Horário noturno salvo."); })}>Salvar horário</Button></div>
+            <Notice tone="info">{contracted != null
+              ? <>Diminuir vale na hora. Aumentar acima do contratado ({brl(contracted)}) é pedido em <Link to="/taxas" className="op-strong">Taxas e limites</Link>.</>
+              : <>A CoinPag Sub ainda não definiu o limite noturno contratado da sua empresa. O que você salvar aqui vale como teto dos envios no período.</>}</Notice>
+            <div><Button variant="primary" disabled={!!err} onClick={() => sensitive.confirm(`Horário noturno das ${night.start} às ${night.end}, limite de ${brl(nightLimit ?? 0)}.`, async () => {
+              await act(api ? () => api.saveNight(night.start, night.end, nightLimit ?? 0) : null, () => undefined, "Horário noturno salvo.");
+            })}>Salvar horário</Button></div>
           </div>
         </Card>
       );
@@ -173,7 +212,8 @@ function ShowSection({ sec, data }: { sec: Sec; data: SubOpsShowcase }) {
     if (sec === "ips") {
       const prod = ips.filter((x) => x.env === "producao");
       const kind = (c: string) => (c.includes(":") ? "IPv6" : "IPv4") + (c.includes("/") ? `, faixa com ${c.includes(":") ? "vários" : String(2 ** (32 - Number(c.split("/")[1] || 32)))} endereços` : ", um endereço");
-      const BLOCKED = [{ ip: "45.160.12.9", what: "2 tentativas em envios, credencial Worker de saques" }];
+      // Tentativas bloqueadas vêm dos registros da API (banco 2); no site real ficam em Logs da API.
+      const BLOCKED = api ? [] : [{ ip: "45.160.12.9", what: "2 tentativas em envios, credencial Worker de saques" }];
       return (
         <Grid cols="main" className="cn-rise">
           <Card aria-label="IPs liberados">
@@ -191,7 +231,9 @@ function ShowSection({ sec, data }: { sec: Sec; data: SubOpsShowcase }) {
                     <td className="cf-hide-m">{fmtDate(ip.createdAt)}</td>
                     <td className="r">
                       <Menu label={`Ações do IP ${ip.cidr}`}>
-                        <MenuItem icon={<Trash2 />} tone="danger" onSelect={() => sensitive.confirm(`Remover ${ip.cidr} (${ip.label}). Chamadas desse endereço passam a ser recusadas.`, async () => { setIps((l) => l.filter((x) => x.id !== ip.id)); toast.success("IP removido."); })}>Remover</MenuItem>
+                        <MenuItem icon={<Trash2 />} tone="danger" onSelect={() => sensitive.confirm(`Remover ${ip.cidr} (${ip.label}). Chamadas desse endereço passam a ser recusadas.`, async () => {
+                          await act(api ? () => api.removeIp(ip.id) : null, () => setIps((l) => l.filter((x) => x.id !== ip.id)), "IP removido.");
+                        })}>Remover</MenuItem>
                       </Menu>
                     </td>
                   </tr>
@@ -199,12 +241,15 @@ function ShowSection({ sec, data }: { sec: Sec; data: SubOpsShowcase }) {
               </tbody>
             </table>
             <div className="cn-card-foot"><span>{ips.length} de 20 entradas. Mudar a lista pede a sua senha.</span></div>
-            <AddIpDialog open={adding} onOpenChange={setAdding} onAdd={(ip) => sensitive.confirm(`Liberar ${ip.cidr} (${ip.label}) em ${ip.env === "teste" ? "teste" : "produção"}.`, async () => { setIps((l) => [...l, ip]); setAdding(false); toast.success("IP liberado."); })} />
+            <AddIpDialog open={adding} onOpenChange={setAdding} onAdd={(ip) => sensitive.confirm(`Liberar ${ip.cidr} (${ip.label}) em ${ip.env === "teste" ? "teste" : "produção"}.`, async () => {
+              if (await act(api ? () => api.addIp(ip) : null, () => setIps((l) => [...l, ip]), "IP liberado.")) setAdding(false);
+            })} />
           </Card>
           <aside className="cf-side" aria-label="Bloqueios">
             <Card aria-label="Bloqueados nas últimas 24 h">
               <CardHead title="Bloqueados nas últimas 24 h" description="Tentativas de fora da lista" action={<span className="cn-cnt" data-tone="bad">{BLOCKED.length}</span>} />
               <div className="cn-card-body">
+                {api && <p className="cn-small cn-mut">As chamadas recusadas por IP aparecem em <Link to="/desenvolvedores/logs" className="op-strong">Logs da API</Link>.</p>}
                 {BLOCKED.map((b) => (
                   <div key={b.ip} className="cf-blk">
                     <TileIcon icon={Ban} tone="bad" size="sm" />
