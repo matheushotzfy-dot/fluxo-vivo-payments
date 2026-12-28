@@ -8,8 +8,8 @@ import { ReasonDialog } from "@/features/admin-settings/ReasonDialog";
 import { callRpc } from "@/features/admin-settings/settingsApi";
 import { ADMIN_CRYPTO_KEY, useSellerCrypto } from "./cryptoAdminApi";
 
-const ON_PRESETS = ["Pedido do seller", "Conta antiga e sem disputas", "Acordo comercial"] as const;
-const OFF_PRESETS = ["Pedido do seller", "Análise de risco", "Fim do acordo"] as const;
+const ON_PRESETS = ["Pedido da gateway", "Conta antiga e sem disputas", "Acordo comercial"] as const;
+const OFF_PRESETS = ["Pedido da gateway", "Análise de risco", "Fim do acordo"] as const;
 const usdt = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Ficha do seller: liga ou desliga o saque em cripto (USDT na rede TRON) desta conta. */
@@ -23,12 +23,12 @@ export function SellerCryptoCard({ seller, canEdit }: { seller: SellerHit; canEd
 
   return (
     <Card pad className="sx-crypto">
-      <CardHead title="Saque em cripto (USDT)" description="Ligado, este seller pode sacar em USDT pela rede TRON, nas condições de Configurações. Desligado, a opção nem aparece e o servidor recusa o pedido."
+      <CardHead title="Saque em cripto (USDT)" description="Ligado, esta gateway pode sacar em USDT pela rede TRON, nas condições de Configurações. Desligado, a opção nem aparece e o servidor recusa o pedido."
         action={canEdit && d ? <StatusTag tone={d.enabled ? "ok" : "neutral"} size="sm">{d.enabled ? "Ligado" : "Desligado"}</StatusTag> : undefined} />
       {!canEdit ? (
         <p className="sx-faint">Só o administrador liga ou desliga o saque em cripto.</p>
       ) : !d ? (
-        q.isError ? <ErrorState title="Não foi possível carregar o saque em cripto deste seller." onRetry={() => void q.refetch()} retrying={q.isFetching} /> : <SkeletonRows rows={2} />
+        q.isError ? <ErrorState title="Não foi possível carregar o saque em cripto desta gateway." onRetry={() => void q.refetch()} retrying={q.isFetching} /> : <SkeletonRows rows={2} />
       ) : (
         <>
           <div className="sx-crypto-row">
@@ -52,7 +52,7 @@ export function SellerCryptoCard({ seller, canEdit }: { seller: SellerHit; canEd
             confirmText={`${target ? "Ligar" : "Desligar"} o saque em cripto (USDT) de ${seller.name}.`}
             onSubmit={async (reason) => {
               await callRpc("admin_set_crypto_withdraw", { _user_id: seller.user_id, _enabled: target, _reason: reason });
-              toast.success(target ? `Saque em cripto ligado para ${seller.name}. O seller foi avisado.` : `Saque em cripto desligado para ${seller.name}. O seller foi avisado.`);
+              toast.success(target ? `Saque em cripto ligado para ${seller.name}. A gateway foi avisada.` : `Saque em cripto desligado para ${seller.name}. A gateway foi avisada.`);
               await qc.invalidateQueries({ queryKey: ADMIN_CRYPTO_KEY });
             }} />
         </>

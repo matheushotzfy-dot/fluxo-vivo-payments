@@ -40,7 +40,7 @@ export function useKycDecision({ enabled, onDone }: { enabled: boolean; onDone: 
     if (reason.length < MIN_KYC_REASON) { toast.error(`Explique o motivo da recusa em pelo menos ${MIN_KYC_REASON} caracteres`); return false; }
     const { error } = await supabase.rpc("admin_reject_kyc", { _user_id: userId, _reason: reason });
     if (error) { toast.error(friendlyError(error, "Não foi possível recusar o KYC.")); return false; }
-    toast.success("KYC recusado. O seller recebeu o motivo.");
+    toast.success("KYC recusado. A gateway recebeu o motivo.");
     onDone(userId, "rejected");
     return true;
   }), [guarded, onDone]);

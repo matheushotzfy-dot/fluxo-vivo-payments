@@ -4,7 +4,7 @@
  * no painel da equipe as usa, então davam a impressão de liberar algo que não liberavam.
  */
 export const STAFF_PERMISSIONS = [
-  { key: 'view_sellers', label: 'Ver telefone, documento e último acesso dos sellers da carteira', group: 'Carteira' },
+  { key: 'view_sellers', label: 'Ver telefone, documento e último acesso das gateways da carteira', group: 'Carteira' },
   { key: 'view_transactions', label: 'Ver as vendas da carteira', group: 'Carteira' },
   { key: 'view_withdrawals', label: 'Ver os saques da carteira', group: 'Carteira' },
   { key: 'view_disputes', label: 'Ver disputas e MED da carteira', group: 'Carteira' },
@@ -23,10 +23,10 @@ export const STAFF_PERMISSIONS = [
 export function staffPermissionLabel(p: { key: string; label: string }, role: 'manager' | 'employee'): string {
   if (role === 'manager') return p.label;
   const platform: Record<string, string> = {
-    view_sellers: 'Ver telefone, documento e último acesso de qualquer seller',
-    view_transactions: 'Ver as vendas de todos os sellers',
-    view_withdrawals: 'Ver os saques de qualquer seller',
-    view_disputes: 'Ver disputas e MED de qualquer seller',
+    view_sellers: 'Ver telefone, documento e último acesso de qualquer gateway',
+    view_transactions: 'Ver as vendas de todas as gateways',
+    view_withdrawals: 'Ver os saques de qualquer gateway',
+    view_disputes: 'Ver disputas e MED de qualquer gateway',
   };
   return platform[p.key] ?? p.label;
 }

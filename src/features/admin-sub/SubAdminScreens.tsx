@@ -242,7 +242,7 @@ export function SubaccountsAdmin({ onGo }: { onGo?: (to: OpLink) => void }) {
   const s = q.data?.summary;
   return (
     <CnRoot area="admin" className="sa">
-      <AdminPageHeader title="Subcontas" subtitle="As subcontas que as gateways abrem para os sellers delas. A CoinPag Sub analisa o KYC, ativa e bloqueia quando precisa; o bloqueio da CoinPag a gateway não tira." />
+      <AdminPageHeader title="Subcontas" subtitle="As subcontas que as gateways abrem para as gateways delas. A CoinPag Sub analisa o KYC, ativa e bloqueia quando precisa; o bloqueio da CoinPag a gateway não tira." />
       <Stats items={[
         { icon: Users, tone: "or", label: "Subcontas", value: s ? int(s.total) : "—", note: "Em produção, de todas as gateways" },
         { icon: FileText, tone: "warn", label: "Em análise", value: s ? int(s.analise) : "—", note: "Esperando o KYC" },

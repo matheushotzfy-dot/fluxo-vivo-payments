@@ -11,7 +11,7 @@ vi.mock("@/features/admin-finance/useSensitiveConfirm", () => ({
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 // o seletor de seller é um Select do Radix (precisa de layout); aqui basta um campo simples
 vi.mock("@/features/admin-finance/SellerSelect", () => ({
-  SellerSelect: ({ value, onChange }: { value: string; onChange: (v: string) => void }) => <input aria-label="Seller" value={value} onChange={(e) => onChange(e.target.value)} />,
+  SellerSelect: ({ value, onChange }: { value: string; onChange: (v: string) => void }) => <input aria-label="Gateway" value={value} onChange={(e) => onChange(e.target.value)} />,
 }));
 
 import AcquirersPanel, { acquirerStatus } from "@/features/admin-finance/AcquirersPanel";
@@ -44,7 +44,7 @@ describe("AcquirersPanel", () => {
     expect(screen.getByText("Instável")).toBeInTheDocument();
     expect(screen.getByText("Desligada")).toBeInTheDocument();
     expect(screen.getByText("de 3 cadastradas")).toBeInTheDocument();
-    expect(screen.getByText("12 sellers usam a padrão da plataforma.")).toBeInTheDocument();
+    expect(screen.getByText("12 gateways usam a padrão da plataforma.")).toBeInTheDocument();
   });
 
   it("sem nenhuma adquirente, diz o que isso significa para o checkout", async () => {
@@ -64,11 +64,11 @@ describe("AcquirersPanel", () => {
     expect((await screen.findAllByText("Adquirente Alfa")).length).toBeGreaterThan(0);
   });
 
-  it("trocar exige motivo (aviso no formulário) e a confirmação diz seller e destino", async () => {
+  it("trocar exige motivo (aviso no formulário) e a confirmação diz gateway e destino", async () => {
     rpc.mockImplementation((name: string) => Promise.resolve({ data: name === "get_acquirer_overview" ? overview : { ok: true }, error: null }));
     renderPanel();
     await screen.findAllByText("Adquirente Alfa");
-    fireEvent.change(screen.getByLabelText("Seller"), { target: { value: "s1" } });
+    fireEvent.change(screen.getByLabelText("Gateway"), { target: { value: "s1" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar troca" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("pelo menos 5 caracteres");
     expect(rpc.mock.calls.some((c) => c[0] === "admin_set_seller_acquirer")).toBe(false);

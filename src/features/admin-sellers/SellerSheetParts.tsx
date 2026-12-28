@@ -67,7 +67,7 @@ export function WithdrawalBlockCard({ sellerId, sellerName }: { sellerId: string
     await client.invalidateQueries({ queryKey: key });
   };
   return (
-    <SheetCard title="Bloqueio de saques para análise" description="Segura os saques enquanto você investiga. O saldo continua do seller."
+    <SheetCard title="Bloqueio de saques para análise" description="Segura os saques enquanto você investiga. O saldo continua da gateway."
       action={block.data ? <StatusTag tone={active ? "warn" : "ok"} size="sm" live={active}>{active ? "Saques bloqueados" : "Saques liberados"}</StatusTag> : undefined}>
       {block.isPending ? <SkeletonRows rows={1} /> : block.isError ? (
         <Notice tone="bad" title="Não foi possível consultar o bloqueio." actions={<Button size="sm" onClick={() => void block.refetch()}>Tentar de novo</Button>}>Enquanto isso, não dá para bloquear nem liberar por aqui.</Notice>
@@ -107,7 +107,7 @@ export function DisputeDecisionDialog({ target, onClose, onDone }: { target: Dis
     setTouched(true);
     if (!target || noteProblem || feeProblem) return;
     const value = feeValue ?? 0;
-    confirm(buyer ? `Decidir a favor do comprador, mantendo o débito do seller${value > 0 ? ` e cobrando taxa de R$ ${value.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : ""}.` : "Decidir a favor do seller e liberar o saldo retido desta disputa.", async () => {
+    confirm(buyer ? `Decidir a favor do comprador, mantendo o débito da gateway${value > 0 ? ` e cobrando taxa de R$ ${value.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : ""}.` : "Decidir a favor da gateway e liberar o saldo retido desta disputa.", async () => {
       setBusy(true); setError(null);
       const { error: err } = await supabase.rpc("admin_resolve_dispute", { _dispute_id: target.id, _outcome: target.side, _fee: value, _note: note.trim() });
       setBusy(false);
@@ -121,14 +121,14 @@ export function DisputeDecisionDialog({ target, onClose, onDone }: { target: Dis
   return (
     <>
       <Dialog open={!!target} onOpenChange={(o) => { if (!o) close(); }} size="md" busy={busy} error={error} onSubmit={submit}
-        title={buyer ? "Disputa perdida pelo seller" : "Disputa a favor do seller"}
-        description={target ? <>{target.typeLabel} de <Money value={target.amount} />. {buyer ? "O débito do seller continua." : "O saldo retido volta para o seller."}</> : undefined}
-        footer={<><Button variant="ghost" disabled={busy} onClick={close}>Cancelar</Button><Button type="submit" variant={buyer ? "danger" : "primary"} busy={busy}>{buyer ? "Decidir a favor do comprador" : "Decidir a favor do seller"}</Button></>}>
+        title={buyer ? "Disputa perdida pela gateway" : "Disputa a favor da gateway"}
+        description={target ? <>{target.typeLabel} de <Money value={target.amount} />. {buyer ? "O débito da gateway continua." : "O saldo retido volta para a gateway."}</> : undefined}
+        footer={<><Button variant="ghost" disabled={busy} onClick={close}>Cancelar</Button><Button type="submit" variant={buyer ? "danger" : "primary"} busy={busy}>{buyer ? "Decidir a favor do comprador" : "Decidir a favor da gateway"}</Button></>}>
         <Field label="Justificativa da decisão" hint="Fica no histórico da disputa e na auditoria." error={touched ? noteProblem ?? undefined : undefined}>
           {(c) => <Textarea {...c} rows={3} maxLength={1000} autoFocus value={note} onChange={(e) => setNote(e.target.value)} />}
         </Field>
         {buyer && (
-          <Field label="Taxa de disputa cobrada do seller" optional hint="Em branco não cobra taxa." error={touched ? feeProblem ?? undefined : undefined}>
+          <Field label="Taxa de disputa cobrada da gateway" optional hint="Em branco não cobra taxa." error={touched ? feeProblem ?? undefined : undefined}>
             {(c) => <Input {...c} prefix="R$" inputMode="decimal" placeholder="0,00" value={fee} onChange={(e) => setFee(e.target.value)} />}
           </Field>
         )}

@@ -55,7 +55,7 @@ export function CleanDialog({ open, onClose, readOld, readAll }: { open: boolean
         <div role="group" aria-label="O que apagar" className="st-days">
           {CLEAN_SCOPES.map((s) => <Chip key={s.value} active={scope === s.value} onClick={() => setScope(s.value)}>{`${s.label} (${fmt(s.value === "read_old" ? readOld : readAll)})`}</Chip>)}
         </div>
-        <p className="cn-hint">{current.effect} As que o seller ainda não abriu ficam. Não dá para desfazer.</p>
+        <p className="cn-hint">{current.effect} As que a gateway ainda não abriu ficam. Não dá para desfazer.</p>
         {n === 0 && <p role="alert" className="cn-error">Não há notificações nesta opção.</p>}
       </div>
       {progress && (

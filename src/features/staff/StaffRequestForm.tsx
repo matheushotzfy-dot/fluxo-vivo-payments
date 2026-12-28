@@ -12,10 +12,10 @@ import { staffError } from "@/features/staff-panel/staffPanelModel";
 type Kind = "acquirer_change" | "acquirer_toggle" | "fee_change" | "seller_freeze" | "platform_setting" | "other";
 
 const KINDS: { value: Kind; hint: string; icon: LucideIcon; tone: ChipTone }[] = [
-  { value: "acquirer_change", hint: "Passar um seller para outra adquirente. O dono aprovando, a troca acontece na hora.", icon: ArrowLeftRight, tone: "blue" },
+  { value: "acquirer_change", hint: "Passar uma gateway para outra adquirente. O dono aprovando, a troca acontece na hora.", icon: ArrowLeftRight, tone: "blue" },
   { value: "acquirer_toggle", hint: "Ligar ou desligar uma adquirente para todos. O dono aprovando, vale na hora.", icon: Power, tone: "navy" },
-  { value: "fee_change", hint: "Uma taxa diferente para um seller. O dono decide e ajusta.", icon: Percent, tone: "teal" },
-  { value: "seller_freeze", hint: "Congelar um seller. O dono decide e congela.", icon: Snowflake, tone: "sky" },
+  { value: "fee_change", hint: "Uma taxa diferente para uma gateway. O dono decide e ajusta.", icon: Percent, tone: "teal" },
+  { value: "seller_freeze", hint: "Congelar uma gateway. O dono decide e congela.", icon: Snowflake, tone: "sky" },
   { value: "platform_setting", hint: "Alguma configuração da plataforma.", icon: Settings2, tone: "slate" },
   { value: "other", hint: "Qualquer outro pedido.", icon: Sparkles, tone: "amber" },
 ];
@@ -62,7 +62,7 @@ export function StaffRequestForm({ sellerHint }: { sellerHint?: string }) {
   const needsSeller = NEEDS_SELLER.has(kind);
   const needsAcq = NEEDS_ACQ.has(kind);
   const errs = {
-    seller: needsSeller && !EMAIL.test(sellerEmail.trim()) ? "Informe o e-mail da conta do seller." : null,
+    seller: needsSeller && !EMAIL.test(sellerEmail.trim()) ? "Informe o e-mail da conta da gateway." : null,
     acq: needsAcq && !acq ? "Escolha a adquirente." : null,
     active: kind === "acquirer_toggle" && !active ? "Diga se é para ligar ou desligar." : null,
     reason: reason.trim().length < 5 ? "Explique o pedido em pelo menos 5 caracteres." : reason.trim().length > 1000 ? "Use no máximo 1000 caracteres." : null,
@@ -81,7 +81,7 @@ export function StaffRequestForm({ sellerHint }: { sellerHint?: string }) {
       });
       if (e) { setError(staffError(e)); return; }
       // O servidor não diz se o e-mail tem conta: sem conta ou fora da sua carteira, a resposta é a mesma (nada é gravado).
-      if (!requestId) { setError("Não encontramos esse seller entre as contas que você pode pedir. Confira o e-mail."); return; }
+      if (!requestId) { setError("Não encontramos essa gateway entre as contas que você pode pedir. Confira o e-mail."); return; }
       toast.success("Pedido enviado ao dono.");
       setReason(""); setSellerEmail(""); setActive(""); setTried(false);
       void qc.invalidateQueries({ queryKey: ["my-staff-req"] });
@@ -111,7 +111,7 @@ export function StaffRequestForm({ sellerHint }: { sellerHint?: string }) {
             </div>
           </fieldset>
           {needsSeller && (
-            <Field label="E-mail do seller" hint={sellerHint ?? "O e-mail que o seller usa para entrar."} error={show("seller") ?? undefined}>
+            <Field label="E-mail da gateway" hint={sellerHint ?? "O e-mail que a gateway usa para entrar."} error={show("seller") ?? undefined}>
               {(c) => <Input {...c} type="email" maxLength={254} value={sellerEmail} onChange={(e) => setSellerEmail(e.target.value)} placeholder="email@da-conta.com" autoComplete="off" />}
             </Field>
           )}

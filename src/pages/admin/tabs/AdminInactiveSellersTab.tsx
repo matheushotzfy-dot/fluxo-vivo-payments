@@ -61,7 +61,7 @@ export default function AdminInactiveSellersTab(_props: AdminInactiveSellersTabP
         </>} />
 
       <MetricStrip label="Resumo dos inativos" columns={4} className="cn-rise" items={[
-        { label: "Sellers inativos", icon: <Clock />, tone: "amber", loading, value: ok ? data.totals.count.toLocaleString("pt-BR") : "—", foot: `${filters.days}+ dias sem atividade` },
+        { label: "Gateways inativas", icon: <Clock />, tone: "amber", loading, value: ok ? data.totals.count.toLocaleString("pt-BR") : "—", foot: `${filters.days}+ dias sem atividade` },
         { label: "Há 30 dias ou mais", icon: <Icon name="calendar" />, tone: "coral", loading, value: ok ? data.totals.over30.toLocaleString("pt-BR") : "—", foot: "dentro dos filtros" },
         { label: "Volume histórico", icon: <Icon name="chart" />, tone: "blue", loading, value: ok ? <Money size="lg" value={data.totals.volume} /> : "—", foot: "vendas aprovadas acumuladas" },
         { label: "Taxas históricas", icon: <Icon name="wallet" />, tone: "sky", loading, value: ok ? <Money size="lg" value={data.totals.fees} /> : "—", foot: "das vendas aprovadas" },
@@ -72,7 +72,7 @@ export default function AdminInactiveSellersTab(_props: AdminInactiveSellersTabP
         <Card className="sx-list cn-rise" style={{ "--d": 1 } as CSSProperties}>
           <form onSubmit={apply} className="in-filters" role="search" aria-label="Filtros de inativos">
             <div className="in-search">
-              <SearchInput label="Buscar seller inativo" placeholder="Nome, e-mail ou ID" value={search} maxLength={120} onChange={(e) => setSearch(e.target.value)} />
+              <SearchInput label="Buscar gateway inativa" placeholder="Nome, e-mail ou ID" value={search} maxLength={120} onChange={(e) => setSearch(e.target.value)} />
             </div>
             <div className="in-daysfield">
               <Input size="sm" aria-label="Mínimo de dias inativo" aria-invalid={dayError || undefined} prefix="mín." suffix="dias" type="number" min={1} max={3650} step={1} value={days} onChange={(e) => setDays(e.target.value)} />

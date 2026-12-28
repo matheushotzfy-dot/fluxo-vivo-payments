@@ -32,7 +32,7 @@ export function OpenDisputeDialog({ open, defaultType, onClose }: { open: boolea
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success(`${typeLabel(type)} aberto. O valor do seller está congelado.`);
+      toast.success(`${typeLabel(type)} aberto. O valor da gateway está congelado.`);
       void qc.invalidateQueries({ queryKey: ["admin-disputes"] });
       onClose();
     },
@@ -44,14 +44,14 @@ export function OpenDisputeDialog({ open, defaultType, onClose }: { open: boolea
   const submit = (e: React.FormEvent) => {
     e.preventDefault(); setTouched(true); setServerError(null);
     if (problem || !sale) return;
-    sensitive.confirm(`Abrir ${typeLabel(type)} na venda ${shortId(sale.id)} (${brl(sale.amount)}). O valor do seller fica congelado até a decisão.`, async () => { await create.mutateAsync().catch(() => undefined); });
+    sensitive.confirm(`Abrir ${typeLabel(type)} na venda ${shortId(sale.id)} (${brl(sale.amount)}). O valor da gateway fica congelado até a decisão.`, async () => { await create.mutateAsync().catch(() => undefined); });
   };
   const hint = TYPES.find((t) => t.value === type)?.hint;
 
   return (
     <>
       <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }} busy={create.isPending} size="lg"
-        title="Abrir disputa" description="Escolha a venda e o tipo. O seller é avisado e o dinheiro fica congelado."
+        title="Abrir disputa" description="Escolha a venda e o tipo. A gateway é avisada e o dinheiro fica congelado."
         onSubmit={submit} error={serverError}
         footer={<>
           <Button variant="ghost" onClick={onClose} disabled={create.isPending}>Cancelar</Button>
@@ -64,10 +64,10 @@ export function OpenDisputeDialog({ open, defaultType, onClose }: { open: boolea
           <AdminChoice<DisputeType> label="Tipo de disputa" value={type} onChange={setType} options={TYPES.map((t) => ({ value: t.value, label: t.label }))} />
           {typeIssue ? <p role="alert" className="cn-error">{typeIssue}</p> : <p className="cn-hint">{hint}</p>}
         </div>
-        <Field label="Motivo" hint="O seller lê isto para montar a defesa." error={touched && reason.trim().length < 5 ? "Explique o motivo (mínimo 5 caracteres)." : null}>
+        <Field label="Motivo" hint="A gateway lê isto para montar a defesa." error={touched && reason.trim().length < 5 ? "Explique o motivo (mínimo 5 caracteres)." : null}>
           {(c) => <Textarea {...c} rows={3} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} />}
         </Field>
-        <Field className="dsp-days" label="Prazo de defesa do seller" error={touched && !(Number(days) >= 1 && Number(days) <= 30) ? "De 1 a 30 dias." : null}>
+        <Field className="dsp-days" label="Prazo de defesa da gateway" error={touched && !(Number(days) >= 1 && Number(days) <= 30) ? "De 1 a 30 dias." : null}>
           {(c) => <Input {...c} inputMode="numeric" suffix="dias" value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, "").slice(0, 2))} />}
         </Field>
       </Dialog>

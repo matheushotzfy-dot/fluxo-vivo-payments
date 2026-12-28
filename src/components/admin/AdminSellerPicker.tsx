@@ -9,7 +9,7 @@ import { friendlyError } from "@/lib/friendlyError";
 import "./admin-kit.css";
 
 /** Escolhe um seller por nome ou e-mail. A busca roda no servidor (`admin_search_sellers`), nunca numa lista carregada. Estilo em `admin-kit.css` (`adk-`). */
-export function AdminSellerPicker({ id, value, onChange, error, label = "Seller" }: { id: string; value: SellerHit | null; onChange: (s: SellerHit | null) => void; error?: string | null; label?: string }) {
+export function AdminSellerPicker({ id, value, onChange, error, label = "Gateway" }: { id: string; value: SellerHit | null; onChange: (s: SellerHit | null) => void; error?: string | null; label?: string }) {
   const [term, setTerm] = useState("");
   const debounced = useDebouncedValue(term.trim());
   const ready = debounced.length >= SELLER_SEARCH_MIN;
@@ -40,13 +40,13 @@ export function AdminSellerPicker({ id, value, onChange, error, label = "Seller"
     <div className="cn-field">
       <label className="cn-label" htmlFor={id}>{label}</label>
       <Input id={id} prefix={<Search />} autoComplete="off" value={term} onChange={(e) => setTerm(e.target.value)}
-        placeholder="Nome ou e-mail do seller" aria-describedby={`${id}-msg`} aria-invalid={error ? true : undefined} />
+        placeholder="Nome ou e-mail da gateway" aria-describedby={`${id}-msg`} aria-invalid={error ? true : undefined} />
       <div id={`${id}-msg`} aria-live="polite">
         {!ready && !error && <p className="cn-hint">Digite pelo menos {SELLER_SEARCH_MIN} letras.</p>}
         {ready && sq.isFetching && <p className="cn-hint adk-searching"><Spinner label="Procurando" /> Procurando…</p>}
         {ready && sq.isError && !sq.isFetching && (
           <p role="alert" className="cn-error">
-            {friendlyError(sq.error, "Não foi possível buscar os sellers.")} <button type="button" className="cn-link" onClick={() => void sq.refetch()}>Tentar de novo</button>
+            {friendlyError(sq.error, "Não foi possível buscar as gateways.")} <button type="button" className="cn-link" onClick={() => void sq.refetch()}>Tentar de novo</button>
           </p>
         )}
         {ready && !sq.isFetching && !sq.isError && sq.data && hits.length === 0 && <p className="cn-hint">Nenhuma conta encontrada para “{debounced}”.</p>}

@@ -148,7 +148,7 @@ export default function StaffManagementTab({ profiles, onReload, role, aside }: 
     ...(isManager
       ? [
         { label: "Comissão média", icon: <Icon name="chart" />, tone: "blue" as const, value: <>{avgPct.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}<sub>%</sub></>, foot: "da taxa de cada venda" },
-        { label: "Sellers em carteira", icon: <Icon name="bag" />, tone: "amber" as const, value: String(totalAssigned), foot: "vínculos ativos" },
+        { label: "Gateways em carteira", icon: <Icon name="bag" />, tone: "amber" as const, value: String(totalAssigned), foot: "vínculos ativos" },
       ]
       : [{ label: "Permissões", icon: <Icon name="shield" />, tone: "blue" as const, value: String(STAFF_PERMISSIONS.length), foot: "ações que você liga conta a conta" }]),
   ];
@@ -159,8 +159,8 @@ export default function StaffManagementTab({ profiles, onReload, role, aside }: 
         <AdminPageHeader
           title={heading}
           subtitle={isManager
-            ? "Cada gerente cuida só dos sellers da própria carteira, com as permissões ligadas aqui, e ganha uma parte da taxa das vendas deles."
-            : "Funcionários atendem todos os sellers da plataforma, cada um só com as permissões ligadas aqui. Não têm carteira nem comissão."}
+            ? "Cada gerente cuida só das gateways da própria carteira, com as permissões ligadas aqui, e ganha uma parte da taxa das vendas deles."
+            : "Funcionários atendem todas as gateways da plataforma, cada um só com as permissões ligadas aqui. Não têm carteira nem comissão."}
           status={{ tone: rows.length ? "success" : "neutral", label: `${rows.length} ${rows.length === 1 ? "conta" : "contas"}`, pulse: rows.length > 0 }}
           actions={<>
             <Button icon={<RefreshCw />} onClick={() => void load()}>Atualizar</Button>
@@ -209,10 +209,10 @@ export default function StaffManagementTab({ profiles, onReload, role, aside }: 
                       {isManager ? (
                         <>
                           <div><dt>Comissão</dt><dd className="cn-num">{pct(row.pct)}</dd></div>
-                          <div><dt>Carteira</dt><dd className="cn-num">{row.assignedCount} <small>{row.assignedCount === 1 ? "seller" : "sellers"}</small></dd></div>
+                          <div><dt>Carteira</dt><dd className="cn-num">{row.assignedCount} <small>{row.assignedCount === 1 ? "gateway" : "gateways"}</small></dd></div>
                         </>
                       ) : (
-                        <div className="eqp-wide"><dt>Alcance</dt><dd>Todos os sellers</dd></div>
+                        <div className="eqp-wide"><dt>Alcance</dt><dd>Todas as gateways</dd></div>
                       )}
                     </dl>
                     <div className="eqp-person-perms">

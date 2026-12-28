@@ -105,7 +105,7 @@ export function BlacklistPanel() {
   ];
 
   return (
-    <PanelCard title="Blacklist" description="CPFs, CNPJs, e-mails, IPs e BINs de cartão que não podem comprar. A lista vale para a plataforma inteira, de qualquer seller."
+    <PanelCard title="Blacklist" description="CPFs, CNPJs, e-mails, IPs e BINs de cartão que não podem comprar. A lista vale para a plataforma inteira, de qualquer gateway."
       action={<Button variant="primary" size="sm" icon={<Plus />} onClick={() => setDialog({ open: true, preset: null })}>Bloquear um dado</Button>}>
       <Toolbar end={<>
         <SearchInput className="afr-search" label="Buscar na blacklist" placeholder="Valor ou motivo" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />

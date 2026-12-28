@@ -36,7 +36,7 @@ const debit = (a: string) => a === "ajuste_debito" || a === "reembolso" || a ===
 
 const COLUMNS: Column<AuditRow>[] = [
   { key: "action", header: "Ação", primary: true, cell: (r) => <Cell lead={<IconChip tone={GROUP_OF(r.action).tone}>{GROUP_OF(r.action).icon}</IconChip>} main={actionLabel(r.action)} sub={fmtDateTime(r.created_at)} /> },
-  { key: "seller", header: "Seller", cell: (r) => <Cell main={r.seller_name || r.seller_email || "—"} sub={r.seller_name ? r.seller_email ?? undefined : undefined} /> },
+  { key: "seller", header: "Gateway", cell: (r) => <Cell main={r.seller_name || r.seller_email || "—"} sub={r.seller_name ? r.seller_email ?? undefined : undefined} /> },
   {
     key: "who", header: "Responsável", hideOnMobile: true,
     cell: (r) => <Cell lead={<Avatar name={who(r)} size="sm" />} main={who(r)} sub={roleLabel(r.actor_role) && roleLabel(r.actor_role) !== who(r) ? roleLabel(r.actor_role) : undefined} />,
@@ -112,7 +112,7 @@ export function FinancialHistoryPanel({ profiles }: { profiles: Tables<"profiles
         <Rise d={0} className="cn-col-5">
           <NavyHero chip="Movimentos auditados"
             figure={summary ? int(summary.total) : "—"}
-            figureNote={summary ? <><b>{summary.total === 1 ? "ação registrada" : "ações registradas"}</b>{seller ? "deste seller no período" : "no período escolhido"}</> : q.isError ? "Indisponível" : "Carregando…"}
+            figureNote={summary ? <><b>{summary.total === 1 ? "ação registrada" : "ações registradas"}</b>{seller ? "desta gateway no período" : "no período escolhido"}</> : q.isError ? "Indisponível" : "Carregando…"}
             foot={<span>Datas no horário de Brasília. Cada linha guarda quem fez e o saldo antes e depois.</span>}>
             <HeroBars label="Ações por tipo" items={[
               { key: "ajuste", label: "Ajustes de saldo", count: summary?.ajuste ?? 0, tone: "teal" },
@@ -124,10 +124,10 @@ export function FinancialHistoryPanel({ profiles }: { profiles: Tables<"profiles
         </Rise>
         <Rise d={1} className="cn-col-7">
           <Card className="afn-fill">
-            <CardHead title="Recorte" description="Escolha o seller e o período. As contagens e a exportação seguem este recorte."
+            <CardHead title="Recorte" description="Escolha a gateway e o período. As contagens e a exportação seguem este recorte."
               action={<Button icon={<Download aria-hidden />} busy={exporting} disabled={!!range.error || q.isError} onClick={() => void exportCsv()}>{exporting ? "Exportando…" : "Exportar CSV"}</Button>} />
             <div className="afn-pad cn-stack afn-au-form">
-              <Field label="Seller">{(c) => <SellerSelect id={c.id} profiles={profiles} value={seller} onChange={set(setSeller)} allowAll aria-label="Seller" />}</Field>
+              <Field label="Gateway">{(c) => <SellerSelect id={c.id} profiles={profiles} value={seller} onChange={set(setSeller)} allowAll aria-label="Gateway" />}</Field>
               <div className="cn-form-cols">
                 <Field label="De">{(c) => <Input {...c} type="date" max={to || today} value={from} onChange={(e) => set(setFrom)(e.target.value)} />}</Field>
                 <Field label="Até">{(c) => <Input {...c} type="date" min={from} max={today} value={to} onChange={(e) => set(setTo)(e.target.value)} />}</Field>

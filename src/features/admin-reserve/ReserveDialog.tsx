@@ -42,7 +42,7 @@ export function ReserveDialog({ state, onClose, keptCount = 0, onSaved }: { stat
   const errors: DraftErrors = "errors" in checked ? checked.errors : {};
   const rule = "rule" in checked ? checked.rule : null;
   const unchanged = !!rule && !!s && sameRule(rule, s.rule) && (global ? scope === "new" || keptCount === 0 : s.own === true);
-  const problem = !global && !seller ? "Escolha o seller." : !rule ? "Corrija os campos marcados." : unchanged ? "Nada mudou na regra." : null;
+  const problem = !global && !seller ? "Escolha a gateway." : !rule ? "Corrija os campos marcados." : unchanged ? "Nada mudou na regra." : null;
   const who = global ? "da plataforma" : `de ${seller?.name ?? "seller"}`;
 
   const setGeneral = (k: "pct" | "days", v: string) => setDraft((d) => ({ ...d, general: { ...d.general, [k]: v } }));
@@ -50,26 +50,26 @@ export function ReserveDialog({ state, onClose, keptCount = 0, onSaved }: { stat
 
   return (
     <ReasonDialog open={!!state} onClose={onClose} icon={<ShieldCheck className="h-5 w-5" />}
-      title={global ? "Retenção de saldo da plataforma" : s?.seller ? "Retenção de saldo do seller" : "Regra própria de retenção"}
+      title={global ? "Retenção de saldo da plataforma" : s?.seller ? "Retenção de saldo da gateway" : "Regra própria de retenção"}
       subtitle={global ? "Vale para quem não tem regra própria." : "Vale só para ele, no lugar da regra da plataforma."}
       confirmLabel="Salvar regra" reason="required" presets={PRESETS} extraProblem={problem} onTouched={() => setTouched(true)}
       confirmText={`Retenção de saldo ${who}: ${rule ? ruleSummary(rule) : ""}. Vale para as vendas feitas daqui para frente.`}
       onSubmit={async (reason) => {
         await callRpc("admin_set_reserve", { _user_id: global ? null : seller!.user_id, _rule: rule, _scope: global ? scope : null, _reason: reason });
-        toast.success(global ? "Regra de retenção da plataforma salva." : `Regra de retenção de ${seller!.name} salva. O seller foi avisado.`);
+        toast.success(global ? "Regra de retenção da plataforma salva." : `Regra de retenção de ${seller!.name} salva. A gateway foi avisada.`);
         await qc.invalidateQueries({ queryKey: RESERVE_KEY });
         onSaved?.();
       }}>
       {!global && (s?.seller ? (
         <div className="rs-who">
-          <Avatar name={seller?.name ?? "Seller"} shape="soft" />
+          <Avatar name={seller?.name ?? "Gateway"} shape="soft" />
           <div className="rs-people-text">
             <b>{seller?.name}</b>
             {seller?.email && seller.email !== seller.name && <small>{seller.email}</small>}
           </div>
         </div>
       ) : (
-        <SellerPicker id="reserve-seller" value={seller} onChange={setSeller} error={touched && !seller ? "Escolha o seller." : null} />
+        <SellerPicker id="reserve-seller" value={seller} onChange={setSeller} error={touched && !seller ? "Escolha a gateway." : null} />
       ))}
 
       <fieldset className="rs-set">
@@ -114,7 +114,7 @@ export function ReserveDialog({ state, onClose, keptCount = 0, onSaved }: { stat
         <div className="rs-set">
           <p className="cn-label">Vale para quem</p>
           <div role="group" aria-label="Vale para quem" className="rs-chips">
-            <Chip active={scope === "all"} onClick={() => setScope("all")}>Todos os sellers</Chip>
+            <Chip active={scope === "all"} onClick={() => setScope("all")}>Todas as gateways</Chip>
             <Chip active={scope === "new"} onClick={() => setScope("new")}>Só contas novas</Chip>
           </div>
           <p className="cn-hint">

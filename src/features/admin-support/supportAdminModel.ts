@@ -152,7 +152,7 @@ export function parseTicketDetail(raw: unknown): TicketDetail {
 
 export const ticketRef = (id: string): string => `#${id.replace(/-/g, "").slice(0, 8).toUpperCase()}`;
 
-export const sellerName = (u: Pick<TicketUser, "name" | "email">): string => u.name ?? u.email ?? "Seller sem nome";
+export const sellerName = (u: Pick<TicketUser, "name" | "email">): string => u.name ?? u.email ?? "Gateway sem nome";
 
 /** "12 min", "3 h 20 min", "2 dias": o tempo em palavras, sem casas decimais. */
 export function durationLabel(seconds: number): string {
@@ -187,12 +187,12 @@ export const salesText = (n: number): string => (n === 1 ? "1 venda paga" : `${n
 
 export function emptyCopy(filter: FilterKey, searching: boolean, hasAny: boolean): { title: string; subtitle: string } {
   if (searching) return { title: "Nada por aqui", subtitle: "Nenhum chamado bate com essa busca." };
-  if (!hasAny) return { title: "Nenhum chamado ainda", subtitle: "Quando um seller abrir um chamado, ele aparece aqui." };
+  if (!hasAny) return { title: "Nenhum chamado ainda", subtitle: "Quando uma gateway abrir um chamado, ele aparece aqui." };
   switch (filter) {
     case "waiting": return { title: "Todos os chamados foram respondidos", subtitle: "Nenhum chamado está esperando a equipe agora." };
     case "unread": return { title: "Nenhuma mensagem sem ler", subtitle: "Você abriu todas as conversas com mensagem nova." };
     case "urgent": return { title: "Nenhum chamado urgente", subtitle: "Os chamados marcados como urgentes e ainda abertos aparecem aqui." };
-    case "answered": return { title: "Nenhum chamado respondido", subtitle: "Os que a equipe respondeu e o seller ainda não retornou aparecem aqui." };
+    case "answered": return { title: "Nenhum chamado respondido", subtitle: "Os que a equipe respondeu e a gateway ainda não retornou aparecem aqui." };
     case "done": return { title: "Nenhum chamado encerrado", subtitle: "Os chamados encerrados ficam guardados aqui." };
     default: return { title: "Nenhum chamado", subtitle: "Não há chamados nesta lista." };
   }

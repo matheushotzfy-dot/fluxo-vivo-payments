@@ -111,7 +111,7 @@ function Center() {
       <div ref={panel} className="spa-shell" data-open={selectedId ? "true" : undefined}>
         <section aria-label="Lista de chamados" className="spa-inbox">
           <div className="spa-inbox-head">
-            <SearchInput label="Buscar chamados" placeholder="Seller, assunto ou código" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+            <SearchInput label="Buscar chamados" placeholder="Gateway, assunto ou código" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
             <div role="group" aria-label="Situação do chamado" className="spa-filters">
               {pills.map((p) => (
                 <Chip key={p.value} active={filter === p.value} onClick={() => { setFilter(p.value); setPage(1); }}>
@@ -147,7 +147,7 @@ function Center() {
             <div className="spa-idle">
               <IconChip tone="sky" size="lg"><MessageSquare /></IconChip>
               <p className="cn-h2">Escolha um chamado</p>
-              <p className="cn-small cn-muted">A conversa abre aqui, com o contexto do seller e o campo para responder.</p>
+              <p className="cn-small cn-muted">A conversa abre aqui, com o contexto da gateway e o campo para responder.</p>
             </div>
           )}
         </section>

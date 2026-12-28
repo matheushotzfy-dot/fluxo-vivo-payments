@@ -49,9 +49,9 @@ export function SellersDirectory({ range, onOpen, enabled }: SellersDirectoryPro
 
   const columns: Column<SellerRow>[] = [
     {
-      key: "seller", header: "Seller", primary: true,
+      key: "seller", header: "Gateway", primary: true,
       cell: (s) => (
-        <Cell lead={<Avatar shape="soft" name={s.full_name || s.email || "Seller"} />}
+        <Cell lead={<Avatar shape="soft" name={s.full_name || s.email || "Gateway"} />}
           main={<button type="button" className="sx-name" onClick={(e) => { e.stopPropagation(); onOpen(s.user_id); }}>{s.full_name || "Sem nome"}</button>}
           sub={<span className="sx-mail">{s.email}</span>} />
       ),
@@ -102,11 +102,11 @@ export function SellersDirectory({ range, onOpen, enabled }: SellersDirectoryPro
   ];
 
   return (
-    <section className="sx-dir" aria-label="Gestão de sellers">
+    <section className="sx-dir" aria-label="Gestão de gateways">
       <PageHeader title="Gateways clientes" subtitle={<>Todas as gateways, com cobranças, riscos e situação do KYB <b>no período do topo</b>. Clique numa para abrir a ficha.</>}
-        actions={<IconButton label="Atualizar sellers" variant="float" size="lg" busy={query.isFetching} onClick={() => void query.refetch()}><RefreshCw aria-hidden /></IconButton>} />
+        actions={<IconButton label="Atualizar gateways" variant="float" size="lg" busy={query.isFetching} onClick={() => void query.refetch()}><RefreshCw aria-hidden /></IconButton>} />
 
-      <MetricStrip label="Resumo dos sellers" columns={5} className="cn-rise" items={[
+      <MetricStrip label="Resumo das gateways" columns={5} className="cn-rise" items={[
         {
           label: "Volume aprovado", icon: <Icon name="chart" />, tone: "blue", loading,
           value: summary ? <Money size="lg" value={summary.volume} /> : "—", foot: "no período",
@@ -132,7 +132,7 @@ export function SellersDirectory({ range, onOpen, enabled }: SellersDirectoryPro
       <Card className="cn-rise sx-list" style={{ "--d": 1 } as CSSProperties}>
         <Toolbar end={
           <form className="sx-search" role="search" onSubmit={(e) => { e.preventDefault(); change({ search: search.trim() }); }}>
-            <SearchInput label="Buscar seller" placeholder="Nome, e-mail ou ID" value={search} maxLength={120} onChange={(e) => setSearch(e.target.value)} />
+            <SearchInput label="Buscar gateway" placeholder="Nome, e-mail ou ID" value={search} maxLength={120} onChange={(e) => setSearch(e.target.value)} />
           </form>
         }>
           <Segmented label="Situação" value={quick as string} onChange={(state) => change({ state })} items={QUICK.map((q) => ({ value: q.value, label: q.label }))} />
@@ -140,14 +140,14 @@ export function SellersDirectory({ range, onOpen, enabled }: SellersDirectoryPro
         </Toolbar>
         <div className="sx-subbar">
           <Select aria-label="Filtrar riscos" size="sm" className="sx-select" value={filters.risk} onValueChange={(risk) => change({ risk })} options={RISKS} />
-          <Select aria-label="Ordenar sellers" size="sm" className="sx-select" value={filters.sort} onValueChange={(sort) => change({ sort })} options={SORTS} />
+          <Select aria-label="Ordenar gateways" size="sm" className="sx-select" value={filters.sort} onValueChange={(sort) => change({ sort })} options={SORTS} />
           <Checkbox label="Só quem vendeu no período" checked={filters.sellingOnly} onCheckedChange={(v) => change({ sellingOnly: v === true })} />
-          <span className="sx-count" aria-live="polite">{query.data ? `${n(query.data.total)} ${query.data.total === 1 ? "seller" : "sellers"}` : ""}</span>
+          <span className="sx-count" aria-live="polite">{query.data ? `${n(query.data.total)} ${query.data.total === 1 ? "gateway" : "gateways"}` : ""}</span>
         </div>
-        <DataTable caption="Sellers" columns={columns} rows={query.data?.rows ?? []} rowKey={(s) => s.user_id} onRowClick={(s) => onOpen(s.user_id)}
+        <DataTable caption="Gateways" columns={columns} rows={query.data?.rows ?? []} rowKey={(s) => s.user_id} onRowClick={(s) => onOpen(s.user_id)}
           loading={loading} skeletonRows={8}
-          error={query.isError ? { title: "Não foi possível carregar os sellers.", text: "Dados ausentes não representam zero.", onRetry: () => void query.refetch(), retrying: query.isFetching } : null}
-          empty={{ title: "Nenhum seller encontrado para estes filtros.", text: "Troque a situação, o risco ou a busca." }} />
+          error={query.isError ? { title: "Não foi possível carregar as gateways.", text: "Dados ausentes não representam zero.", onRetry: () => void query.refetch(), retrying: query.isFetching } : null}
+          empty={{ title: "Nenhuma gateway encontrada para estes filtros.", text: "Troque a situação, o risco ou a busca." }} />
         {query.data && query.data.total > 0 && (
           <Pagination page={filters.page + 1} pageSize={query.data.page_size} total={query.data.total} noun="sellers" busy={query.isFetching}
             onPageChange={(page) => setFilters((previous) => ({ ...previous, page: page - 1 }))} />

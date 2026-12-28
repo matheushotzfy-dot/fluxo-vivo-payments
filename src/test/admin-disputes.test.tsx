@@ -76,8 +76,8 @@ describe("disputesModel", () => {
     expect(methodLabel("pix")).toBe("Pix");
     expect(methodLabel("credit_card")).toBe("Cartão");
     expect(methodLabel(null)).toBe("—");
-    expect(eventLabel("won_by_seller")).toBe("Decidida a favor do seller");
-    expect(eventLabel("lost_by_seller")).toBe("Decidida contra o seller");
+    expect(eventLabel("won_by_seller")).toBe("Decidida a favor da gateway");
+    expect(eventLabel("lost_by_seller")).toBe("Decidida contra a gateway");
     expect(eventLabel("zzz")).toBe("Outra atualização");
   });
 
@@ -151,8 +151,8 @@ describe("disputesModel", () => {
 
   it("diz o que a decisão faz no saldo", () => {
     const fmt = (n: number) => `R$ ${n.toFixed(2).replace(".", ",")}`;
-    expect(decisionEffect("seller", { held_amount: 183.21, type: "medpix" }, 0, fmt)).toBe("O seller ganha: R$ 183,21 voltam para o saldo dele e a venda volta a ser aprovada.");
-    expect(decisionEffect("buyer", { held_amount: 183.21, type: "medpix" }, 12.5, fmt)).toMatch(/O seller perde: R\$ 183,21 deixam o saldo dele e uma taxa de R\$ 12,50 é debitada/);
+    expect(decisionEffect("seller", { held_amount: 183.21, type: "medpix" }, 0, fmt)).toBe("A gateway ganha: R$ 183,21 voltam para o saldo dela e a venda volta a ser aprovada.");
+    expect(decisionEffect("buyer", { held_amount: 183.21, type: "medpix" }, 12.5, fmt)).toMatch(/A gateway perde: R\$ 183,21 deixam o saldo dela e uma taxa de R\$ 12,50 é debitada/);
     expect(decisionEffect("buyer", { held_amount: 90, type: "chargeback" }, 0, fmt)).not.toMatch(/taxa/);
   });
 
@@ -197,7 +197,7 @@ describe("DisputesCenter", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Chargeback/ }));
     await waitFor(() => expect(lastList()._type).toBe("chargeback"));
     expect(screen.getByRole("heading", { level: 1, name: "Chargeback" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /^Contra o seller/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Contra a gateway/ }));
     await waitFor(() => expect(lastList()._status).toBe("buyer"));
     fireEvent.change(screen.getByLabelText("Buscar disputas"), { target: { value: "  ana  " } });
     await waitFor(() => expect(lastList()._search).toBe("ana"));
@@ -261,35 +261,35 @@ describe("detalhe da disputa", () => {
     expect(calls("get_admin_dispute_events")).toEqual([{ _id: "d1" }]);
   });
 
-  it("decidir contra o seller: pede justificativa, confirma com senha e envia taxa", async () => {
+  it("decidir contra a gateway: pede justificativa, confirma com senha e envia taxa", async () => {
     const dlg = await openFirst();
     fireEvent.click(within(dlg).getByRole("button", { name: "Registrar decisão" }));
     expect(await within(dlg).findByText("Escolha quem ganha a disputa.", { selector: "p[role=alert]" })).toBeInTheDocument();
     expect(calls("admin_resolve_dispute")).toHaveLength(0);
 
-    fireEvent.click(within(dlg).getByRole("radio", { name: /Seller perdeu/ }));
-    expect(within(dlg).getByText(/O seller perde: R\$\s183,21 deixam o saldo dele\./)).toBeInTheDocument();
+    fireEvent.click(within(dlg).getByRole("radio", { name: /Gateway perdeu/ }));
+    expect(within(dlg).getByText(/A gateway perde: R\$\s183,21 deixam o saldo dela\./)).toBeInTheDocument();
     fireEvent.change(within(dlg).getByLabelText("Taxa da disputa"), { target: { value: "1250" } });
     expect(within(dlg).getByText(/uma taxa de R\$\s12,50 é debitada/)).toBeInTheDocument();
     fireEvent.click(within(dlg).getByRole("button", { name: "Registrar decisão" }));
     expect(calls("admin_resolve_dispute")).toHaveLength(0);
     expect(confirmSpy).not.toHaveBeenCalled();
 
-    fireEvent.change(within(dlg).getByLabelText("Justificativa"), { target: { value: "Seller não respondeu no prazo." } });
+    fireEvent.change(within(dlg).getByLabelText("Justificativa"), { target: { value: "Gateway não respondeu no prazo." } });
     fireEvent.click(within(dlg).getByRole("button", { name: "Registrar decisão" }));
     await waitFor(() => expect(calls("admin_resolve_dispute")).toHaveLength(1));
-    expect(calls("admin_resolve_dispute")[0]).toEqual({ _dispute_id: "d1", _outcome: "buyer", _fee: 12.5, _note: "Seller não respondeu no prazo." });
+    expect(calls("admin_resolve_dispute")[0]).toEqual({ _dispute_id: "d1", _outcome: "buyer", _fee: 12.5, _note: "Gateway não respondeu no prazo." });
     expect(confirmSpy).toHaveBeenCalledTimes(1);
-    expect(confirmSpy.mock.calls[0][0]).toMatch(/contra o seller/);
-    expect(confirmSpy.mock.calls[0][0]).toMatch(/O seller perde/);
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith(expect.stringMatching(/contra o seller/)));
+    expect(confirmSpy.mock.calls[0][0]).toMatch(/contra a gateway/);
+    expect(confirmSpy.mock.calls[0][0]).toMatch(/A gateway perde/);
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith(expect.stringMatching(/contra a gateway/)));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(from).not.toHaveBeenCalled();
   });
 
-  it("decidir a favor do seller não manda taxa", async () => {
+  it("decidir a favor da gateway não manda taxa", async () => {
     const dlg = await openFirst();
-    fireEvent.click(within(dlg).getByRole("radio", { name: /Seller ganhou/ }));
+    fireEvent.click(within(dlg).getByRole("radio", { name: /Gateway ganhou/ }));
     expect(within(dlg).queryByLabelText("Taxa da disputa")).not.toBeInTheDocument();
     fireEvent.change(within(dlg).getByLabelText("Justificativa"), { target: { value: "Comprovante de entrega ok." } });
     fireEvent.click(within(dlg).getByRole("button", { name: "Registrar decisão" }));
@@ -300,7 +300,7 @@ describe("detalhe da disputa", () => {
   it("falha da decisão fica dentro do diálogo e nada fecha", async () => {
     handlers.admin_resolve_dispute = () => ({ data: null, error: { message: "reautenticação necessária: confirme sua senha" } });
     const dlg = await openFirst();
-    fireEvent.click(within(dlg).getByRole("radio", { name: /Seller ganhou/ }));
+    fireEvent.click(within(dlg).getByRole("radio", { name: /Gateway ganhou/ }));
     fireEvent.change(within(dlg).getByLabelText("Justificativa"), { target: { value: "Comprovante de entrega ok." } });
     fireEvent.click(within(dlg).getByRole("button", { name: "Registrar decisão" }));
     expect(await within(dlg).findByText("reautenticação necessária: confirme sua senha")).toBeInTheDocument();
@@ -309,11 +309,11 @@ describe("detalhe da disputa", () => {
   });
 
   it("mover para análise pede a anotação e some o botão depois que já está em análise", async () => {
-    askReason.mockResolvedValue("Pedi o comprovante ao seller");
+    askReason.mockResolvedValue("Pedi o comprovante à gateway");
     const dlg = await openFirst();
     fireEvent.click(within(dlg).getByRole("button", { name: "Mover para análise" }));
     await waitFor(() => expect(calls("admin_set_dispute_review")).toHaveLength(1));
-    expect(calls("admin_set_dispute_review")[0]).toEqual({ _dispute_id: "d1", _note: "Pedi o comprovante ao seller" });
+    expect(calls("admin_set_dispute_review")[0]).toEqual({ _dispute_id: "d1", _note: "Pedi o comprovante à gateway" });
     expect(askReason).toHaveBeenCalledWith(expect.objectContaining({ minLength: 3 }));
   });
 
@@ -327,16 +327,16 @@ describe("detalhe da disputa", () => {
 
   it("disputa já decidida mostra a decisão e não oferece ação", async () => {
     handlers.get_admin_disputes_page = () => ({
-      data: pageOf([dispute({ status: "resolved_buyer", fee_amount: 12.5, admin_notes: "Seller não respondeu no prazo.", resolved_at: "2026-11-24T12:00:00Z" })]), error: null,
+      data: pageOf([dispute({ status: "resolved_buyer", fee_amount: 12.5, admin_notes: "Gateway não respondeu no prazo.", resolved_at: "2026-11-24T12:00:00Z" })]), error: null,
     });
     wrap(<DisputesCenter initialType="medpix" />);
     await screen.findAllByText("Marina Duarte");
     fireEvent.change(screen.getByLabelText("Buscar disputas"), { target: { value: "" } });
     fireEvent.click(screen.getAllByRole("button", { name: /Ver MED Pix de Marina Duarte/ })[0]);
     const dlg = await screen.findByRole("dialog");
-    expect(within(dlg).getByText(/Contra o seller em 24\/11\/2026/)).toBeInTheDocument();
-    expect(within(dlg).getByText(/Taxa cobrada do seller: R\$\s12,50/)).toBeInTheDocument();
-    expect(within(dlg).getByText("Seller não respondeu no prazo.")).toBeInTheDocument();
+    expect(within(dlg).getByText(/Contra a gateway em 24\/11\/2026/)).toBeInTheDocument();
+    expect(within(dlg).getByText(/Taxa cobrada da gateway: R\$\s12,50/)).toBeInTheDocument();
+    expect(within(dlg).getByText("Gateway não respondeu no prazo.")).toBeInTheDocument();
     expect(within(dlg).queryByRole("button", { name: "Registrar decisão" })).not.toBeInTheDocument();
     expect(within(dlg).queryByRole("button", { name: "Mover para análise" })).not.toBeInTheDocument();
   });
@@ -370,7 +370,7 @@ describe("abrir disputa", () => {
     fireEvent.click(within(dlg).getByRole("button", { name: "Abrir e congelar" }));
     expect(calls("admin_open_dispute")).toHaveLength(0);
     fireEvent.click(within(dlg).getByRole("radio", { name: "MED Pix" }));
-    fireEvent.change(within(dlg).getByLabelText("Prazo de defesa do seller"), { target: { value: "5" } });
+    fireEvent.change(within(dlg).getByLabelText("Prazo de defesa da gateway"), { target: { value: "5" } });
     fireEvent.click(within(dlg).getByRole("button", { name: "Abrir e congelar" }));
     await waitFor(() => expect(calls("admin_open_dispute")).toHaveLength(1));
     expect(calls("admin_open_dispute")[0]).toEqual({ _transaction_id: SALE_PIX.id, _type: "medpix", _reason: "Cliente contestou no banco", _deadline_days: 5 });

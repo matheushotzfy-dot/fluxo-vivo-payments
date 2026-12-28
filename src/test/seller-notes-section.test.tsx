@@ -22,8 +22,8 @@ beforeEach(() => {
   vi.mocked(toast.success).mockClear();
 });
 
-describe("notas do seller no Sellers 360", () => {
-  it("lista as notas só deste seller e mostra quem escreveu", async () => {
+describe("notas da gateway no Gateways 360", () => {
+  it("lista as notas só desta gateway e mostra quem escreveu", async () => {
     rpc.mockImplementation((name: string) => Promise.resolve(name === "get_admin_seller_notes" ? { data: { items: [note], total: 1 }, error: null } : { data: null, error: null }));
     show();
     expect(await screen.findByText("Pediu para adiar a análise")).toBeInTheDocument();
@@ -31,10 +31,10 @@ describe("notas do seller no Sellers 360", () => {
     expect(rpc).toHaveBeenCalledWith("get_admin_seller_notes", { _seller_id: SELLER, _limit: 30 });
   });
 
-  it("nota curta não vai para o servidor; nota válida é salva para este seller", async () => {
+  it("nota curta não vai para o servidor; nota válida é salva para esta gateway", async () => {
     rpc.mockImplementation((name: string) => Promise.resolve(name === "get_admin_seller_notes" ? { data: { items: [], total: 0 }, error: null } : { data: { id: "n2" }, error: null }));
     show();
-    await screen.findByText("Nenhuma nota sobre este seller");
+    await screen.findByText("Nenhuma nota sobre esta gateway");
     const box = screen.getByLabelText("Nova nota");
     fireEvent.change(box, { target: { value: "ok" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar nota" }));

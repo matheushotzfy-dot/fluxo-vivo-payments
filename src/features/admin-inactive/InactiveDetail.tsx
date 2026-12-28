@@ -9,7 +9,7 @@ export interface InactiveDetailProps { seller: InactiveSeller | null; onRecord: 
 /** Ficha estável do inativo escolhido: há quanto tempo parou, o que fez por último, o histórico e o contato. Sem documentos nem carteira. */
 export const InactiveDetail = forwardRef<HTMLElement, InactiveDetailProps>(function InactiveDetail({ seller, onRecord }, ref) {
   if (!seller) {
-    return <aside ref={ref} aria-label="Detalhes do seller" className="in-detail"><p className="in-empty-detail">Escolha um seller na lista para ver os detalhes.</p></aside>;
+    return <aside ref={ref} aria-label="Detalhes da gateway" className="in-detail"><p className="in-empty-detail">Escolha uma gateway na lista para ver os detalhes.</p></aside>;
   }
   const email = seller.email, href = emailLink(email);
   const name = seller.full_name || "Sem nome";
@@ -24,7 +24,7 @@ export const InactiveDetail = forwardRef<HTMLElement, InactiveDetailProps>(funct
     { label: "Última venda aprovada (criação)", value: seller.last_paid_created_at, icon: <Icon name="check" />, tone: "teal" },
   ];
   return (
-    <aside ref={ref} aria-label="Detalhes do seller" className="in-detail">
+    <aside ref={ref} aria-label="Detalhes da gateway" className="in-detail">
       <div className="in-detail-hero">
         <div className="in-detail-who">
           <Avatar name={name} size="lg" />

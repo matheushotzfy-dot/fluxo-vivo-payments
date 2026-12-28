@@ -68,7 +68,7 @@ export function maskEmail(email: string | null | undefined): string {
  * Sem CPF/CNPJ e com o e-mail mascarado, como na tela: a planilha sai do painel e não pode virar a base de compradores.
  */
 export function transactionsCsv(rows: Tx[], nameOf: (userId: string) => string, productOf: (productId: string | null) => string): string {
-  const header = ["ID", "ID externo", "Data (Brasília)", "Cliente", "E-mail (mascarado)", "Seller", "Produto", "Método", "Valor", "Desconto", "Taxa", "Líquido", "Situação", "Origem"];
+  const header = ["ID", "ID externo", "Data (Brasília)", "Cliente", "E-mail (mascarado)", "Gateway", "Produto", "Método", "Valor", "Desconto", "Taxa", "Líquido", "Situação", "Origem"];
   const body = rows.map((t) => [
     t.id, t.external_id ?? "", fmtDateTime(t.created_at), t.customer_name ?? "", maskEmail(t.customer_email),
     nameOf(t.user_id), productOf(t.product_id), methodLabel(t.payment_method), money(t.amount), money(t.discount_amount), money(t.fee_amount), money(t.net_amount),

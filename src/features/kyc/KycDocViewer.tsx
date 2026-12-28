@@ -105,7 +105,7 @@ function Tools({ view, url, onFull, dark }: { view: ReturnType<typeof useView>; 
 /** A imagem com zoom e giro, ou o PDF, ou a falta. */
 function Canvas({ slot, view }: { slot: Slot; view: ReturnType<typeof useView> }) {
   if (!slot.doc) {
-    return <div className="kv-canvas-empty"><AlertTriangle aria-hidden /><b>{KYC_DOC_LABEL[slot.type]}</b><span>Não enviado pelo seller.</span></div>;
+    return <div className="kv-canvas-empty"><AlertTriangle aria-hidden /><b>{KYC_DOC_LABEL[slot.type]}</b><span>Não enviado pela gateway.</span></div>;
   }
   if (!slot.url) return <div className="kv-canvas-empty"><ImageOff aria-hidden /><span>Não foi possível abrir o arquivo.</span></div>;
   if (isPdf(slot.doc)) {

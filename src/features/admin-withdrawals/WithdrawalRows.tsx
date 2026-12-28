@@ -47,7 +47,7 @@ function SellerCell({ w, ctx }: { w: Withdrawal; ctx: RowContext }) {
           {flags.map((f) => <StatusTag key={f} tone="warn" size="sm">{f}</StatusTag>)}
           {w.origin === "auto" && <StatusTag tone="info" size="sm">Pedido automático</StatusTag>}
           {auto && (
-            <button type="button" className="cn-link" style={{ fontSize: 12 }} onClick={(e) => { stop(e); ctx.onAuto(w.user_id); }} title="Ver o saque automático deste seller">{auto} ligado</button>
+            <button type="button" className="cn-link" style={{ fontSize: 12 }} onClick={(e) => { stop(e); ctx.onAuto(w.user_id); }} title="Ver o saque automático desta gateway">{auto} ligado</button>
           )}
         </div>
       )}
@@ -103,7 +103,7 @@ export function withdrawalColumns(ctx: RowContext, select: { canSelect: boolean;
         ? <span onClick={stop} onKeyDown={stop}><Checkbox checked={ctx.selected.has(w.id)} onCheckedChange={() => ctx.onToggle(w.id)} aria-label={`Selecionar saque de ${ctx.nameOf(w.user_id)}`} /></span>
         : null),
     },
-    { key: "seller", header: "Seller", primary: true, cell: (w) => <SellerCell w={w} ctx={ctx} /> },
+    { key: "seller", header: "Gateway", primary: true, cell: (w) => <SellerCell w={w} ctx={ctx} /> },
     { key: "dest", header: "Destino", cell: (w) => <PayoutTarget withdrawal={w} /> },
     { key: "age", header: "Pedido", cell: (w) => <AgeCell w={w} ctx={ctx} /> },
     { key: "status", header: "Situação", hideOnMobile: true, cell: (w) => <StatusTagFor status={w.status} /> },

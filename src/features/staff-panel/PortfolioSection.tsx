@@ -37,7 +37,7 @@ export function PortfolioSection({ data, loading, range, onOpenSeller, onGo, nam
       />
 
       <MetricStrip label="Resumo da carteira" columns={4} items={[
-        { label: "Sellers", icon: <Users />, tone: "blue", loading: busy, value: m ? int(m.sellers) : "—", foot: m ? (m.kycPending > 0 ? `${int(m.kycPending)} esperando verificação` : platform ? "contas na plataforma" : "todos na carteira") : pending, onClick: data ? () => onGo("sellers") : undefined },
+        { label: "Gateways", icon: <Users />, tone: "blue", loading: busy, value: m ? int(m.sellers) : "—", foot: m ? (m.kycPending > 0 ? `${int(m.kycPending)} esperando verificação` : platform ? "contas na plataforma" : "todos na carteira") : pending, onClick: data ? () => onGo("sellers") : undefined },
         { label: "Vendas pagas", icon: <CreditCard />, tone: "sky", loading: busy, value: m ? int(m.sales) : "—", foot: m ? (m.sales > 0 ? <>ticket médio <Money value={m.ticket} /></> : "nenhuma no período") : pending, onClick: data?.flags.viewTransactions ? () => onGo("vendas") : undefined },
         { label: "Volume pago", icon: <Receipt />, tone: "teal", featured: true, loading: busy, value: m ? <Money size="lg" value={m.volume} /> : "—", foot: m ? "valor bruto das cobranças pagas" : pending },
         { label: "Contestações", icon: <AlertTriangle />, tone: risk > 0 ? "amber" : "slate", loading: busy, value: m ? int(risk) : "—",
@@ -51,7 +51,7 @@ export function PortfolioSection({ data, loading, range, onOpenSeller, onGo, nam
           {!data ? (
             busy ? <SkeletonRows rows={3} className="stp-pad" /> : <p className="stp-note">{pending}</p>
           ) : data.kycQueue.length === 0 ? (
-            <EmptyState className="stp-empty" title="Nenhuma verificação esperando" text={platform ? "Quando um seller enviar os documentos, ele aparece aqui." : "Quando um seller da carteira enviar os documentos, ele aparece aqui."} />
+            <EmptyState className="stp-empty" title="Nenhuma verificação esperando" text={platform ? "Quando uma gateway enviar os documentos, ele aparece aqui." : "Quando uma gateway da carteira enviar os documentos, ele aparece aqui."} />
           ) : (
             <ul className="stp-rows">
               {data.kycQueue.map((k) => (
@@ -74,7 +74,7 @@ export function PortfolioSection({ data, loading, range, onOpenSeller, onGo, nam
           {!data ? (
             busy ? <SkeletonRows rows={4} className="stp-pad" /> : <p className="stp-note">{pending}</p>
           ) : top.length === 0 ? (
-            <EmptyState className="stp-empty" title="Sem vendas pagas no período" text={data.metrics.sellers === 0 ? (platform ? "Ainda não há sellers cadastrados." : "Sua carteira ainda não tem sellers. O dono é quem liga sellers a você.") : "Troque o período no topo para ver outros dias."} />
+            <EmptyState className="stp-empty" title="Sem vendas pagas no período" text={data.metrics.sellers === 0 ? (platform ? "Ainda não há gateways cadastradas." : "Sua carteira ainda não tem gateways. O dono é quem liga gateways a você.") : "Troque o período no topo para ver outros dias."} />
           ) : (
             <ol className="stp-rows">
               {top.map((s, i) => (

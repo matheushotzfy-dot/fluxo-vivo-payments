@@ -85,7 +85,7 @@ const open = async (name = /Saque pendente há 3 dias/) => {
   fireEvent.click(await screen.findByRole("button", { name }));
   await screen.findByRole("log", { name: "Mensagens do chamado" });
 };
-const textbox = () => screen.getByRole("textbox", { name: "Resposta ao seller" }) as HTMLTextAreaElement;
+const textbox = () => screen.getByRole("textbox", { name: "Resposta à gateway" }) as HTMLTextAreaElement;
 
 /* ───────── modelo ───────── */
 
@@ -121,7 +121,7 @@ describe("modelo do suporte do admin", () => {
     expect(durationLabel(3 * 86400)).toBe("3 dias");
     expect(ticketRef("847a1c39-0000-4000-8000-000000000001")).toBe("#847A1C39");
     expect(sellerName({ name: null, email: "a@b.co" })).toBe("a@b.co");
-    expect(sellerName({ name: null, email: null })).toBe("Seller sem nome");
+    expect(sellerName({ name: null, email: null })).toBe("Gateway sem nome");
     expect(previewLine({ last_sender: "staff", last_body: "Tudo certo\n\nobrigado" })).toBe("Equipe: Tudo certo obrigado");
     expect(previewLine({ last_sender: "customer", last_body: "Categoria: Saques e financeiro\nReferência: x\n\nOlá" })).toBe("Olá");
     expect(salesText(1)).toBe("1 venda paga");
@@ -144,7 +144,7 @@ describe("modelo do suporte do admin", () => {
     expect(withQuickReply("Olá  \n", "Pronto")).toBe("Olá\n\nPronto");
   });
 
-  it("mostra o cargo de quem respondeu e o nome do seller nas mensagens dele", () => {
+  it("mostra o cargo de quem respondeu e o nome da gateway nas mensagens dele", () => {
     const roles = { admin: "Administrador" };
     const mine = parseTicketDetail(detail()).messages;
     expect(messageLabel(mine[0], "Marina Duarte", roles)).toEqual({ who: "Marina Duarte", role: null });
@@ -192,7 +192,7 @@ describe("Suporte do admin", () => {
     handlers.get_admin_support_page = () => ({ data: page([], { total: 0, program: { ...page().program, total: 0, waiting: 0 } }), error: null });
     const first = wrap(<SupportCenter />);
     expect((await screen.findAllByText("Nenhum chamado ainda")).length).toBeGreaterThan(0);
-    expect(screen.getByText("Quando um seller abrir um chamado, ele aparece aqui.")).toBeInTheDocument();
+    expect(screen.getByText("Quando uma gateway abrir um chamado, ele aparece aqui.")).toBeInTheDocument();
     first.unmount();
 
     handlers.get_admin_support_page = () => ({ data: null, error: { message: "permission denied for table support_tickets" } });
@@ -221,16 +221,16 @@ describe("Suporte do admin", () => {
     expect(screen.getByRole("heading", { name: "Saque pendente há 3 dias" })).toBeInTheDocument();
   });
 
-  it("'Sobre o seller' mostra o histórico e abre um chamado anterior", async () => {
+  it("'Sobre a gateway' mostra o histórico e abre um chamado anterior", async () => {
     wrap(<SupportCenter />);
     await open();
-    fireEvent.click(screen.getByRole("button", { name: /Sobre o seller/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Sobre a gateway/ }));
     expect(await screen.findByText("Cadastro aprovado")).toBeInTheDocument();
     expect(screen.getByText("R$ 4.500,50")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Alterar chave Pix/ }));
     await waitFor(() => expect(calls("get_admin_support_ticket").some((c) => c._id === ID3)).toBe(true));
-    expect(await screen.findByText("Este chamado está encerrado. Reabra para responder ao seller.")).toBeInTheDocument();
-    expect(screen.queryByRole("textbox", { name: "Resposta ao seller" })).not.toBeInTheDocument();
+    expect(await screen.findByText("Este chamado está encerrado. Reabra para responder à gateway.")).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Resposta à gateway" })).not.toBeInTheDocument();
   });
 
   it("responde com o texto aparado, sem mandar nome nem cargo, e limpa só esse rascunho", async () => {
@@ -342,7 +342,7 @@ describe("Suporte do admin", () => {
     wrap(<SupportCenter isAdmin={false} hasSupportAccess />);
     await open();
     expect(await screen.findByText(/Você pode ler este chamado, mas não responder/)).toBeInTheDocument();
-    expect(screen.queryByRole("textbox", { name: "Resposta ao seller" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Resposta à gateway" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Encerrar/ })).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Prioridade do chamado")).not.toBeInTheDocument();
   });

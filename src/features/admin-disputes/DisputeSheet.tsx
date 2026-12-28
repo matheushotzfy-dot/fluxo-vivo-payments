@@ -68,7 +68,7 @@ function SheetBody({ d, onClose }: { d: DisputeItem; onClose: () => void }) {
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success(outcome === "seller" ? "Decidido a favor do seller. O valor voltou para o saldo dele." : "Decidido contra o seller. O valor saiu do saldo dele.");
+      toast.success(outcome === "seller" ? "Decidido a favor da gateway. O valor voltou para o saldo dela." : "Decidido contra a gateway. O valor saiu do saldo dela.");
       refresh(); onClose();
     },
     onError: (e) => setServerError(friendlyError(e, "Não foi possível registrar a decisão. Nada mudou.")),
@@ -90,7 +90,7 @@ function SheetBody({ d, onClose }: { d: DisputeItem; onClose: () => void }) {
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault(); setTouched(true); setServerError(null);
     if (problem || !outcome) return;
-    const who = outcome === "seller" ? "a favor do seller" : "contra o seller";
+    const who = outcome === "seller" ? "a favor da gateway" : "contra a gateway";
     sensitive.confirm(`Decidir ${typeLabel(d.type)} ${who}: ${brl(d.amount)} na venda ${shortId(d.transaction_id)}. ${decisionEffect(outcome, d, feeValue, brl)}`, async () => { await resolve.mutateAsync().catch(() => undefined); });
   };
 
@@ -104,7 +104,7 @@ function SheetBody({ d, onClose }: { d: DisputeItem; onClose: () => void }) {
             <div className="dsp-hero-main">
               <TypeChip type={d.type} size="lg" />
               <div className="min-w-0">
-                <span className="dsp-hero-label">{active ? "Congelado no saldo do seller" : "Ficou congelado"}</span>
+                <span className="dsp-hero-label">{active ? "Congelado no saldo da gateway" : "Ficou congelado"}</span>
                 <Money size="xl" value={d.held_amount} />
                 <span className="dsp-hero-sub">de <b>{brl(d.amount)}</b> contestados na venda de {brl(d.tx_amount)}</span>
               </div>
@@ -124,20 +124,20 @@ function SheetBody({ d, onClose }: { d: DisputeItem; onClose: () => void }) {
               </section>
 
               <section className="dsp-block" data-tone={d.seller_response ? "ok" : "warn"}>
-                <h3>Defesa do seller</h3>
+                <h3>Defesa da gateway</h3>
                 {d.seller_response ? (
                   <>
                     <p className="whitespace-pre-wrap dsp-text">{d.seller_response}</p>
                     {d.seller_responded_at && <p className="dsp-muted">Enviada em {dateLabel(d.seller_responded_at)}</p>}
                     <EvidenceLinks urls={d.evidence} />
                   </>
-                ) : <p className="dsp-muted">{active ? "O seller ainda não respondeu." : "O seller não enviou defesa."}</p>}
+                ) : <p className="dsp-muted">{active ? "A gateway ainda não respondeu." : "A gateway não enviou defesa."}</p>}
               </section>
 
               {!active && (
                 <section className="dsp-block">
                   <h3>Decisão</h3>
-                  <p className="dsp-text">{st.label}{d.resolved_at ? ` em ${dateLabel(d.resolved_at)}` : ""}.{d.fee_amount > 0 && ` Taxa cobrada do seller: ${brl(d.fee_amount)}.`}</p>
+                  <p className="dsp-text">{st.label}{d.resolved_at ? ` em ${dateLabel(d.resolved_at)}` : ""}.{d.fee_amount > 0 && ` Taxa cobrada da gateway: ${brl(d.fee_amount)}.`}</p>
                   {d.admin_notes && <p className="whitespace-pre-wrap dsp-muted">{d.admin_notes}</p>}
                 </section>
               )}
@@ -165,7 +165,7 @@ function SheetBody({ d, onClose }: { d: DisputeItem; onClose: () => void }) {
             <div className="dsp-col dsp-col--side">
               <dl className="dsp-facts">
                 <Info label="Comprador">{d.buyer_name || "Sem nome"}{d.buyer_email && <small>{d.buyer_email}</small>}</Info>
-                <Info label="Seller">{d.seller_name}{d.seller_email && d.seller_email !== d.seller_name && <small>{d.seller_email}</small>}</Info>
+                <Info label="Gateway">{d.seller_name}{d.seller_email && d.seller_email !== d.seller_name && <small>{d.seller_email}</small>}</Info>
                 <Info label="Venda">{d.product_name || "Produto"}<small>{brl(d.tx_amount)} no {methodLabel(d.payment_method)}, {shortId(d.transaction_id)}</small></Info>
                 {d.external_ref && <Info label="Referência do banco">{d.external_ref}</Info>}
               </dl>
@@ -174,10 +174,10 @@ function SheetBody({ d, onClose }: { d: DisputeItem; onClose: () => void }) {
                 <section className="dsp-decide">
                   <h3>Decidir a disputa</h3>
                   <ChoiceGrid<Outcome> label="Quem ganha" value={outcome} onChange={setOutcome} columns={1}
-                    options={[{ value: "seller", label: "Seller ganhou", description: "O valor volta para o saldo dele" }, { value: "buyer", label: "Seller perdeu", description: "O valor sai do saldo dele" }]} />
+                    options={[{ value: "seller", label: "Gateway ganhou", description: "O valor volta para o saldo dela" }, { value: "buyer", label: "Gateway perdeu", description: "O valor sai do saldo dela" }]} />
                   {outcome === "buyer" && (
                     <div>
-                      <FieldLabel htmlFor="dsp-fee" hint="Opcional. Cobrada do seller além do valor da venda.">Taxa da disputa</FieldLabel>
+                      <FieldLabel htmlFor="dsp-fee" hint="Opcional. Cobrada da gateway além do valor da venda.">Taxa da disputa</FieldLabel>
                       <div className="relative">
                         <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[15px] font-semibold text-muted-foreground">R$</span>
                         <input id="dsp-fee" className="vp-field tabular-nums" style={{ paddingLeft: 48 }} inputMode="numeric" autoComplete="off" placeholder="0,00" value={fee} onChange={(e) => setFee(maskBRL(e.target.value))} />
@@ -187,7 +187,7 @@ function SheetBody({ d, onClose }: { d: DisputeItem; onClose: () => void }) {
                   )}
                   {outcome && <p className="dsp-effect" data-side={outcome}>{decisionEffect(outcome, d, feeValue, brl)}</p>}
                   <div>
-                    <FieldLabel htmlFor="dsp-note" hint="Fica no histórico e é lida pelo seller.">Justificativa</FieldLabel>
+                    <FieldLabel htmlFor="dsp-note" hint="Fica no histórico e é lida pela gateway.">Justificativa</FieldLabel>
                     <textarea id="dsp-note" className="vp-field resize-none" rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
                     {touched && note.trim().length < 5 && <p role="alert" className="dsp-err mt-1.5">Escreva a justificativa (mínimo 5 caracteres).</p>}
                   </div>

@@ -52,13 +52,13 @@ export function TrailPanel() {
       cell: (t) => <div className="afr-situ"><span className="afr-wrap afr-strong">{t.block_reason}</span><p className="afr-reason">{trailTypeLabel(t.block_type)}, {trailMatch(t)}</p></div>,
     },
     { key: "out", header: "Resultado", mobileEnd: true, cell: (t) => <StatusTag tone={t.outcome === "blocked" ? "bad" : "warn"}>{t.outcome === "blocked" ? "Barrada" : "Só registrada"}</StatusTag> },
-    { key: "where", header: "Seller e produto", cell: (t) => <Cell main={t.seller_name || "Seller não identificado"} sub={t.product_name || "Sem produto"} /> },
+    { key: "where", header: "Gateway", cell: (t) => <Cell main={t.seller_name || "Gateway não identificada"} sub={t.product_name || "Sem produto"} /> },
     { key: "when", header: "Quando", align: "end", cell: (t) => <span className="afr-when">{fmtDateTime(t.created_at)}</span> },
   ];
 
   return (
     <PanelCard title="Trilha de bloqueios" description="Cada compra que a blacklist ou uma regra de velocidade barrou ou sinalizou, da mais recente para a mais antiga. O documento aparece mascarado.">
-      <Toolbar end={<SearchInput className="afr-search" label="Buscar na trilha" placeholder="E-mail, IP, motivo ou seller" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />}>
+      <Toolbar end={<SearchInput className="afr-search" label="Buscar na trilha" placeholder="E-mail, IP, motivo ou gateway" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />}>
         <Segmented<TrailType> label="Origem do bloqueio" value={type} onChange={(v) => { setType(v); setPage(1); }} items={pills} />
         {filtersActive && <Button variant="ghost" size="sm" icon={<X />} onClick={clear}>Limpar filtros</Button>}
       </Toolbar>

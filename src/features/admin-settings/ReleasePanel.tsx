@@ -50,7 +50,7 @@ export function ReleasePanel({ data }: { data: SettingsData }) {
         <div className="st-sub">
           <div className="st-sub-head">
             <div>
-              <h3 className="cn-h3">Exceções por seller</h3>
+              <h3 className="cn-h3">Exceções por gateway</h3>
               <p className="cn-small cn-muted">
                 {r.overridesTotal === 0 ? `Todos seguem ${releaseLabel(r.globalDays)}.` : `${r.overridesTotal} ${r.overridesTotal === 1 ? "seller tem" : "sellers têm"} prazo próprio.`}
               </p>
@@ -81,7 +81,7 @@ export function ReleasePanel({ data }: { data: SettingsData }) {
 
       <ReasonDialog open={pick !== null} onClose={() => setPick(null)} icon={<CalendarClock />} title="Mudar o prazo padrão?"
         subtitle={`${releaseLabel(r.globalDays)} → ${releaseLabel(lastPick)}`} confirmLabel="Mudar prazo" reason="required" presets={REASON_PRESETS.release}
-        confirmText={`Prazo padrão do cartão: de ${releaseLabel(r.globalDays)} para ${releaseLabel(lastPick)}. Vale para as vendas feitas daqui para frente, em todos os sellers sem prazo próprio.`}
+        confirmText={`Prazo padrão do cartão: de ${releaseLabel(r.globalDays)} para ${releaseLabel(lastPick)}. Vale para as vendas feitas daqui para frente, em todas as gateways sem prazo próprio.`}
         onSubmit={async (reason) => {
           await callRpc("admin_set_card_release", { _user_id: null, _days: lastPick, _reason: reason });
           toast.success(`Prazo padrão agora é ${releaseLabel(lastPick)}.`);
@@ -99,7 +99,7 @@ export function ReleasePanel({ data }: { data: SettingsData }) {
         confirmText={`Remover o prazo próprio de ${lastRemove?.name ?? "este seller"}: ele volta ao padrão, ${releaseLabel(r.globalDays)}.`}
         onSubmit={async (reason) => {
           await callRpc("admin_clear_card_release", { _user_id: lastRemove!.user_id, _reason: reason });
-          toast.success("Prazo próprio removido. O seller foi avisado.");
+          toast.success("Prazo próprio removido. A gateway foi avisada.");
           await qc.invalidateQueries({ queryKey: SETTINGS_KEY });
         }}>
         <p className="st-dlg-text">
@@ -120,29 +120,29 @@ export function SellerDialog({ state, onClose, globalDays, onSaved }: { state: {
   const [touched, setTouched] = useState(false);
   useEffect(() => { if (state) { setSeller(state.seller); setDays(state.days); setTouched(false); } }, [state]);
 
-  const problem = !seller ? "Escolha o seller." : days === null ? "Escolha o prazo." : null;
+  const problem = !seller ? "Escolha a gateway." : days === null ? "Escolha o prazo." : null;
   return (
-    <ReasonDialog open={open} onClose={onClose} icon={<CalendarClock />} title={editing ? "Alterar o prazo do seller" : "Adicionar exceção de prazo"}
+    <ReasonDialog open={open} onClose={onClose} icon={<CalendarClock />} title={editing ? "Alterar o prazo da gateway" : "Adicionar exceção de prazo"}
       subtitle="Vale só para ele, nas próximas vendas no cartão." confirmLabel="Salvar prazo" reason="required" presets={REASON_PRESETS.release}
       extraProblem={problem} onTouched={() => setTouched(true)}
       confirmText={`Prazo do cartão de ${seller?.name ?? "seller"}: ${days === null ? "" : releaseLabel(days)}. Vale para as vendas feitas daqui para frente.`}
       onSubmit={async (reason) => {
         await callRpc("admin_set_card_release", { _user_id: seller!.user_id, _days: days, _reason: reason });
-        toast.success(`Prazo de ${seller!.name} agora é ${releaseLabel(days!)}. O seller foi avisado.`);
+        toast.success(`Prazo de ${seller!.name} agora é ${releaseLabel(days!)}. A gateway foi avisada.`);
         await qc.invalidateQueries({ queryKey: SETTINGS_KEY });
         onSaved?.();
       }}>
       {editing ? (
         <div className="st-picked">
-          <Avatar name={seller?.name ?? "Seller"} shape="soft" />
+          <Avatar name={seller?.name ?? "Gateway"} shape="soft" />
           <div className="min-w-0"><b>{seller?.name}</b>{seller?.email && <small>{seller.email}</small>}</div>
         </div>
       ) : (
-        <SellerPicker id="settings-release-seller" value={seller} onChange={setSeller} error={touched && !seller ? "Escolha o seller." : null} />
+        <SellerPicker id="settings-release-seller" value={seller} onChange={setSeller} error={touched && !seller ? "Escolha a gateway." : null} />
       )}
       <div>
         <FieldTitle hint={globalDays ? `O padrão da plataforma é ${releaseLabel(globalDays)}.` : undefined}>Prazo</FieldTitle>
-        <ChipRow value={days} label="Prazo do seller" onPick={setDays} />
+        <ChipRow value={days} label="Prazo da gateway" onPick={setDays} />
         {touched && days === null && <p role="alert" className="cn-error">Escolha o prazo.</p>}
       </div>
     </ReasonDialog>

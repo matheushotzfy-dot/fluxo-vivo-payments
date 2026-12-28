@@ -9,8 +9,8 @@ const daysTone = (d: number) => (d >= 90 ? "bad" : d >= 30 ? "warn" : undefined)
 export function InactiveList({ data, selected, onSelect, onPage, busy }: InactiveListProps) {
   const columns: Column<InactiveSeller>[] = [
     {
-      key: "seller", header: "Seller", primary: true,
-      cell: (s) => <Cell lead={<Avatar shape="soft" name={s.full_name || s.email || "Seller"} />} main={<span className="sx-mail">{s.full_name || "Sem nome"}</span>} sub={<span className="sx-mail">{s.email || "Sem e-mail"}</span>} />,
+      key: "seller", header: "Gateway", primary: true,
+      cell: (s) => <Cell lead={<Avatar shape="soft" name={s.full_name || s.email || "Gateway"} />} main={<span className="sx-mail">{s.full_name || "Sem nome"}</span>} sub={<span className="sx-mail">{s.email || "Sem e-mail"}</span>} />,
     },
     {
       key: "days", header: "Inativo", mobileEnd: true,
@@ -26,8 +26,8 @@ export function InactiveList({ data, selected, onSelect, onPage, busy }: Inactiv
   ];
   return (
     <>
-      <DataTable caption="Sellers inativos" columns={columns} rows={data.sellers} rowKey={(s) => s.user_id} onRowClick={onSelect} selectedKey={selected}
-        empty={{ title: "Nenhum seller encontrado para estes filtros.", text: "Diminua o mínimo de dias ou limpe a busca." }} />
+      <DataTable caption="Gateways inativas" columns={columns} rows={data.sellers} rowKey={(s) => s.user_id} onRowClick={onSelect} selectedKey={selected}
+        empty={{ title: "Nenhuma gateway encontrada para estes filtros.", text: "Diminua o mínimo de dias ou limpe a busca." }} />
       {data.totals.count > data.page_size && (
         <Pagination page={data.page + 1} pageSize={data.page_size} total={data.totals.count} noun="sellers" busy={busy} onPageChange={(p) => onPage(p - 1)} />
       )}

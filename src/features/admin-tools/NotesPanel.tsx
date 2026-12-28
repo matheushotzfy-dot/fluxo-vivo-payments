@@ -37,7 +37,7 @@ export function NotesPanel() {
   const submit = (ev: React.FormEvent) => {
     ev.preventDefault();
     setFieldError(null);
-    if (!seller) return setFieldError("Escolha o seller da nota.");
+    if (!seller) return setFieldError("Escolha a gateway da nota.");
     if (clean.length < LIMITS.noteMin) return setFieldError(`Escreva pelo menos ${LIMITS.noteMin} caracteres.`);
     save.mutate({ seller, content: clean });
   };
@@ -55,7 +55,7 @@ export function NotesPanel() {
           </div>
           <Textarea id="tools-note-text" rows={4} value={text} maxLength={LIMITS.note}
             onChange={(e) => { setText(e.target.value); setFieldError(null); }} placeholder="Ex.: pediu para adiar a análise de documentos até segunda-feira" aria-describedby="tools-note-hint" />
-          <p id="tools-note-hint" className="cn-hint">O seller não vê esta nota. Quem tem acesso ao seller na equipe vê as notas feitas depois que recebeu o acesso.</p>
+          <p id="tools-note-hint" className="cn-hint">A gateway não vê esta nota. Quem tem acesso à gateway na equipe vê as notas feitas depois que recebeu o acesso.</p>
         </div>
         {fieldError && <Notice tone="bad">{fieldError}</Notice>}
         <Button type="submit" variant="primary" icon={<StickyNote />} busy={save.isPending} className="tl-note-btn">Salvar nota</Button>
@@ -71,7 +71,7 @@ export function NotesPanel() {
         ) : list.isPending ? (
           <SkeletonRows rows={3} />
         ) : items.length === 0 ? (
-          <EmptyState title={seller ? "Nenhuma nota sobre este seller" : "Nenhuma nota ainda"} text="O que a equipe precisa lembrar sobre um seller fica aqui." />
+          <EmptyState title={seller ? "Nenhuma nota sobre esta gateway" : "Nenhuma nota ainda"} text="O que a equipe precisa lembrar sobre uma gateway fica aqui." />
         ) : (
           <ul className="tl-note-items" aria-label="Notas">
             {items.map((n) => (

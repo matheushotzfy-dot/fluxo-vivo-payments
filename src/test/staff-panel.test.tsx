@@ -139,7 +139,7 @@ describe("modelo do painel da equipe", () => {
     expect(staffError({ message: "Fee below owner minimum" })).toMatch(/piso/);
     expect(staffError({ message: "Only owner can release; active assigned staff permission required to block" })).toBe("Só o dono libera saques bloqueados.");
     expect(staffError({ message: "insufficient_commission_balance" })).toMatch(/comissão disponível/);
-    expect(staffError({ message: "seller fora da sua carteira" })).toMatch(/não está na sua carteira/);
+    expect(staffError({ message: "gateway fora da sua carteira" })).toMatch(/não está na sua carteira/);
     expect(staffError({ message: "access denied" })).toMatch(/permissão/);
   });
 
@@ -187,9 +187,9 @@ describe("painel da equipe", () => {
     expect(screen.getByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
   });
 
-  it("busca de sellers vai para o servidor", async () => {
+  it("busca de gateways vai para o servidor", async () => {
     show("/gerentes/dashboard?s=sellers");
-    fireEvent.change(await screen.findByLabelText("Buscar sellers"), { target: { value: "mar" } });
+    fireEvent.change(await screen.findByLabelText("Buscar gateways"), { target: { value: "mar" } });
     await waitFor(() => expect(calls("get_staff_portfolio_dashboard").some((c) => c._search === "mar")).toBe(true), { timeout: 2000 });
   });
 
@@ -248,7 +248,7 @@ describe("painel da equipe", () => {
     expect(await within(dlg).findByText("Cadastro para comparar")).toBeInTheDocument();
     fireEvent.click(within(dlg).getByRole("button", { name: "Reprovar" }));
     fireEvent.change(within(dlg).getByLabelText("Motivo da reprovação"), { target: { value: "Documento cortado na foto" } });
-    fireEvent.click(within(dlg).getByRole("button", { name: "Reprovar e avisar o seller" }));
+    fireEvent.click(within(dlg).getByRole("button", { name: "Reprovar e avisar a gateway" }));
     await waitFor(() => expect(calls("staff_review_kyc")).toEqual([{ _seller: S2, _approve: false, _reason: "Documento cortado na foto" }]));
   });
 
@@ -289,11 +289,11 @@ describe("pedido ao dono", () => {
     handlers.request_staff_action = () => ({ data: null, error: null });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(<QueryClientProvider client={client}><StaffRequestForm /></QueryClientProvider>);
-    fireEvent.click(screen.getByRole("radio", { name: /Congelar seller/ }));
-    fireEvent.change(screen.getByLabelText("E-mail do seller"), { target: { value: "Ninguem@Exemplo.com " } });
+    fireEvent.click(screen.getByRole("radio", { name: /Congelar gateway/ }));
+    fireEvent.change(screen.getByLabelText("E-mail da gateway"), { target: { value: "Ninguem@Exemplo.com " } });
     fireEvent.change(screen.getByLabelText("Por quê"), { target: { value: "Muitos chargebacks seguidos" } });
     fireEvent.click(screen.getByRole("button", { name: "Enviar ao dono" }));
-    expect(await screen.findByText(/Não encontramos esse seller entre as contas que você pode pedir/)).toBeInTheDocument();
+    expect(await screen.findByText(/Não encontramos essa gateway entre as contas que você pode pedir/)).toBeInTheDocument();
     expect(calls("request_staff_action")[0]).toMatchObject({ _kind: "seller_freeze", _payload: { seller_email: "ninguem@exemplo.com" } });
     expect(toast.success).not.toHaveBeenCalled();
   });

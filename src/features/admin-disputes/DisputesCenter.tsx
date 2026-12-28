@@ -87,7 +87,7 @@ export default function DisputesCenter({ initialType = "all", onNavigate }: Prop
         <MetricStrip label="Resumo das disputas" columns={4} items={[
           { label: "Em aberto", icon: <Scale />, tone: "amber", featured: true, loading, value: s ? String(s.active) : "—",
             foot: s ? `${s.open} ${s.open === 1 ? "nova" : "novas"}, ${s.in_review} em análise` : pending },
-          { label: "Congelado nos sellers", icon: <Lock />, tone: "blue", loading, value: s ? <Money size="lg" value={s.held} /> : "—",
+          { label: "Congelado nas gateways", icon: <Lock />, tone: "blue", loading, value: s ? <Money size="lg" value={s.held} /> : "—",
             foot: s ? <>de <Money value={s.active_amount} /> contestados</> : pending },
           { label: "Prazo vencido", icon: <Clock />, tone: "coral", loading, value: s ? String(s.overdue) : "—",
             foot: s ? (s.soon > 0 ? `${s.soon} vence${s.soon === 1 ? "" : "m"} em 48 h` : "nenhum vence em 48 h") : pending },
@@ -100,7 +100,7 @@ export default function DisputesCenter({ initialType = "all", onNavigate }: Prop
             <Segmented label="Tipo de disputa" value={type} onChange={(v) => { setType(v as TypeFilter); setPage(1); }} items={typeItems} />
           </div>
           <Toolbar end={<>
-            <SearchInput label="Buscar disputas" placeholder="Seller, comprador ou ID da venda" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+            <SearchInput label="Buscar disputas" placeholder="Gateway, comprador ou ID da venda" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
             {filtersActive && <Button variant="ghost" icon={<X />} onClick={clear}>Limpar filtros</Button>}
           </>}>
             <div className="dsp-scroll">

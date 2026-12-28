@@ -141,13 +141,13 @@ export default function AdminWithdrawalsTab({ withdrawals, profiles, onReload }:
     const reason = await askReason({
       title: many ? `Recusar ${ids.length} saques` : "Recusar este saque",
       description: many
-        ? "O valor reservado de cada saque volta para o saldo do seller. O mesmo motivo vale para todos e fica na auditoria."
-        : "O valor reservado volta para o saldo do seller. O motivo fica na auditoria; o seller recebe só o aviso de saque recusado.",
+        ? "O valor reservado de cada saque volta para o saldo da gateway. O mesmo motivo vale para todos e fica na auditoria."
+        : "O valor reservado volta para o saldo da gateway. O motivo fica na auditoria; a gateway recebe só o aviso de saque recusado.",
       label: "Motivo da recusa", minLength: 5, confirmLabel: many ? "Recusar saques" : "Recusar saque", tone: "danger",
     });
     if (!reason) return;
     sensitive.confirm(
-      many ? `Recusar ${ids.length} saques. O valor de cada um volta para o saldo do seller.` : "Recusar este saque. O valor volta para o saldo do seller.",
+      many ? `Recusar ${ids.length} saques. O valor de cada um volta para o saldo da gateway.` : "Recusar este saque. O valor volta para o saldo da gateway.",
       () => doReject(ids, reason, many),
     );
   };
@@ -173,7 +173,7 @@ export default function AdminWithdrawalsTab({ withdrawals, profiles, onReload }:
     if (out.skipped.length) parts.push(`${out.skipped.length} já tinha${out.skipped.length > 1 ? "m" : ""} sido processado${out.skipped.length > 1 ? "s" : ""} por outra pessoa`);
     if (out.failed.length) parts.push(`${out.failed.length} com erro (${out.failed[0].message})`);
     const text = parts.join(", ");
-    if (out.failed.length === 0 && out.skipped.length === 0) toast.success(`${text}. O valor voltou para o saldo do seller.`);
+    if (out.failed.length === 0 && out.skipped.length === 0) toast.success(`${text}. O valor voltou para o saldo da gateway.`);
     else if (out.done.length === 0) toast.error(text);
     else toast.warning(text);
     setSelected(new Set());
@@ -282,7 +282,7 @@ export default function AdminWithdrawalsTab({ withdrawals, profiles, onReload }:
         <Rise d={0} className="cn-col-5">
           <NavyHero chip="Esperando você" live={totals.pendingCount > 0}
             figure={<Money size="xl" value={totals.pendingAmount} />}
-            figureNote={<><b>{plural(totals.pendingCount, "pedido na fila", "pedidos na fila")}</b>{age.crypto > 0 ? `${plural(age.crypto, "em cripto", "em cripto")}, o resto por Pix` : "reservados do saldo dos sellers"}</>}
+            figureNote={<><b>{plural(totals.pendingCount, "pedido na fila", "pedidos na fila")}</b>{age.crypto > 0 ? `${plural(age.crypto, "em cripto", "em cripto")}, o resto por Pix` : "reservados do saldo das gateways"}</>}
             foot={age.oldest
               ? <><span>O mais antigo espera <b>{waitingLabel(age.oldest.created_at, now).replace("há ", "")}</b></span><Button size="sm" variant="soft" iconEnd={<Icon name="arrow-right" />} onClick={() => setOpenId(age.oldest!.id)}>Abrir</Button></>
               : <span>Nenhum pedido esperando agora.</span>}>
@@ -296,9 +296,9 @@ export default function AdminWithdrawalsTab({ withdrawals, profiles, onReload }:
         <Rise d={1} className="cn-col-7 afn-wd-side">
           <MetricStrip label="Saques do período" columns={2} items={[
             { label: "Aprovados no período", icon: <CheckCircle2 aria-hidden />, tone: "teal", value: <Money size="lg" value={totals.paidAmount} />, foot: plural(totals.paidCount, "saque aprovado", "saques aprovados") },
-            { label: "Pedem atenção", icon: <ShieldAlert aria-hidden />, tone: totals.flagged > 0 ? "coral" : "slate", value: int(totals.flagged), foot: "seller novo ou valor alto", featured: false,
+            { label: "Pedem atenção", icon: <ShieldAlert aria-hidden />, tone: totals.flagged > 0 ? "coral" : "slate", value: int(totals.flagged), foot: "gateway nova ou valor alto", featured: false,
               onClick: totals.flagged > 0 ? () => { setSubTab("queue"); setStatusFilter("pending"); setRiskFilter("flagged"); } : undefined },
-            { label: "Recusados no período", icon: <XCircle aria-hidden />, tone: "amber", value: int(totals.rejectedCount), foot: "o valor voltou ao seller", featured: false },
+            { label: "Recusados no período", icon: <XCircle aria-hidden />, tone: "amber", value: int(totals.rejectedCount), foot: "o valor voltou à gateway", featured: false },
             { label: "Taxas no período", icon: <Icon name="tag" />, tone: "blue", value: <Money size="lg" value={totals.fees} />, foot: "só de saques aprovados", featured: false },
           ]} />
         </Rise>
@@ -318,7 +318,7 @@ export default function AdminWithdrawalsTab({ withdrawals, profiles, onReload }:
           <CardHead title={statusFilter === "pending" ? "Pedidos esperando" : "Saques"}
             description="Pendentes aparecem de qualquer data, do mais antigo para o mais novo. Aprovados e recusados seguem o período escolhido no topo." />
           <Toolbar end={<>
-            <SearchInput label="Buscar saque" placeholder="Seller, e-mail ou código" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <SearchInput label="Buscar saque" placeholder="Gateway, e-mail ou código" value={search} onChange={(e) => setSearch(e.target.value)} />
           </>}>
             <Segmented<StatusFilter> label="Situação" value={statusFilter} onChange={setStatusFilter} items={[
               { value: "pending", label: countLabel("Pendentes", totals.pendingCount) },
@@ -328,7 +328,7 @@ export default function AdminWithdrawalsTab({ withdrawals, profiles, onReload }:
             ]} />
             <div className="afn-filters">
               <Select aria-label="Filtrar por risco" size="sm" value={riskFilter} onValueChange={setRiskFilter} options={[
-                { value: "all", label: "Qualquer risco" }, { value: "flagged", label: "Com alerta" }, { value: "new_seller", label: "Sellers novos" }, { value: "high_value", label: "Acima de R$ 50 mil" },
+                { value: "all", label: "Qualquer risco" }, { value: "flagged", label: "Com alerta" }, { value: "new_seller", label: "Gateways novas" }, { value: "high_value", label: "Acima de R$ 50 mil" },
               ]} />
               <Select aria-label="Filtrar por origem" size="sm" value={originFilter} onValueChange={setOriginFilter} options={[
                 { value: "all", label: "Qualquer origem" }, { value: "manual", label: "Pedido manual" }, { value: "auto", label: "Pedido automático" },
@@ -337,7 +337,7 @@ export default function AdminWithdrawalsTab({ withdrawals, profiles, onReload }:
           </Toolbar>
           {(autoQ.isError || lookupFailed) && (
             <p role="alert" className="afn-inline-alert">
-              {autoQ.isError ? "O saque automático dos sellers não carregou." : "Alguns nomes de seller não carregaram."}
+              {autoQ.isError ? "O saque automático das gateways não carregou." : "Alguns nomes de gateway não carregaram."}
               <button type="button" onClick={() => void (autoQ.isError ? autoQ.refetch() : retryPeople())}>Tentar de novo</button>
             </p>
           )}
@@ -364,12 +364,12 @@ export default function AdminWithdrawalsTab({ withdrawals, profiles, onReload }:
           <CardHead title="Ajustes de saldo"
             description={adjustments.length > 0
               ? <>Créditos <b className="afn-num">{formatBRL(adjTotals.credit)}</b> e débitos <b className="afn-num">{formatBRL(adjTotals.debit)}</b> nos últimos {int(adjustments.length)} ajustes. Todo ajuste fica na auditoria.</>
-              : "Crédito ou débito manual no saldo de um seller, com motivo e senha."}
+              : "Crédito ou débito manual no saldo de uma gateway, com motivo e senha."}
             action={<Button size="sm" variant="soft" icon={<ArrowUpDown aria-hidden />} onClick={() => setAdjustOpen(true)}>Novo ajuste</Button>} />
           <div className="afn-pad">
             {adjQ.isError ? <ErrorState title="Não foi possível carregar os ajustes." text={friendlyError(adjQ.error, "Tente de novo em instantes.")} onRetry={() => void adjQ.refetch()} retrying={adjQ.isFetching} />
               : adjQ.isLoading ? <SkeletonRows rows={4} />
-                : adjustments.length === 0 ? <EmptyState title="Nenhum ajuste ainda" text="Use “Novo ajuste” para creditar ou debitar o saldo de um seller." />
+                : adjustments.length === 0 ? <EmptyState title="Nenhum ajuste ainda" text="Use “Novo ajuste” para creditar ou debitar o saldo de uma gateway." />
                   : <AdjustmentList rows={adjRows} nameOf={(id) => nameOf(id)} />}
           </div>
           {adjustments.length > PAGE_SIZE && <Pagination page={adjPage} pageSize={PAGE_SIZE} total={adjustments.length} noun="ajustes" onPageChange={setAdjPage} />}
@@ -379,7 +379,7 @@ export default function AdminWithdrawalsTab({ withdrawals, profiles, onReload }:
       {subTab === "statement" && (
         <Card role="tabpanel" aria-labelledby="saques-statement">
           <CardHead title="Extrato de saques e ajustes"
-            description="Visto pela plataforma: sai o que ela aprova pagar aos sellers; entra a taxa de saque e os débitos de ajuste. Considera os saques aprovados no período do topo e os últimos 300 ajustes (até 100 lançamentos)." />
+            description="Visto pela plataforma: sai o que ela aprova pagar às gateways; entra a taxa de saque e os débitos de ajuste. Considera os saques aprovados no período do topo e os últimos 300 ajustes (até 100 lançamentos)." />
           <div className="afn-pad">
             {adjQ.isError && <Notice tone="warn" title="Não foi possível carregar os ajustes (o extrato está incompleto sem eles)." actions={<Button size="sm" variant="soft" onClick={() => void adjQ.refetch()}>Tentar de novo</Button>} />}
             {statement.length === 0 ? <EmptyState title="Sem lançamentos" text="Saques aprovados e ajustes aparecem aqui." /> : <StatementList rows={stmtRows} />}

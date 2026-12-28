@@ -50,7 +50,7 @@ export function checkLink(raw: string): string | null {
   if (!v.startsWith("/")) return "O caminho começa com /, por exemplo /vendas.";
   if (v.length > LINK_MAX) return `O caminho passa de ${LINK_MAX} caracteres.`;
   if (!LINK_RE.test(v)) return "Use só letras sem acento, números e / ? = & - _ .";
-  if (/^\/(admin|central|gerentes|socio)/i.test(v)) return "Use uma página do painel do seller.";
+  if (/^\/(admin|central|gerentes|socio)/i.test(v)) return "Use uma página do painel da gateway.";
   return null;
 }
 
@@ -83,15 +83,15 @@ export function typeInfo(type: string): { label: string; tone: Tone } {
 }
 
 export const AUDIENCES: { value: AudienceKey; label: string; hint: string }[] = [
-  { value: "all", label: "Todos os sellers", hint: "Todas as contas de seller, aprovadas ou ainda em análise." },
+  { value: "all", label: "Todas as gateways", hint: "Todas as contas de gateway, aprovadas ou ainda em análise." },
   { value: "approved", label: "Cadastro aprovado", hint: "Só quem já tem o cadastro aprovado." },
   { value: "pending", label: "Aguardando aprovação", hint: "Só quem ainda não teve o cadastro aprovado." },
-  { value: "one", label: "Um seller", hint: "Uma conta só. Não pede a senha de novo." },
+  { value: "one", label: "Uma gateway", hint: "Uma conta só. Não pede a senha de novo." },
 ];
 
 export const CLEAN_SCOPES: { value: CleanScope; label: string; effect: string }[] = [
-  { value: "read_old", label: "Lidas há mais de 30 dias", effect: "Apaga só as notificações que o seller já abriu e que têm mais de 30 dias." },
-  { value: "read_all", label: "Todas as lidas", effect: "Apaga todas as notificações que o seller já abriu, de qualquer data." },
+  { value: "read_old", label: "Lidas há mais de 30 dias", effect: "Apaga só as notificações que a gateway já abriu e que têm mais de 30 dias." },
+  { value: "read_all", label: "Todas as lidas", effect: "Apaga todas as notificações que a gateway já abriu, de qualquer data." },
 ];
 export const CLEAN_PRESETS = ["Limpeza de notificações antigas", "Registros de teste"] as const;
 
@@ -121,7 +121,7 @@ function parseAviso(r: Record<string, unknown>): AvisoItem {
   return {
     batch_id: str(r.batch_id), title: str(r.title), message: str(r.message), type: str(r.type) || "info", sent_at: str(r.sent_at),
     sent_by_name: strOrNull(r.sent_by_name), recipients: Math.max(0, num(r.recipients)), read: Math.max(0, num(r.read)),
-    one: one ? { user_id: str(one.user_id), name: str(one.name) || "Seller sem nome", email: strOrNull(one.email) } : null,
+    one: one ? { user_id: str(one.user_id), name: str(one.name) || "Gateway sem nome", email: strOrNull(one.email) } : null,
   };
 }
 function parseNotif(r: Record<string, unknown>): NotifItem {
@@ -165,7 +165,7 @@ export function parseBatch(raw: unknown): BatchDetail {
   return {
     batch_id: str(raw.batch_id), title: str(raw.title), message: str(raw.message), type: str(raw.type) || "info", sent_at: str(raw.sent_at),
     sent_by_name: strOrNull(raw.sent_by_name), link_path: strOrNull(raw.link_path), recipients: Math.max(0, num(raw.recipients)), read: Math.max(0, num(raw.read)),
-    items: items.map((i) => ({ user_id: str(i.user_id), name: str(i.name) || "Seller sem nome", email: strOrNull(i.email), is_read: i.is_read === true, read_at: strOrNull(i.read_at) })),
+    items: items.map((i) => ({ user_id: str(i.user_id), name: str(i.name) || "Gateway sem nome", email: strOrNull(i.email), is_read: i.is_read === true, read_at: strOrNull(i.read_at) })),
   };
 }
 
@@ -180,7 +180,7 @@ export function parseCleanResult(raw: unknown): { deleted: number; remaining: nu
 
 /* ───────── textos ───────── */
 
-export const sellersText = (n: number) => `${n.toLocaleString("pt-BR")} ${n === 1 ? "seller" : "sellers"}`;
+export const sellersText = (n: number) => `${n.toLocaleString("pt-BR")} ${n === 1 ? "gateway" : "gateways"}`;
 
 export function audienceCount(a: Audiences | undefined, key: AudienceKey): number | null {
   if (key === "one") return 1;
@@ -217,7 +217,7 @@ export function checkCompose(i: ComposeInput): ComposeProblems {
   const p: ComposeProblems = {};
   const title = cleanText(i.title);
   const message = cleanText(i.message);
-  if (i.audience === "one" && !i.seller) p.seller = "Escolha o seller que vai receber.";
+  if (i.audience === "one" && !i.seller) p.seller = "Escolha a gateway que vai receber.";
   if (i.audience !== "one" && i.count === 0) p.audience = "Ninguém está nessa lista agora.";
   if (!title) p.title = "Escreva o título do aviso.";
   else if (title.length > TITLE_MAX) p.title = `O título passa de ${TITLE_MAX} caracteres.`;

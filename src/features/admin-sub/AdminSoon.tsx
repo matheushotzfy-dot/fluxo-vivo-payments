@@ -9,7 +9,7 @@ type SoonId = "subaccounts" | "batches" | "limits" | "api-logs" | "partner-payou
 const COPY: Record<SoonId, { icon: LucideIcon; lead: string; points: string[]; now?: Array<{ label: string; to: OpLink }> }> = {
   subaccounts: {
     icon: Users,
-    lead: "As subcontas que cada gateway cria para os sellers dela (saldo, situação, KYC e bloqueios) aparecem aqui quando o livro-razão por subconta entrar no ar no servidor.",
+    lead: "As subcontas que cada gateway cria para as gateways dela (saldo, situação, KYC e bloqueios) aparecem aqui quando o livro-razão por subconta entrar no ar no servidor.",
     points: ["Lista de todas as subcontas, por gateway, com saldo e situação", "Bloquear e liberar subconta com motivo e senha", "Histórico e MED de cada subconta"],
     now: [{ label: "Ver as gateways clientes", to: { tab: "gateways" } }],
   },

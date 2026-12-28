@@ -40,7 +40,7 @@ const COLUMNS: Column<AcqRow>[] = [
     ),
   },
   { key: "status", header: "Situação", cell: (a) => { const st = acquirerStatus(a); return <StatusTag tone={st.tone} live={st.tone === "warn"}>{st.label}</StatusTag>; } },
-  { key: "sellers", header: "Sellers", align: "end", hideOnMobile: true, cell: (a) => <span className="afn-num">{int(a.sellers)}</span> },
+  { key: "sellers", header: "Gateways", align: "end", hideOnMobile: true, cell: (a) => <span className="afn-num">{int(a.sellers)}</span> },
   {
     key: "conv", header: "Aprovadas", width: "170px",
     cell: (a) => (
@@ -77,17 +77,17 @@ export default function AcquirersPanel({ profiles }: { profiles: Tables<"profile
   const active = acquirers.filter((a) => a.is_active);
   const current = profiles.find((p) => p.user_id === seller);
   const currentName = current?.acquirer_id ? acquirers.find((a) => a.id === current.acquirer_id)?.name ?? "adquirente que não existe mais" : "Padrão da plataforma";
-  const sellerName = current?.full_name || current?.email || "o seller";
+  const sellerName = current?.full_name || current?.email || "a gateway";
   const targetName = target === "default" ? "a padrão da plataforma" : acquirers.find((a) => a.id === target)?.name ?? "a nova adquirente";
 
   const assign = () => {
-    if (!seller) { setFormError("Escolha o seller."); return; }
+    if (!seller) { setFormError("Escolha a gateway."); return; }
     if (reason.trim().length < 5) { setFormError("Explique o motivo em pelo menos 5 caracteres."); return; }
     setFormError("");
     confirm(`Trocar a adquirente de ${sellerName} para ${targetName}. Vendas antigas continuam marcadas na adquirente em que foram feitas.`, async () => {
       const { error } = await supabase.rpc("admin_set_seller_acquirer", { _seller_id: seller, _new_acquirer_id: target === "default" ? undefined : target, _reason: reason.trim() });
       if (error) { toast.error(rpcErrorMessage(error)); return; }
-      toast.success("Adquirente do seller atualizada"); setReason("");
+      toast.success("Adquirente da gateway atualizada"); setReason("");
       void qc.invalidateQueries({ queryKey: ["acq-overview"] }); void qc.invalidateQueries({ queryKey: ["seller-acq"] });
     });
   };
@@ -109,7 +109,7 @@ export default function AcquirersPanel({ profiles }: { profiles: Tables<"profile
           <NavyHero chip="Rota das cobranças" live={active.length > 0}
             figure={q.data ? int(active.length) : "—"}
             figureNote={q.isError ? "Indisponível" : !q.data ? "Carregando…" : <><b>{active.length === 1 ? "adquirente ativa" : "adquirentes ativas"}</b>de {acquirers.length} cadastradas</>}
-            foot={q.data ? <span>{onDefault} {onDefault === 1 ? "seller usa" : "sellers usam"} a padrão da plataforma.</span> : undefined}>
+            foot={q.data ? <span>{onDefault} {onDefault === 1 ? "gateway usa" : "gateways usam"} a padrão da plataforma.</span> : undefined}>
             {q.data && (acquirers.length === 0
               ? <p className="afn-hero-note" style={{ marginTop: 18 }}>Sem adquirente os checkouts ficam fechados: nenhuma cobrança é criada até a primeira ser cadastrada.</p>
               : (
@@ -134,15 +134,15 @@ export default function AcquirersPanel({ profiles }: { profiles: Tables<"profile
         </Rise>
         <Rise d={1} className="cn-col-5">
           <Card className="afn-fill">
-            <CardHead title="Trocar adquirente de um seller" description="Vale para as próximas vendas. Pede motivo e a sua senha; fica no histórico do seller." />
+            <CardHead title="Trocar adquirente de uma gateway" description="Vale para as próximas vendas. Pede motivo e a sua senha; fica no histórico da gateway." />
             <form className="afn-pad cn-stack afn-acq-form" noValidate onSubmit={(e) => { e.preventDefault(); assign(); }}>
-              <Field label="Seller">{(c) => <SellerSelect id={c.id} profiles={profiles} value={seller} onChange={(v) => { setSeller(v); setFormError(""); }} aria-label="Seller" />}</Field>
+              <Field label="Gateway">{(c) => <SellerSelect id={c.id} profiles={profiles} value={seller} onChange={(v) => { setSeller(v); setFormError(""); }} aria-label="Gateway" />}</Field>
               <Field label="Nova adquirente">{(c) => (
                 <Select {...c} aria-label="Nova adquirente" value={target} onValueChange={setTarget}
                   options={[{ value: "default", label: "Padrão da plataforma (com reserva)" }, ...active.map((a) => ({ value: a.id, label: a.name }))]} />
               )}</Field>
               <Field label="Motivo">{(c) => <Input {...c} maxLength={300} value={reason} onChange={(e) => { setReason(e.target.value); if (formError) setFormError(""); }} />}</Field>
-              {seller && <p className="cn-small afn-muted">Hoje este seller usa: <span className="font-semibold">{currentName}</span></p>}
+              {seller && <p className="cn-small afn-muted">Hoje esta gateway usa: <span className="font-semibold">{currentName}</span></p>}
               {formError && <p role="alert" className="cn-error">{formError}</p>}
               <div><Button type="submit" variant="primary" icon={<ArrowLeftRight aria-hidden />} disabled={!seller || q.isError}>Salvar troca</Button></div>
             </form>

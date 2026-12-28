@@ -28,7 +28,7 @@ export function KycQueueList({ rows, onOpen, loading, error, empty }: {
 }) {
   const columns: Column<QueueItem>[] = [
     {
-      key: "seller", header: "Seller", primary: true,
+      key: "seller", header: "Gateway", primary: true,
       cell: (r) => <Cell lead={<Avatar shape="soft" name={r.name} />} main={<span className="kq-name" title={r.name}>{r.name}</span>} sub={<span className="kq-mail" title={r.email ?? undefined}>{r.email ?? "Sem e-mail"}</span>} />,
     },
     {

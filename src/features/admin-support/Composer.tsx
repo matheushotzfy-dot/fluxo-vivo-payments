@@ -76,9 +76,9 @@ export function Composer({ ticketId, draft, files, onDraft, onFiles, onTyping, o
       )}
 
       <div className="spa-box" data-invalid={over || undefined}>
-        <label htmlFor="support-reply" className="cn-sr">Resposta ao seller</label>
+        <label htmlFor="support-reply" className="cn-sr">Resposta à gateway</label>
         <textarea ref={area} id="support-reply" rows={2} value={draft} disabled={sending}
-          placeholder="Escreva a resposta ao seller. Ctrl+Enter envia."
+          placeholder="Escreva a resposta à gateway. Ctrl+Enter envia."
           aria-invalid={over || undefined} aria-describedby="support-reply-count"
           onChange={(e) => { onDraft(e.target.value); setError(null); onTyping(); }}
           onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void send(); } }} />

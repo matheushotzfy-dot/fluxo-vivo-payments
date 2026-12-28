@@ -43,11 +43,11 @@ export function WithdrawalSheet({ w, onClose, ctx }: { w: Withdrawal | null; onC
   const busy = ctx.proofBusy === s.id;
 
   const steps: { key: string; state: "done" | "ok" | "bad" | "now"; title: string; sub?: string; note?: string; icon: JSX.Element }[] = [
-    { key: "created", state: "done", icon: <Plus aria-hidden />, title: s.origin === "auto" ? "Pedido automático criado" : "Seller pediu o saque", sub: `${fmtDateTime(s.created_at)}. O valor saiu do saldo disponível e ficou reservado.` },
+    { key: "created", state: "done", icon: <Plus aria-hidden />, title: s.origin === "auto" ? "Pedido automático criado" : "Gateway pediu o saque", sub: `${fmtDateTime(s.created_at)}. O valor saiu do saldo disponível e ficou reservado.` },
   ];
   if (pending) steps.push({ key: "wait", state: "now", icon: <Clock3 aria-hidden />, title: `Na fila ${waitingLabel(s.created_at, ctx.now)}`, sub: crypto ? "Envie da sua carteira e informe o hash." : PAYOUTS_AVAILABLE ? "Esperando a sua decisão." : "Aprovar fica disponível quando houver adquirente." });
   if (s.status === "approved") steps.push({ key: "ok", state: "ok", icon: <Check aria-hidden />, title: crypto ? "Envio informado" : "Saque aprovado", sub: `${fmtDateTime(s.processed_at)}, por ${ctx.nameOf(s.processed_by)}` });
-  if (s.status === "rejected") steps.push({ key: "bad", state: "bad", icon: <X aria-hidden />, title: "Saque recusado", sub: `${fmtDateTime(s.processed_at)}, por ${ctx.nameOf(s.processed_by)}. O valor voltou ao saldo do seller.`, note: s.rejection_reason ? `Motivo: ${s.rejection_reason}` : undefined });
+  if (s.status === "rejected") steps.push({ key: "bad", state: "bad", icon: <X aria-hidden />, title: "Saque recusado", sub: `${fmtDateTime(s.processed_at)}, por ${ctx.nameOf(s.processed_by)}. O valor voltou ao saldo da gateway.`, note: s.rejection_reason ? `Motivo: ${s.rejection_reason}` : undefined });
   if (s.failure_code) steps.push({ key: "fail", state: "bad", icon: <X aria-hidden />, title: "Última falha", sub: s.failure_code });
 
   return (
@@ -66,7 +66,7 @@ export function WithdrawalSheet({ w, onClose, ctx }: { w: Withdrawal | null; onC
           <Money size="xl" value={Number(s.amount)} />
           <div className="afn-sheet-split" style={{ marginTop: 8 }}>
             <span>Taxa <b>{formatBRL(Number(s.fee_amount) || 0)}</b></span>
-            <span>Vai para o seller <b>{formatBRL(Number(s.net_amount) || 0)}</b></span>
+            <span>Vai para a gateway <b>{formatBRL(Number(s.net_amount) || 0)}</b></span>
           </div>
         </div>
         <div className="afn-row" style={{ justifyContent: "flex-end" }}>
@@ -83,7 +83,7 @@ export function WithdrawalSheet({ w, onClose, ctx }: { w: Withdrawal | null; onC
             <PayoutTarget withdrawal={s} full />
           </div>
           <div className="afn-sheet-block">
-            <h3 className="afn-sheet-h">Seller</h3>
+            <h3 className="afn-sheet-h">Gateway</h3>
             <div className="afn-row" style={{ gap: 12, marginBottom: 4 }}>
               <Avatar shape="soft" name={name} size="lg" />
               <div className="min-w-0"><p className="cn-h3 truncate">{name}</p><p className="cn-small afn-muted truncate">{ctx.emailOf(s.user_id) || "Sem e-mail carregado"}</p></div>
@@ -111,7 +111,7 @@ export function WithdrawalSheet({ w, onClose, ctx }: { w: Withdrawal | null; onC
             <div className="afn-sheet-block">
               <h3 className="afn-sheet-h">Comprovante</h3>
               <div className="afn-proof">
-                <p>{s.payment_proof_url ? "Comprovante anexado. O seller vê este arquivo no extrato dele." : "Nenhum comprovante ainda. Imagem ou PDF de até 5 MB."}</p>
+                <p>{s.payment_proof_url ? "Comprovante anexado. A gateway vê este arquivo no extrato dela." : "Nenhum comprovante ainda. Imagem ou PDF de até 5 MB."}</p>
                 {s.payment_proof_url && <Button size="sm" icon={<FileText aria-hidden />} onClick={() => ctx.onViewProof(s.payment_proof_url as string)}>Ver comprovante</Button>}
                 <Button size="sm" variant="soft" icon={<Paperclip aria-hidden />} busy={busy} onClick={() => input.current?.click()}>{s.payment_proof_url ? "Trocar" : "Anexar comprovante"}</Button>
                 <input ref={input} type="file" className="cn-sr" tabIndex={-1} accept="image/*,application/pdf" aria-label={`Comprovante do saque de ${name}`}

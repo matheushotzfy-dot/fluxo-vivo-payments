@@ -35,7 +35,7 @@ export function parseSettings(raw: unknown): SettingsData {
     release: {
       globalDays: num(r.global_days, 7), updatedAt: strOrNull(r.updated_at), updatedBy: strOrNull(r.updated_by), overridesTotal: num(r.overrides_total),
       overrides: (Array.isArray(r.overrides) ? r.overrides : []).filter(isObj).filter((o) => typeof o.user_id === "string").map((o) => ({
-        user_id: String(o.user_id), name: strOrNull(o.name) ?? "Seller sem nome", email: strOrNull(o.email), days: num(o.days, 7), updated_at: strOrNull(o.updated_at),
+        user_id: String(o.user_id), name: strOrNull(o.name) ?? "Gateway sem nome", email: strOrNull(o.email), days: num(o.days, 7), updated_at: strOrNull(o.updated_at),
       })),
     },
     signup: { requireEmailVerification: s.require_email_verification !== false, configured: s.configured === true, updatedAt: strOrNull(s.updated_at), updatedBy: strOrNull(s.updated_by) },
@@ -130,7 +130,7 @@ export const checkReason = (text: string): string | null => (text.trim().length 
 export const REASON_PRESETS = {
   fees: ["Acordo comercial com as gateways", "Voltar ao padrão da Sub"],
   ticket: ["Reduzir o risco de fraude", "Liberar cobranças de valor mais alto", "Padronizar para todas"],
-  release: ["Reduzir o risco de chargeback", "Seller com histórico limpo", "Voltar ao padrão"],
+  release: ["Reduzir o risco de chargeback", "Gateway com histórico limpo", "Voltar ao padrão"],
   email: ["Ainda sem envio de e-mail configurado", "Teste interno"],
 } as const;
 

@@ -58,11 +58,11 @@ export function FinancialCharts({ from, to, seller, acquirer }: { from: string; 
       </Rise>
       <Rise d={1} className="cn-col-4">
         <Card className="afn-fill">
-          <CardHead title="Quem mais movimentou" description="Sellers por entradas no mesmo filtro." />
+          <CardHead title="Quem mais movimentou" description="Gateways por entradas no mesmo filtro." />
           {!s ? <div className="afn-pad"><Skeleton style={{ height: 220, borderRadius: 20 }} /></div>
             : s.sellers.length === 0 ? <div className="afn-pad"><EmptyState title="Sem vendas no período" /></div>
               : (
-                <ol className="afn-rank" aria-label="Sellers que mais movimentaram">
+                <ol className="afn-rank" aria-label="Gateways que mais movimentaram">
                   {s.sellers.slice(0, 6).map((x, i) => (
                     <li key={x.seller}>
                       <span className="afn-rank-n">{i + 1}</span>

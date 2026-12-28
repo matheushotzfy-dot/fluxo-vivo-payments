@@ -23,7 +23,7 @@ export default function KycCenter({ isAdmin = true }: { isAdmin?: boolean }) {
   if (!isAdmin) {
     return (
       <CnRoot area="admin" className="kq-page">
-        <EmptyState title="A fila de verificação é do administrador" text="A equipe analisa as contas da própria carteira em Sellers." />
+        <EmptyState title="A fila de verificação é do administrador" text="A equipe analisa as contas da própria carteira em Gateways." />
       </CnRoot>
     );
   }
@@ -104,7 +104,7 @@ function Center() {
   const approvalShare = s && s.decided7d > 0 ? Math.round((s.approved7d / s.decided7d) * 100) : 0;
 
   const onDecided = (kind: "approved" | "rejected") => {
-    toast.success(kind === "approved" ? "Verificação aprovada. O seller foi avisado." : "Verificação reprovada. O seller recebeu o motivo.");
+    toast.success(kind === "approved" ? "Verificação aprovada. A gateway foi avisada." : "Verificação reprovada. A gateway recebeu o motivo.");
     void qc.invalidateQueries({ queryKey: ["admin-kyc"] });
     // Só marca como velha: refazer a leitura agora gravaria outra abertura na auditoria sem ninguém olhando.
     void qc.invalidateQueries({ queryKey: ["kyc-review"], refetchType: "none" });
@@ -115,7 +115,7 @@ function Center() {
   };
 
   const emptyTitle = debounced ? "Ninguém com essa busca" : filter === "pending_review" ? "Nenhuma verificação esperando" : "Nada por aqui";
-  const emptyText = debounced ? "Confira o nome, o e-mail ou os primeiros números do documento." : filter === "pending_review" ? "Quando um seller enviar os documentos, ele aparece aqui." : "Nenhuma conta nesta situação.";
+  const emptyText = debounced ? "Confira o nome, o e-mail ou os primeiros números do documento." : filter === "pending_review" ? "Quando uma gateway enviar os documentos, ela aparece aqui." : "Nenhuma conta nesta situação.";
 
   return (
     <CnRoot area="admin" className="kq-page">

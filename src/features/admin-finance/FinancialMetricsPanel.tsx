@@ -124,7 +124,7 @@ export function FinancialMetricsPanel({ profiles, allowSellerFilter = true }: { 
       <div className="afn-m-dates">
         <Field label="De">{(c) => <Input {...c} size="sm" type="date" value={from} max={to || undefined} onChange={(e) => { setPreset("custom"); setFrom(e.target.value); }} />}</Field>
         <Field label="Até">{(c) => <Input {...c} size="sm" type="date" value={to} min={from || undefined} onChange={(e) => { setPreset("custom"); setTo(e.target.value); }} />}</Field>
-        {withSeller && <Field label="Seller" className="afn-m-wide">{(c) => <SellerSelect id={c.id} profiles={profiles ?? []} value={seller} onChange={setSeller} allowAll aria-label="Seller" className="cn-input--sm" />}</Field>}
+        {withSeller && <Field label="Gateway" className="afn-m-wide">{(c) => <SellerSelect id={c.id} profiles={profiles ?? []} value={seller} onChange={setSeller} allowAll aria-label="Gateway" className="cn-input--sm" />}</Field>}
         <Field label="Adquirente" className="afn-m-wide">{(c) => (
           <Select {...c} size="sm" aria-label="Adquirente" value={acquirer} onValueChange={setAcquirer}
             options={[{ value: "all", label: "Todas" }, ...(acqs.data ?? []).map((a) => ({ value: a.id, label: a.name }))]} />
@@ -217,7 +217,7 @@ export function FinancialMetricsPanel({ profiles, allowSellerFilter = true }: { 
                   </Card>
                 </Rise>
               </div>
-              <FootNote>Os números vêm do servidor e consideram o período, o seller e a adquirente escolhidos. Datas no horário de Brasília.</FootNote>
+              <FootNote>Os números vêm do servidor e consideram o período, a gateway e a adquirente escolhidos. Datas no horário de Brasília.</FootNote>
             </>
           ))}
     </FinRoot>

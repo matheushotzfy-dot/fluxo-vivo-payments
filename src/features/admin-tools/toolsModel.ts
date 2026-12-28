@@ -52,7 +52,7 @@ export interface NotesData { total: number; items: NoteItem[] }
 export function parseNotes(raw: unknown): NotesData {
   if (!isObj(raw) || !Array.isArray(raw.items)) throw new Error("Resposta inesperada do servidor.");
   const items = raw.items.filter(isObj).map((n) => ({
-    id: str(n.id), seller_id: str(n.seller_id), seller_name: str(n.seller_name) || "Seller sem nome", seller_email: strOrNull(n.seller_email),
+    id: str(n.id), seller_id: str(n.seller_id), seller_name: str(n.seller_name) || "Gateway sem nome", seller_email: strOrNull(n.seller_email),
     author_name: strOrNull(n.author_name), author_role: str(n.author_role) || "admin", content: str(n.content), created_at: str(n.created_at),
   }));
   return { total: num(raw.total) || items.length, items };
@@ -81,9 +81,9 @@ export const SWITCH_COPY: Record<SwitchKey, SwitchCopy> = {
   },
   withdrawals: {
     title: "Saques",
-    effect: "Enquanto estiver pausado, os sellers não conseguem pedir novos saques. Os que já estão na fila seguem o fluxo normal.",
-    pause: { label: "Pausar saques", title: "Pausar os saques?", description: "Os sellers não conseguirão pedir novos saques até você liberar. Explique o motivo: ele fica salvo e aparece no histórico." },
-    resume: { label: "Liberar saques", title: "Liberar os saques?", description: "Os sellers voltam a poder pedir saques. Explique por que está liberando: fica salvo no histórico." },
+    effect: "Enquanto estiver pausado, as gateways não conseguem pedir novos saques. Os que já estão na fila seguem o fluxo normal.",
+    pause: { label: "Pausar saques", title: "Pausar os saques?", description: "As gateways não conseguirão pedir novos saques até você liberar. Explique o motivo: ele fica salvo e aparece no histórico." },
+    resume: { label: "Liberar saques", title: "Liberar os saques?", description: "As gateways voltam a poder pedir saques. Explique por que está liberando: fica salvo no histórico." },
     pausedWord: "Pausados", openWord: "Liberados", heroPaused: "Saques pausados",
   },
 };
@@ -108,9 +108,9 @@ export type ExportKind = "transactions" | "withdrawals" | "sellers";
 export const EXPORT_KINDS: ExportKind[] = ["transactions", "withdrawals", "sellers"];
 
 export const EXPORT_COPY: Record<ExportKind, { title: string; description: string; usesPeriod: boolean; file: string; plural: string }> = {
-  transactions: { title: "Transações", description: "Vendas do período, com seller, produto, cliente e valores. Sem CPF nem telefone do cliente.", usesPeriod: true, file: "transacoes", plural: "transações" },
-  withdrawals: { title: "Saques", description: "Pedidos de saque do período, com seller, valores, taxa e situação.", usesPeriod: true, file: "saques", plural: "saques" },
-  sellers: { title: "Sellers", description: "Todas as contas de seller, de qualquer época. Não depende do período escolhido no topo.", usesPeriod: false, file: "sellers", plural: "contas" },
+  transactions: { title: "Transações", description: "Vendas do período, com gateway, produto, cliente e valores. Sem CPF nem telefone do cliente.", usesPeriod: true, file: "transacoes", plural: "transações" },
+  withdrawals: { title: "Saques", description: "Pedidos de saque do período, com gateway, valores, taxa e situação.", usesPeriod: true, file: "saques", plural: "saques" },
+  sellers: { title: "Gateways", description: "Todas as contas de gateway, de qualquer época. Não depende do período escolhido no topo.", usesPeriod: false, file: "sellers", plural: "contas" },
 };
 
 const TX_STATUS: Record<string, string> = {
@@ -146,12 +146,12 @@ const pick = (k: string): Column["value"] => (r) => r[k];
 export const COLUMNS: Record<ExportKind, Column[]> = {
   transactions: [
     col("Data", (r) => spDateTime(r.created_at)), col("Status", (r) => label(TX_STATUS, r.status)), col("Valor", pick("amount")), col("Líquido", pick("net_amount")),
-    col("Seller", pick("seller_name")), col("E-mail do seller", pick("seller_email")), col("Produto", pick("product")),
+    col("Gateway", pick("seller_name")), col("E-mail da gateway", pick("seller_email")), col("Produto", pick("product")),
     col("Cliente", pick("customer_name")), col("E-mail do cliente", pick("customer_email")), col("Pagamento", (r) => label(METHOD, r.payment_method)),
     col("Simulada", (r) => (r.simulated === true ? "Sim" : "Não")), col("ID", pick("id")),
   ],
   withdrawals: [
-    col("Data", (r) => spDateTime(r.created_at)), col("Seller", pick("seller_name")), col("E-mail do seller", pick("seller_email")),
+    col("Data", (r) => spDateTime(r.created_at)), col("Gateway", pick("seller_name")), col("E-mail da gateway", pick("seller_email")),
     col("Valor", pick("amount")), col("Taxa", pick("fee_amount")), col("Líquido", pick("net_amount")),
     col("Status", (r) => label(TX_STATUS, r.status)), col("Tipo", (r) => label(WD_TYPE, r.type)), col("ID", pick("id")),
   ],
@@ -214,7 +214,7 @@ export const plural = (n: number, one: string, many: string) => `${n.toLocaleStr
 
 /* ───────── histórico ───────── */
 
-const KIND_NAME: Record<string, string> = { transactions: "de transações", withdrawals: "de saques", sellers: "de sellers" };
+const KIND_NAME: Record<string, string> = { transactions: "de transações", withdrawals: "de saques", sellers: "de gateways" };
 const d = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v.trim() : null);
 const join = (...parts: (string | null | false | undefined)[]): string | null => { const p = parts.filter(Boolean) as string[]; return p.length ? p.join(". ") + "." : null; };
 
@@ -226,7 +226,7 @@ export function historyEntry(h: HistoryItem): { title: string; text: string | nu
     case "kill_switch_withdrawals_on": return { title: "Saques pausados", text: d(x.reason) ? `Motivo: ${d(x.reason)}` : null };
     case "kill_switch_withdrawals_off": return { title: "Saques liberados", text: d(x.reason) ? `Motivo: ${d(x.reason)}` : null };
     case "seller_note_create":
-    case "seller_note_created": return { title: "Nota criada", text: join(d(x.seller_name) && `Seller: ${d(x.seller_name)}`, typeof x.length === "number" && `${plural(x.length, "caractere", "caracteres")}`) };
+    case "seller_note_created": return { title: "Nota criada", text: join(d(x.seller_name) && `Gateway: ${d(x.seller_name)}`, typeof x.length === "number" && `${plural(x.length, "caractere", "caracteres")}`) };
     case "data_export": {
       const kind = d(x.kind) ?? "";
       const total = typeof x.total === "number" ? plural(x.total, "linha", "linhas") : null;

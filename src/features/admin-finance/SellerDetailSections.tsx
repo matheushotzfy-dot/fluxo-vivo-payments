@@ -59,7 +59,7 @@ export function SellerAcquirersSection({ userId }: { userId: string }) {
   } });
   if (q.isLoading) return <Loading />;
   if (q.isError) return <Failed retry={() => void q.refetch()} busy={q.isFetching} />;
-  if (!q.data) return <EmptyState title="Ainda não há registro de adquirente para este seller." />;
+  if (!q.data) return <EmptyState title="Ainda não há registro de adquirente para esta gateway." />;
   const d = q.data;
   const cols: Column<Usage>[] = [
     { key: "acq", header: "Adquirente usada", primary: true, cell: (u) => <Cell main={u.acquirer} sub={`${day(u.first_at)} a ${day(u.last_at)}`} /> },
@@ -71,7 +71,7 @@ export function SellerAcquirersSection({ userId }: { userId: string }) {
   ];
   return (
     <div className="sx-stack">
-      <RowList items={[{ key: "cur", lead: <IconChip tone="navy" size="sm"><Icon name="plug" /></IconChip>, title: d.current?.name ?? "Padrão da plataforma", sub: "Adquirente atual deste seller" }]} />
+      <RowList items={[{ key: "cur", lead: <IconChip tone="navy" size="sm"><Icon name="plug" /></IconChip>, title: d.current?.name ?? "Padrão da plataforma", sub: "Adquirente atual desta gateway" }]} />
       <DataTable caption="Vendas por adquirente" columns={cols} rows={d.usage} rowKey={(u) => u.acquirer} empty={{ title: "Nenhuma venda ainda." }} />
       <div>
         <h4 className="sx-sub-title">Histórico de trocas</h4>
@@ -107,9 +107,9 @@ export function SellerWithdrawalsSection({ userId, onChanged }: { userId: string
   } });
   const reject = async (w: WdRow) => {
     if (!user || busy) return;
-    const reason = await ask({ title: "Recusar este saque?", description: <>O valor de <Money value={w.amount} /> volta para o saldo do seller.</>, label: "Motivo da recusa (o seller lê)", confirmLabel: "Continuar e recusar", tone: "danger", maxLength: 500 });
+    const reason = await ask({ title: "Recusar este saque?", description: <>O valor de <Money value={w.amount} /> volta para o saldo da gateway.</>, label: "Motivo da recusa (a gateway lê)", confirmLabel: "Continuar e recusar", tone: "danger", maxLength: 500 });
     if (!reason) return;
-    confirm("Recusar este saque e devolver a reserva ao seller.", () => executeReject(w.id, reason));
+    confirm("Recusar este saque e devolver a reserva à gateway.", () => executeReject(w.id, reason));
   };
   const executeReject = async (id: string, reason: string) => {
     if (!user) return;
@@ -118,7 +118,7 @@ export function SellerWithdrawalsSection({ userId, onChanged }: { userId: string
     setBusy(false);
     if (error || !data?.length) { toast.error(error ? rpcErrorMessage(error) : "Saque não está mais pendente"); return; }
     await logAdminAction("reject_withdrawal", "withdrawal", id, { reason: reason.slice(0, 500) });
-    toast.success("Saque recusado; saldo devolvido ao seller"); void qc.invalidateQueries({ queryKey: ["seller-wd", user.id, userId] }); onChanged?.();
+    toast.success("Saque recusado; saldo devolvido à gateway"); void qc.invalidateQueries({ queryKey: ["seller-wd", user.id, userId] }); onChanged?.();
   };
   if (q.isLoading) return <Loading />;
   if (q.isError) return <Failed retry={() => void q.refetch()} busy={q.isFetching} />;
@@ -144,7 +144,7 @@ export function SellerWithdrawalsSection({ userId, onChanged }: { userId: string
   ];
   return (
     <div className="sx-stack">
-      <DataTable caption="Saques do seller" columns={cols} rows={rows} rowKey={(w) => w.id} empty={{ title: "Nenhum saque solicitado." }} />
+      <DataTable caption="Saques da gateway" columns={cols} rows={rows} rowKey={(w) => w.id} empty={{ title: "Nenhum saque solicitado." }} />
       <p className="sx-faint">A chave de destino completa fica protegida em Chaves Pix, onde a consulta é registrada na auditoria.</p>
       <Pager page={page} count={rows.length} busy={q.isFetching} onPage={setPage} />
       {askDialog}{dialog}
@@ -184,7 +184,7 @@ export function SellerTransactionsSection({ userId }: { userId: string }) {
   ];
   return (
     <div className="sx-stack">
-      <DataTable caption="Vendas do seller" columns={cols} rows={rows} rowKey={(t) => t.id} empty={{ title: "Nenhuma venda real ainda.", text: "Vendas simuladas não aparecem aqui." }} />
+      <DataTable caption="Vendas da gateway" columns={cols} rows={rows} rowKey={(t) => t.id} empty={{ title: "Nenhuma venda real ainda.", text: "Vendas simuladas não aparecem aqui." }} />
       <Pager page={page} count={rows.length} busy={q.isFetching} onPage={setPage} />
     </div>
   );

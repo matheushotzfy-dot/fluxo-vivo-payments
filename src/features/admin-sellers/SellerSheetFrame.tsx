@@ -78,12 +78,12 @@ export function SellerSheetFrame({ open, onClose, identity, groups, section, onS
                 </div>
                 <dl className="sx-facts">
                   {identity.facts.map((f) => <div key={f.label}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}
-                  <div><dt>ID</dt><dd><CopyField value={identity.userId} label="ID do seller" display={`${identity.userId.slice(0, 8)}…`} className="sx-copy" /></dd></div>
+                  <div><dt>ID</dt><dd><CopyField value={identity.userId} label="ID da gateway" display={`${identity.userId.slice(0, 8)}…`} className="sx-copy" /></dd></div>
                 </dl>
                 <div className="sx-actions">{actions}</div>
               </>
             )}
-            <div role="tablist" aria-orientation="vertical" aria-label="Seções da ficha do seller" className="sx-nav">
+            <div role="tablist" aria-orientation="vertical" aria-label="Seções da ficha da gateway" className="sx-nav">
               {groups.map((g) => (
                 <div key={g.title} className="sx-nav-group" role="presentation">
                   <p className="sx-nav-title" aria-hidden>{g.title}</p>

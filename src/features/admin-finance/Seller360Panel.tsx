@@ -54,14 +54,14 @@ export function Seller360Panel({ userId, onChanged }: Seller360PanelProps) {
     queryKey: ["seller-360", user?.id, userId], enabled: Boolean(user), staleTime: 30000,
     queryFn: async ({ signal }) => {
       const { data, error } = await supabase.rpc("get_seller_360", { _user_id: userId }).abortSignal(signal);
-      if (error || !data) throw new Error("Não foi possível carregar a visão do seller");
+      if (error || !data) throw new Error("Não foi possível carregar a visão da gateway");
       return data as unknown as Seller360;
     },
   });
   const data = query.data;
 
   if (query.isError) {
-    return <CnRoot area="admin"><ErrorState title="Não foi possível carregar a visão do seller." onRetry={() => void query.refetch()} retrying={query.isFetching} /></CnRoot>;
+    return <CnRoot area="admin"><ErrorState title="Não foi possível carregar a visão da gateway." onRetry={() => void query.refetch()} retrying={query.isFetching} /></CnRoot>;
   }
   if (!data) {
     return (
@@ -78,7 +78,7 @@ export function Seller360Panel({ userId, onChanged }: Seller360PanelProps) {
 
   return (
     <CnRoot area="admin" className="sx-360">
-      <MetricStrip label="Números de cabeça do seller" columns={4} items={[
+      <MetricStrip label="Números de cabeça da gateway" columns={4} items={[
         {
           label: "Disponível", icon: <Icon name="wallet" />, tone: "blue",
           value: <Money size="lg" value={b.available} tone={b.available < 0 ? "bad" : "default"} />,
@@ -114,7 +114,7 @@ export function Seller360Panel({ userId, onChanged }: Seller360PanelProps) {
           <Line label="Livro-caixa" value={<Money value={b.ledger} />} tone={quiet(b.ledger)} />
         </Block>
         <Block icon={<Icon name="bag" />} tone="sky" title="Vendas">
-          <Line label="Líquido do seller" value={<Money value={s.net_amount} />} />
+          <Line label="Líquido da gateway" value={<Money value={s.net_amount} />} />
           <Line label="Taxas da plataforma" value={<Money value={s.fees_amount} />} />
           <Line label="Ticket médio" value={<Money value={ticket} />} />
           <Line label="Tentativas no total" value={(s.total_count ?? 0).toLocaleString("pt-BR")} tone={quiet(s.total_count ?? 0)} />
@@ -135,7 +135,7 @@ export function Seller360Panel({ userId, onChanged }: Seller360PanelProps) {
       </div>
 
       <Card className="sx-history">
-        <CardHead title="Histórico" description="Registros mais recentes, 25 por página." action={<Tabs label="Históricos do seller" idPrefix={`s360-${userId.slice(0, 6)}`} value={tab} onChange={(v) => setTab(v as typeof tab)} items={TABS.map((t) => ({ ...t }))} />} />
+        <CardHead title="Histórico" description="Registros mais recentes, 25 por página." action={<Tabs label="Históricos da gateway" idPrefix={`s360-${userId.slice(0, 6)}`} value={tab} onChange={(v) => setTab(v as typeof tab)} items={TABS.map((t) => ({ ...t }))} />} />
         <div role="tabpanel" aria-labelledby={`s360-${userId.slice(0, 6)}-${tab}`} className="sx-history-body">
           {tab === "tx" && <SellerTransactionsSection key={userId} userId={userId} />}
           {tab === "wd" && <SellerWithdrawalsSection key={userId} userId={userId} onChanged={() => { void query.refetch(); onChanged?.(); }} />}

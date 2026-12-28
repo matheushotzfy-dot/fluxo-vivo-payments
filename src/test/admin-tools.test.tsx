@@ -93,7 +93,7 @@ describe("modelo das ferramentas do admin", () => {
     expect(() => parseTools(null)).toThrow("Resposta inesperada");
     expect(() => parseNotes({})).toThrow("Resposta inesperada");
     expect(() => parsePage({})).toThrow("Resposta inesperada");
-    expect(parseNotes({ total: 0, items: [{ id: "a", seller_name: "" }] }).items[0].seller_name).toBe("Seller sem nome");
+    expect(parseNotes({ total: 0, items: [{ id: "a", seller_name: "" }] }).items[0].seller_name).toBe("Gateway sem nome");
     expect(parsePage({ rows: [{ id: 1 }], next: { at: "2026-01-01T00:00:00Z" } }).next).toBeNull();
     expect(parsePauses({ payments: "true", withdrawals: true })).toEqual({ payments: false, withdrawals: true });
     expect(parsePauses(null)).toEqual({ payments: false, withdrawals: false });
@@ -138,12 +138,12 @@ describe("modelo das ferramentas do admin", () => {
     const tx = { id: "t1", created_at: "2026-11-25T15:30:05.000Z", status: "paid", amount: 97.9, net_amount: 90.5, seller_name: "Marina", seller_email: "m@x.com", product: "Curso", customer_name: "=CMD()", customer_email: "c@x.com", payment_method: "pix", simulated: false };
     const lines = toCsv("transactions", [tx, { ...tx, id: "t2", status: "estranho", payment_method: "", simulated: true }]).split("\r\n");
     expect(lines[0]).toBe(COLUMNS.transactions.map((c) => c.header).join(";"));
-    expect(lines[0]).toBe("Data;Status;Valor;Líquido;Seller;E-mail do seller;Produto;Cliente;E-mail do cliente;Pagamento;Simulada;ID");
+    expect(lines[0]).toBe("Data;Status;Valor;Líquido;Gateway;E-mail da gateway;Produto;Cliente;E-mail do cliente;Pagamento;Simulada;ID");
     expect(lines[1]).toBe("25/11/2026 12:30:05;Pago;97,9;90,5;Marina;m@x.com;Curso;'=CMD();c@x.com;PIX;Não;t1");
     expect(lines[2]).toContain(";estranho;");
     expect(lines[2]).toContain(";Sim;t2");
     const w = toCsv("withdrawals", [{ id: "w1", created_at: "2026-11-25T15:30:05.000Z", seller_name: "Marina", seller_email: "m@x.com", amount: 100, fee_amount: 3.67, net_amount: 96.33, status: "pending", type: "pix" }]).split("\r\n");
-    expect(w[0]).toBe("Data;Seller;E-mail do seller;Valor;Taxa;Líquido;Status;Tipo;ID");
+    expect(w[0]).toBe("Data;Gateway;E-mail da gateway;Valor;Taxa;Líquido;Status;Tipo;ID");
     expect(w[1]).toBe("25/11/2026 12:30:05;Marina;m@x.com;100;3,67;96,33;Pendente;PIX;w1");
     const s = toCsv("sellers", [{ id: "u1", name: "Caio", email: "c@x.com", phone: null, status: "approved", created_at: "2026-01-02T03:00:00.000Z" }]).split("\r\n");
     expect(s[0]).toBe("Nome;E-mail;Telefone;Situação da conta;Cadastro;ID");
@@ -170,12 +170,12 @@ describe("modelo das ferramentas do admin", () => {
   it("conta o histórico em português, inclusive os registros antigos", () => {
     expect(historyEntry({ at: "", action: "kill_switch_payments_on", by: null, details: { reason: "Instabilidade" } })).toEqual({ title: "Pagamentos pausados", text: "Motivo: Instabilidade" });
     expect(historyEntry({ at: "", action: "kill_switch_withdrawals_off", by: null, details: { payments: false, withdrawals: false } })).toEqual({ title: "Saques liberados", text: null });
-    expect(historyEntry({ at: "", action: "seller_note_create", by: null, details: { seller_name: "Marina", length: 1 } })).toEqual({ title: "Nota criada", text: "Seller: Marina. 1 caractere." });
+    expect(historyEntry({ at: "", action: "seller_note_create", by: null, details: { seller_name: "Marina", length: 1 } })).toEqual({ title: "Nota criada", text: "Gateway: Marina. 1 caractere." });
     expect(historyEntry({ at: "", action: "seller_note_created", by: null, details: {} })).toEqual({ title: "Nota criada", text: null });
     const exp = historyEntry({ at: "", action: "data_export", by: null, details: { kind: "withdrawals", total: 1, from: "2026-11-01T03:00:00Z", to: "2026-11-26T03:00:00Z" } });
     expect(exp.title).toBe("Exportação de saques");
     expect(exp.text).toBe("1 linha. Período: 01/11/2026 a 25/11/2026.");
-    expect(historyEntry({ at: "", action: "data_export", by: null, details: { kind: "sellers", total: 6 } })).toEqual({ title: "Exportação de sellers", text: "6 linhas." });
+    expect(historyEntry({ at: "", action: "data_export", by: null, details: { kind: "sellers", total: 6 } })).toEqual({ title: "Exportação de gateways", text: "6 linhas." });
     expect(historyEntry({ at: "", action: "outra", by: null, details: {} }).title).toBe("Alteração nas ferramentas");
   });
 });
@@ -199,7 +199,7 @@ describe("tela de Ferramentas", () => {
     expect(pay.getByRole("button", { name: "Pausar pagamentos" })).toBeInTheDocument();
     const wd = within(card("Saques"));
     expect(wd.getByText("Nunca foi pausado por aqui.")).toBeInTheDocument();
-    expect(wd.getByText(/os sellers não conseguem pedir novos saques/)).toBeInTheDocument();
+    expect(wd.getByText(/as gateways não conseguem pedir novos saques/)).toBeInTheDocument();
     expect(screen.getByText("7")).toBeInTheDocument();
     expect(screen.getByText("nos últimos 30 dias")).toBeInTheDocument();
     const history = within(screen.getByRole("list", { name: "Histórico das ferramentas" }));
@@ -321,11 +321,11 @@ describe("exportação de dados", () => {
     expect(calls("get_admin_tools").length).toBeGreaterThanOrEqual(2);
   });
 
-  it("sellers não dependem do período e saem sem datas", async () => {
+  it("gateways não dependem do período e saem sem datas", async () => {
     const dl = captureDownloads();
     handlers.admin_export_page = () => ({ data: { rows: [{ id: "u1", name: "Caio", email: "c@x.com", phone: null, status: "approved", created_at: "2026-01-02T03:00:00Z" }], count: 1, total: 1, next: null }, error: null });
     await open();
-    fireEvent.click(exportBtn("Baixar CSV de sellers"));
+    fireEvent.click(exportBtn("Baixar CSV de gateways"));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("1 linha exportada."));
     expect(calls("admin_export_page")[0]).toMatchObject({ _kind: "sellers", _from: null, _to: null });
     expect(dl.names[0]).toMatch(/^sellers-\d{4}-\d{2}-\d{2}\.csv$/);
@@ -366,26 +366,26 @@ describe("exportação de dados", () => {
     expect(exportBtn("Baixar CSV de transações")).not.toBeDisabled();
   });
 
-  it("período do topo acima de 400 dias trava transações e saques, mas não sellers", async () => {
+  it("período do topo acima de 400 dias trava transações e saques, mas não gateways", async () => {
     wrap(<ToolsCenter dateRange={{ from: new Date("2025-01-01T03:00:00Z"), to: RANGE.to }} />);
     await screen.findByRole("group", { name: "Pagamentos" });
     expect(screen.getByText(/no máximo 400 dias/)).toBeInTheDocument();
     expect(exportBtn("Baixar CSV de transações")).toBeDisabled();
     expect(exportBtn("Baixar CSV de saques")).toBeDisabled();
-    expect(exportBtn("Baixar CSV de sellers")).not.toBeDisabled();
+    expect(exportBtn("Baixar CSV de gateways")).not.toBeDisabled();
   });
 });
 
 /* ───────── notas ───────── */
 
-describe("notas sobre sellers", () => {
+describe("notas sobre gateways", () => {
   const pick = async () => {
-    fireEvent.change(screen.getByPlaceholderText("Nome ou e-mail do seller"), { target: { value: "mar" } });
+    fireEvent.change(screen.getByPlaceholderText("Nome ou e-mail da gateway"), { target: { value: "mar" } });
     fireEvent.click(await screen.findByRole("button", { name: /Marina Duarte/ }));
     await screen.findByText("Notas de Marina Duarte");
   };
 
-  it("lista as notas mais recentes e, ao escolher um seller, só as dele", async () => {
+  it("lista as notas mais recentes e, ao escolher uma gateway, só as dele", async () => {
     await open();
     const list = within(await screen.findByRole("list", { name: "Notas" }));
     expect(list.getByText("Ligou sobre o saque.")).toBeInTheDocument();
@@ -398,7 +398,7 @@ describe("notas sobre sellers", () => {
     expect(screen.getByText("Pediu para adiar a análise de documentos.")).toBeInTheDocument();
   });
 
-  it("salva a nota do seller escolhido e atualiza a lista e os números", async () => {
+  it("salva a nota da gateway escolhida e atualiza a lista e os números", async () => {
     handlers.admin_add_seller_note = () => ({ data: { id: "n9", duplicate: false }, error: null });
     await open();
     await pick();
@@ -412,10 +412,10 @@ describe("notas sobre sellers", () => {
     await waitFor(() => expect(calls("get_admin_tools").length).toBeGreaterThanOrEqual(2));
   });
 
-  it("sem seller ou com texto curto demais não chama o servidor", async () => {
+  it("sem gateway ou com texto curto demais não chama o servidor", async () => {
     await open();
     fireEvent.click(screen.getByRole("button", { name: "Salvar nota" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Escolha o seller da nota.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Escolha a gateway da nota.");
     await pick();
     fireEvent.change(screen.getByLabelText("Nota"), { target: { value: "ab" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar nota" }));
@@ -431,27 +431,27 @@ describe("notas sobre sellers", () => {
     fireEvent.click(screen.getByRole("button", { name: "Salvar nota" }));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Essa nota já estava salva."));
 
-    handlers.admin_add_seller_note = () => ({ data: null, error: { message: "seller não encontrado" } });
+    handlers.admin_add_seller_note = () => ({ data: null, error: { message: "gateway não encontrado" } });
     fireEvent.change(screen.getByLabelText("Nota"), { target: { value: "Outra nota qualquer" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar nota" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("seller não encontrado");
+    expect(await screen.findByRole("alert")).toHaveTextContent("gateway não encontrado");
     expect((screen.getByLabelText("Nota") as HTMLTextAreaElement).value).toBe("Outra nota qualquer");
   });
 
   it("diz de frente quem vê a nota", async () => {
     await open();
-    expect(screen.getByText(/O seller não vê esta nota\. Quem tem acesso ao seller na equipe vê as notas feitas depois que recebeu o acesso\./)).toBeInTheDocument();
+    expect(screen.getByText(/A gateway não vê esta nota\. Quem tem acesso à gateway na equipe vê as notas feitas depois que recebeu o acesso\./)).toBeInTheDocument();
   });
 });
 
-/* ───────── aviso para o seller ───────── */
+/* ───────── aviso para a gateway ───────── */
 
 function Probe() {
   const p = usePlatformPauses();
   return <p>{p.withdrawals ? "saques pausados" : "saques liberados"}</p>;
 }
 
-describe("aviso de pausa para o seller", () => {
+describe("aviso de pausa para a gateway", () => {
   it("mostra pausado só quando o banco diz true", async () => {
     handlers.get_platform_pauses = () => ({ data: { payments: false, withdrawals: true }, error: null });
     wrap(<Probe />);

@@ -62,7 +62,7 @@ function TopSellersContent({ dateRange }: AdminTopSellersProps) {
       cell: (_s, i) => { const r = offset + i + 1; return <span className="ts-rank" data-top={r <= 3 && filters.sort === "volume" && !filters.search ? r : undefined}>{r}º</span>; },
     },
     {
-      key: "seller", header: "Seller", primary: true,
+      key: "seller", header: "Gateway", primary: true,
       cell: (s, i) => <Cell lead={<Avatar shape="soft" name={s.name || s.email} />} main={<span className="sx-mail" title={s.name}><span className="ts-rank-m">{offset + i + 1}º </span>{s.name || "Sem nome"}</span>} sub={<span className="sx-mail">{s.email}</span>} />,
     },
     {
@@ -95,12 +95,12 @@ function TopSellersContent({ dateRange }: AdminTopSellersProps) {
       <PageHeader title="Gateways por volume" stack
         subtitle={<>Quem mais movimentou entre <b>{br(from)} e {br(to)}</b>, no horário de Brasília.</>}
         actions={<>
-          <IconButton label="Atualizar Top Sellers" variant="float" size="lg" busy={busy} onClick={refresh}><RefreshCw aria-hidden /></IconButton>
+          <IconButton label="Atualizar Top Gateways" variant="float" size="lg" busy={busy} onClick={refresh}><RefreshCw aria-hidden /></IconButton>
           <Button icon={<Download />} disabled={busy || failed || !data?.sellers.length} onClick={exportPage}>CSV desta página</Button>
         </>} />
 
       {failed && (
-        <Notice tone="bad" title="Não foi possível carregar Top Sellers." actions={<Button size="sm" busy={busy} onClick={refresh}>Tentar de novo</Button>}>Dados ausentes não representam zero.</Notice>
+        <Notice tone="bad" title="Não foi possível carregar Top Gateways." actions={<Button size="sm" busy={busy} onClick={refresh}>Tentar de novo</Button>}>Dados ausentes não representam zero.</Notice>
       )}
 
       <div className="ts-top" data-podium={podium || undefined}>
@@ -109,7 +109,7 @@ function TopSellersContent({ dateRange }: AdminTopSellersProps) {
         <MetricStrip label="Totais do período" columns={podium || !data ? 2 : 4} className="ts-tiles cn-rise" items={[
           { label: "Volume aprovado", icon: <Icon name="chart" />, tone: "blue", loading: loadingTiles, value: metrics ? <Money size="lg" value={metrics.summary.gross} /> : "—", foot: metrics ? `${n(metrics.summary.sales)} vendas pagas` : undefined },
           {
-            label: "Sellers vendendo", icon: <Icon name="bag" />, tone: "teal", loading: !data && !details.isError, value: data ? n(data.summary.selling_sellers) : "—",
+            label: "Gateways vendendo", icon: <Icon name="bag" />, tone: "teal", loading: !data && !details.isError, value: data ? n(data.summary.selling_sellers) : "—",
             foot: data ? <span className="sx-tile-meter"><Meter value={data.summary.registered_sellers ? (data.summary.selling_sellers / data.summary.registered_sellers) * 100 : 0} tone="ok" />de {n(data.summary.registered_sellers)} contas</span> : undefined,
           },
           { label: "Ticket médio", icon: <Icon name="tag" />, tone: "amber", loading: loadingTiles, value: metrics ? <Money size="lg" value={metrics.summary.sales ? metrics.summary.gross / metrics.summary.sales : 0} /> : "—", foot: "por venda paga" },
@@ -120,20 +120,20 @@ function TopSellersContent({ dateRange }: AdminTopSellersProps) {
       <Card className="sx-list ts-list cn-rise" style={{ "--d": 2 } as CSSProperties}>
         <Toolbar end={
           <div className="ts-search">
-            <SearchInput label="Buscar no ranking" placeholder="Nome ou e-mail do seller" value={search} maxLength={120} onChange={(e) => setSearch(e.target.value)} />
+            <SearchInput label="Buscar no ranking" placeholder="Nome ou e-mail da gateway" value={search} maxLength={120} onChange={(e) => setSearch(e.target.value)} />
           </div>
         }>
           <Segmented<AnalyticsSort> label="Ordenar ranking" value={filters.sort} onChange={(sort) => change({ sort })} items={SORTS} />
         </Toolbar>
         <div className="sx-subbar">
           <Checkbox label="Só quem vendeu no período" checked={filters.sellingOnly} onCheckedChange={(v) => change({ sellingOnly: v === true })} />
-          <span className="sx-count" aria-live="polite">{data ? `${n(data.seller_count)} ${data.seller_count === 1 ? "seller" : "sellers"}` : ""}</span>
+          <span className="sx-count" aria-live="polite">{data ? `${n(data.seller_count)} ${data.seller_count === 1 ? "gateway" : "gateways"}` : ""}</span>
         </div>
-        <DataTable caption="Ranking de sellers" columns={columns} rows={failed ? [] : data?.sellers ?? []} rowKey={(s) => s.user_id}
+        <DataTable caption="Ranking de gateways" columns={columns} rows={failed ? [] : data?.sellers ?? []} rowKey={(s) => s.user_id}
           onRowClick={(s) => setOpen({ id: s.user_id, name: s.name || s.email })}
           loading={!data && !failed} skeletonRows={8}
           error={details.isError ? { title: "Não foi possível carregar o ranking.", text: "Dados ausentes não representam zero.", onRetry: refresh, retrying: busy } : null}
-          empty={{ title: filters.search ? "Ninguém com essa busca." : "Nenhum seller vendeu neste período.", text: filters.search ? "Confira o nome ou o e-mail." : "Troque o período no topo ou desmarque \"Só quem vendeu\"." }} />
+          empty={{ title: filters.search ? "Ninguém com essa busca." : "Nenhuma gateway vendeu neste período.", text: filters.search ? "Confira o nome ou o e-mail." : "Troque o período no topo ou desmarque \"Só quem vendeu\"." }} />
         {data && data.seller_count > data.page_size && (
           <Pagination page={filters.page + 1} pageSize={data.page_size} total={data.seller_count} noun="sellers" busy={busy}
             onPageChange={(page) => setFilters((f) => ({ ...f, page: page - 1 }))} />

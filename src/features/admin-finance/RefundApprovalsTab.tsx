@@ -29,7 +29,7 @@ const STATUS_TAG: Record<Status, { label: string; tone: Tone }> = {
   confirmed: { label: "Devolução efetivada", tone: "ok" },
   reverted: { label: "Não efetivada, saldo devolvido", tone: "neutral" },
 };
-const ROLE_LABEL: Record<string, string> = { seller: "Seller", admin: "Suporte/Dono", manager: "Gerente", employee: "Funcionário" };
+const ROLE_LABEL: Record<string, string> = { seller: "Gateway", admin: "Suporte/Dono", manager: "Gerente", employee: "Funcionário" };
 const METHOD: Record<string, { label: string; icon: "pix" | "card" | "boleto"; tone: "teal" | "blue" | "amber" }> = {
   pix: { label: "Pix", icon: "pix", tone: "teal" }, card: { label: "Cartão", icon: "card", tone: "blue" }, credit_card: { label: "Cartão", icon: "card", tone: "blue" }, boleto: { label: "Boleto", icon: "boleto", tone: "amber" },
 };
@@ -37,7 +37,7 @@ const METHOD: Record<string, { label: string; icon: "pix" | "card" | "boleto"; t
 /** Um pedido de reembolso: valor, de quem sai e para quem volta, o motivo e a decisão. */
 function RefundCard({ r, onDecide }: { r: RefundRow; onDecide: (row: RefundRow, outcome: Outcome) => void }) {
   const m = METHOD[r.payment_method ?? ""];
-  const seller = r.seller_name || r.seller_email || "Seller";
+  const seller = r.seller_name || r.seller_email || "Gateway";
   const buyer = r.customer_name || r.customer_email || "Comprador";
   const pending = r.status === "pending_confirmation";
   return (
@@ -52,8 +52,8 @@ function RefundCard({ r, onDecide }: { r: RefundRow; onDecide: (row: RefundRow, 
           <div className="afn-rf-who">
             <Avatar shape="soft" name={seller} />
             <div className="min-w-0">
-              <Cell main={seller} sub={r.seller_name && r.seller_email ? r.seller_email : "Seller da venda"} />
-              <p className="afn-rf-debit">Descontado do seller <b className="afn-num">{formatBRL(r.debited_amount)}</b></p>
+              <Cell main={seller} sub={r.seller_name && r.seller_email ? r.seller_email : "Gateway da venda"} />
+              <p className="afn-rf-debit">Descontado da gateway <b className="afn-num">{formatBRL(r.debited_amount)}</b></p>
             </div>
           </div>
           <span className="afn-rf-arrow" aria-hidden><ArrowRight /></span>
@@ -124,7 +124,7 @@ export default function RefundApprovalsTab() {
     const { row, outcome } = decide;
     const desc = outcome === "confirmed"
       ? `Confirmar que ${formatBRL(row.amount)} foi devolvido ao comprador.`
-      : `Marcar como não efetivada: ${formatBRL(row.debited_amount)} volta ao saldo do seller.`;
+      : `Marcar como não efetivada: ${formatBRL(row.debited_amount)} volta ao saldo da gateway.`;
     confirm(desc, async () => {
       const { error } = await supabase.rpc("admin_decide_refund", { _request_id: row.id, _outcome: outcome, _note: note.trim() || undefined, _proof: proof.trim() || undefined });
       if (error) {
@@ -133,7 +133,7 @@ export default function RefundApprovalsTab() {
         if (message.includes("já decidido")) { closeDecision(); void load(); } // outra aba/pessoa decidiu antes
         return;
       }
-      toast.success(outcome === "confirmed" ? "Devolução confirmada" : "Saldo devolvido ao seller");
+      toast.success(outcome === "confirmed" ? "Devolução confirmada" : "Saldo devolvido à gateway");
       closeDecision(); void load();
     });
   };
@@ -158,11 +158,11 @@ export default function RefundApprovalsTab() {
           <NavyHero chip="Reembolsos esperando você" live={!!pendingTotal}
             figure={pendingTotal === null ? "—" : int(pendingTotal)}
             figureNote={pendingTotal === null ? "Carregando…"
-              : <><b>{pendingTotal === 1 ? "pedido na fila" : "pedidos na fila"}</b>{pendingSum !== null ? `${formatBRL(pendingSum)} já descontados dos sellers` : pendingTotal > 0 ? `mostrando os ${int(pendingRows?.length ?? 0)} mais recentes` : "nada para decidir agora"}</>}
-            foot={oldest ? <span>O mais antigo espera <b>{waitingLabel(oldest.created_at).replace("há ", "")}</b></span> : <span>Quando um seller ou o suporte pedir um reembolso, ele aparece aqui.</span>}>
+              : <><b>{pendingTotal === 1 ? "pedido na fila" : "pedidos na fila"}</b>{pendingSum !== null ? `${formatBRL(pendingSum)} já descontados das gateways` : pendingTotal > 0 ? `mostrando os ${int(pendingRows?.length ?? 0)} mais recentes` : "nada para decidir agora"}</>}
+            foot={oldest ? <span>O mais antigo espera <b>{waitingLabel(oldest.created_at).replace("há ", "")}</b></span> : <span>Quando uma gateway ou o suporte pedir um reembolso, ele aparece aqui.</span>}>
             <ol className="afn-rf-steps" aria-label="Como funciona um reembolso">
-              <li><em>1</em><span><b>Seller ou suporte pede</b>com o motivo</span></li>
-              <li><em>2</em><span><b>Sai do saldo do seller</b>na hora do pedido</span></li>
+              <li><em>1</em><span><b>Gateway ou suporte pede</b>com o motivo</span></li>
+              <li><em>2</em><span><b>Sai do saldo da gateway</b>na hora do pedido</span></li>
               <li><em>3</em><span><b>Você decide</b>devolvido ao comprador ou saldo de volta</span></li>
             </ol>
           </NavyHero>
@@ -186,7 +186,7 @@ export default function RefundApprovalsTab() {
       ) : rows === null ? (
         <Card pad><SkeletonRows rows={3} /></Card>
       ) : rows.length === 0 ? (
-        <Card pad><EmptyState title={emptyTitle} text={status === "pending_confirmation" ? "Quando um seller ou o suporte pedir um reembolso, ele aparece aqui." : undefined} /></Card>
+        <Card pad><EmptyState title={emptyTitle} text={status === "pending_confirmation" ? "Quando uma gateway ou o suporte pedir um reembolso, ele aparece aqui." : undefined} /></Card>
       ) : (
         <div className="afn-rf-list">
           {rows.map((r) => <RefundCard key={r.id} r={r} onDecide={openDecision} />)}
@@ -204,7 +204,7 @@ export default function RefundApprovalsTab() {
         footerLead="Pede a sua senha de novo."
         footer={<>
           <Button type="button" variant="ghost" onClick={closeDecision}>Cancelar</Button>
-          <Button type="submit" variant={decide?.outcome === "reverted" ? "danger" : "primary"}>{decide?.outcome === "confirmed" ? "Confirmar devolução" : "Devolver saldo ao seller"}</Button>
+          <Button type="submit" variant={decide?.outcome === "reverted" ? "danger" : "primary"}>{decide?.outcome === "confirmed" ? "Confirmar devolução" : "Devolver saldo à gateway"}</Button>
         </>}>
         <div className="cn-stack">
           {decide?.outcome === "confirmed" && (

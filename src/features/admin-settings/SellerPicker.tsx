@@ -27,7 +27,7 @@ export function SellerPicker({ id, value, onChange, error }: { id: string; value
   if (value) {
     return (
       <div className="cn-field">
-        <p className="cn-label">Seller</p>
+        <p className="cn-label">Gateway</p>
         <div className="st-picked" data-chosen>
           <Avatar name={value.name} shape="soft" />
           <div className="min-w-0"><b>{value.name}</b>{value.email && <small>{value.email}</small>}</div>
@@ -38,15 +38,15 @@ export function SellerPicker({ id, value, onChange, error }: { id: string; value
   }
   return (
     <div className="cn-field">
-      <label className="cn-label" htmlFor={id}>Seller</label>
+      <label className="cn-label" htmlFor={id}>Gateway</label>
       <Input id={id} prefix={<Search />} autoComplete="off" value={term} onChange={(e) => setTerm(e.target.value)}
-        placeholder="Nome ou e-mail do seller" aria-describedby={`${id}-msg`} aria-invalid={error ? true : undefined} />
+        placeholder="Nome ou e-mail da gateway" aria-describedby={`${id}-msg`} aria-invalid={error ? true : undefined} />
       <div id={`${id}-msg`} aria-live="polite">
         {!ready && !error && <p className="cn-hint">Digite pelo menos {SELLER_SEARCH_MIN} letras.</p>}
         {ready && sq.isFetching && <p className="cn-hint st-searching"><Spinner label="Procurando" /> Procurando…</p>}
         {ready && sq.isError && !sq.isFetching && (
           <p role="alert" className="cn-error">
-            {friendlyError(sq.error, "Não foi possível buscar os sellers.")} <button type="button" className="cn-link" onClick={() => void sq.refetch()}>Tentar de novo</button>
+            {friendlyError(sq.error, "Não foi possível buscar as gateways.")} <button type="button" className="cn-link" onClick={() => void sq.refetch()}>Tentar de novo</button>
           </p>
         )}
         {ready && !sq.isFetching && !sq.isError && sq.data && hits.length === 0 && <p className="cn-hint">Nenhuma conta encontrada para “{debounced}”.</p>}

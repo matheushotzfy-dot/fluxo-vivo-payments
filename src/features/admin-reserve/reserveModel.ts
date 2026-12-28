@@ -52,7 +52,7 @@ export function parseReserve(raw: unknown): ReserveData {
   const s = r.seller ? obj(r.seller) : null;
   return {
     global: { ...parseRule(r.global), updated_at: text(obj(r.global).updated_at) },
-    sellers: (Array.isArray(r.sellers) ? r.sellers : []).map((x) => { const o = obj(x); return { ...parseRule(o), user_id: String(o.user_id ?? ""), name: text(o.name) ?? "Seller", email: text(o.email), updated_at: text(o.updated_at) }; }).filter((x) => x.user_id),
+    sellers: (Array.isArray(r.sellers) ? r.sellers : []).map((x) => { const o = obj(x); return { ...parseRule(o), user_id: String(o.user_id ?? ""), name: text(o.name) ?? "Gateway", email: text(o.email), updated_at: text(o.updated_at) }; }).filter((x) => x.user_id),
     keptCount: num(r.kept_count, 0),
     heldTotal: num(r.held_total, 0),
     heldCount: num(r.held_count, 0),

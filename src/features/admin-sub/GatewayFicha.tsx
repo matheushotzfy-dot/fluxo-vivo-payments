@@ -112,7 +112,7 @@ export function GatewayFicha({ data, loading, error, onRetry, tab, onTab, sectio
       </section>
 
       {tab === "subaccounts" ? (
-        <NotYetCard icon={opIcon("users")} lead="As subcontas que esta gateway cria para os sellers dela aparecem aqui quando o livro-razão por subconta entrar no ar no servidor." points={["Saldo, situação e KYC de cada subconta", "Bloquear e liberar com motivo e senha", "MED e histórico por subconta"]} />
+        <NotYetCard icon={opIcon("users")} lead="As subcontas que esta gateway cria para as gateways dela aparecem aqui quando o livro-razão por subconta entrar no ar no servidor." points={["Saldo, situação e KYC de cada subconta", "Bloquear e liberar com motivo e senha", "MED e histórico por subconta"]} />
       ) : tab !== "resumo" ? (
         <div className="gf-section">{section}</div>
       ) : (

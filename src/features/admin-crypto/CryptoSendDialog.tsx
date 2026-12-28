@@ -44,7 +44,7 @@ export function CryptoSendDialog({ withdrawal, sellerName, onClose, onDone }: { 
   const w = withdrawal ?? last;
   const usdt = Number(w?.crypto_amount ?? 0);
   const locked = !!w && w.crypto_amount != null && w.crypto_rate != null && !!w.crypto_address;
-  const problem = !locked ? "Este pedido não tem cotação travada. Recuse e peça ao seller para refazer." : hashProblem(hash);
+  const problem = !locked ? "Este pedido não tem cotação travada. Recuse e peça à gateway para refazer." : hashProblem(hash);
 
   return (
     <ReasonDialog open={!!withdrawal} onClose={onClose} icon={<Bitcoin className="h-5 w-5" />}
@@ -71,7 +71,7 @@ export function CryptoSendDialog({ withdrawal, sellerName, onClose, onDone }: { 
           value={hash} onChange={(e) => setHash(e.target.value.replace(/\s/g, ""))} disabled={!locked}
           aria-invalid={touched && !!problem} aria-describedby="crypto-send-hash-hint" />
         <p id="crypto-send-hash-hint" role={touched && problem ? "alert" : undefined} className={touched && problem ? "mt-1.5 text-[12.5px] font-medium text-destructive" : "mt-1.5 text-[12.5px] text-muted-foreground"}>
-          {touched && problem ? problem : "É o identificador que a carteira ou a corretora mostra depois do envio. O seller vai ver esse hash."}
+          {touched && problem ? problem : "É o identificador que a carteira ou a corretora mostra depois do envio. A gateway vai ver esse hash."}
         </p>
       </div>
     </ReasonDialog>

@@ -30,7 +30,7 @@ export function PayoutTarget({ withdrawal, full = false }: { withdrawal: Tables<
       if (error) { toast.error("Sem permissão para revelar a chave"); return; }
       const rows = (data as { id: string; key_type: string; key_value: string; is_default: boolean }[]) || [];
       const match = rows.find((r) => r.id === withdrawal.pix_key_id) || rows.find((r) => r.is_default) || rows[0];
-      if (!match) { toast.error("O seller não tem chave Pix cadastrada"); return; }
+      if (!match) { toast.error("A gateway não tem chave Pix cadastrada"); return; }
       setRevealed({ type: match.key_type, value: match.key_value });
     } finally {
       setLoading(false);

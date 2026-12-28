@@ -32,7 +32,7 @@ const ACTION_LABEL: Record<string, string> = {
   disputa_em_analise: "Disputa: em análise", disputa_ganha: "Disputa: ganha", disputa_perdida: "Disputa: perdida",
 };
 export const actionLabel = (a: string) => ACTION_LABEL[a] ?? "Ação registrada";
-const ROLE_LABEL: Record<string, string> = { admin: "Dono", manager: "Gerente", employee: "Funcionário", sistema: "Sistema", seller: "Seller" };
+const ROLE_LABEL: Record<string, string> = { admin: "Dono", manager: "Gerente", employee: "Funcionário", sistema: "Sistema", seller: "Gateway" };
 export const roleLabel = (r: string | null) => (r ? ROLE_LABEL[r] ?? r : "");
 export const who = (r: Pick<AuditRow, "actor_name" | "actor_email" | "actor_role">) => r.actor_name || r.actor_email || (r.actor_role === "sistema" ? "Sistema" : "—");
 
@@ -40,7 +40,7 @@ const money = (v: number | null) => (v == null ? "" : v.toFixed(2).replace(".", 
 
 /** CSV para Excel em português: ";" como separador, vírgula decimal, BOM, e células iniciadas por = + - @ ficam inofensivas. */
 export function auditCsv(rows: AuditRow[], fmtDate: (iso: string) => string): string {
-  const head = ["Data", "Ação", "Seller", "E-mail do seller", "Responsável", "Cargo", "Justificativa", "Valor", "Saldo antes", "Saldo depois"].map(csvCell).join(";");
+  const head = ["Data", "Ação", "Gateway", "E-mail da gateway", "Responsável", "Cargo", "Justificativa", "Valor", "Saldo antes", "Saldo depois"].map(csvCell).join(";");
   const lines = rows.map((r) => [fmtDate(r.created_at), actionLabel(r.action), r.seller_name ?? "", r.seller_email ?? "", who(r), roleLabel(r.actor_role), r.reason ?? "", money(r.amount), money(r.balance_before), money(r.balance_after)].map(csvCell).join(";"));
   return "﻿" + [head, ...lines].join("\r\n");
 }

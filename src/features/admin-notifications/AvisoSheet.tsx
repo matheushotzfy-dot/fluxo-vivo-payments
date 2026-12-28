@@ -115,7 +115,7 @@ function Detail({ d }: { d: BatchDetail }) {
               </li>
             ))}
           </ul>
-          {hidden > 0 && <p className="cn-hint">Mostrando {d.items.length} de {d.recipients.toLocaleString("pt-BR")} sellers; quem ainda não leu vem primeiro.</p>}
+          {hidden > 0 && <p className="cn-hint">Mostrando {d.items.length} de {d.recipients.toLocaleString("pt-BR")} gateways; quem ainda não leu vem primeiro.</p>}
         </section>
       )}
 
@@ -125,7 +125,7 @@ function Detail({ d }: { d: BatchDetail }) {
           { label: "Enviado em", value: dateLabel(d.sent_at) },
           { label: "Enviado por", value: d.sent_by_name ?? "Equipe" },
           { label: "Botão no aviso", value: d.link_path ? `${linkLabel(d.link_path)} (${d.link_path})` : "Sem botão" },
-          { label: "No painel do seller", value: "Fixado no topo até ele clicar em Li e entendi" },
+          { label: "No painel da gateway", value: "Fixado no topo até ele clicar em Li e entendi" },
         ]} />
       </section>
     </div>

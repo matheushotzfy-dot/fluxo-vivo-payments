@@ -53,7 +53,7 @@ export function ReservePanel() {
   return (
     <Card className="rs">
       <CardHead title="Retenção de saldo"
-        description="Uma parte de cada venda fica retida por alguns dias antes de cair no saldo do seller, como reserva para reembolsos e disputas. A mudança vale só para as vendas feitas depois dela." />
+        description="Uma parte de cada venda fica retida por alguns dias antes de cair no saldo da gateway, como reserva para reembolsos e disputas. A mudança vale só para as vendas feitas depois dela." />
       <div className="rs-body">
         {!d ? (
           q.isError ? <ErrorState title="Não foi possível carregar a retenção de saldo." onRetry={() => void q.refetch()} retrying={q.isFetching} />
@@ -99,7 +99,7 @@ export function ReservePanel() {
                   <div>
                     <h3 id="rs-own" className="cn-h3">Regras próprias</h3>
                     <p className="cn-small cn-muted">
-                      {d.sellers.length === 0 ? "Nenhum seller com regra definida pela equipe." : `${d.sellers.length} ${d.sellers.length === 1 ? "seller tem" : "sellers têm"} regra própria.`}
+                      {d.sellers.length === 0 ? "Nenhuma gateway com regra definida pela equipe." : `${d.sellers.length} ${d.sellers.length === 1 ? "seller tem" : "sellers têm"} regra própria.`}
                     </p>
                   </div>
                   <Button size="sm" variant="soft" icon={<Plus />} onClick={() => setEdit({ target: "seller", seller: null, rule: d.global })}>Adicionar regra própria</Button>
@@ -142,14 +142,14 @@ export function ReservePanel() {
 
 /** Tira a regra própria de um seller (também usado na ficha do seller). */
 export function RemoveReserveDialog({ seller, last, onClose, globalRule, onDone }: { seller: { user_id: string; name: string } | null; last: { user_id: string; name: string } | null; onClose: () => void; globalRule: ReserveRule; onDone?: () => void }) {
-  const who = (seller ?? last)?.name ?? "este seller";
+  const who = (seller ?? last)?.name ?? "esta gateway";
   return (
     <ReasonDialog open={!!seller} onClose={onClose} icon={<Trash2 className="h-5 w-5" />} title="Remover a regra própria?" subtitle={who}
       confirmLabel="Remover regra" danger reason="required" presets={["Voltar ao padrão", "Regra não é mais necessária"]}
       confirmText={`Remover a regra própria de retenção de ${who}: ele volta para a regra da plataforma (${ruleSummary(globalRule)}).`}
       onSubmit={async (reason) => {
         await callRpc("admin_clear_reserve", { _user_id: (seller ?? last)!.user_id, _reason: reason });
-        toast.success("Regra própria removida. O seller foi avisado.");
+        toast.success("Regra própria removida. A gateway foi avisada.");
         onDone?.();
       }}>
       <p className="rs-dlg-text">

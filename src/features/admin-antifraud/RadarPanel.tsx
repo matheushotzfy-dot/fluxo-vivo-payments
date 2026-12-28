@@ -43,7 +43,7 @@ export function RadarPanel({ days, onDays }: { days: RadarWindow; onDays: (d: Ra
       if (error) throw error;
     },
     onSuccess: (_d, { s, reason }) => {
-      toast.success("Saldo congelado. O seller foi avisado.");
+      toast.success("Saldo congelado. A gateway foi avisada.");
       void logAdminAction("freeze_from_radar", "profile", s.user_id, { reason, chargeback_rate: s.cb_rate });
       void qc.invalidateQueries({ queryKey: ["admin-chargeback-radar"] });
     },
@@ -55,7 +55,7 @@ export function RadarPanel({ days, onDays }: { days: RadarWindow; onDays: (d: Ra
     const reason = await ask({
       title: `Congelar o saldo de ${s.full_name || s.email || "este seller"}?`, label: "Motivo", minLength: 5, confirmLabel: "Congelar saldo", tone: "warning",
       placeholder: "Ex.: taxa de chargeback acima do limite",
-      description: "Saques ficam bloqueados até você descongelar na aba Sellers. O seller recebe este motivo numa notificação, então escreva de forma que ele entenda.",
+      description: "Saques ficam bloqueados até você descongelar na aba Gateways. A gateway recebe este motivo numa notificação, então escreva de forma que ela entenda.",
     });
     if (!reason) return;
     setFreezing(s.user_id);
@@ -74,7 +74,7 @@ export function RadarPanel({ days, onDays }: { days: RadarWindow; onDays: (d: Ra
 
   const columns: Column<RadarItem>[] = [
     {
-      key: "seller", header: "Seller", primary: true,
+      key: "seller", header: "Gateway", primary: true,
       cell: (s) => <Cell lead={<Avatar shape="soft" name={s.full_name || s.email || "?"} />} main={s.full_name || "Sem nome"} sub={s.email || `Conta ${s.user_id.slice(0, 8)}`} />,
     },
     { key: "sales", header: "Vendas pagas", align: "end", cell: (s) => <span className="afr-num">{int(s.sales)}</span> },
@@ -119,14 +119,14 @@ export function RadarPanel({ days, onDays }: { days: RadarWindow; onDays: (d: Ra
           Plataforma no período: <b>{int(summary.sales)} vendas pagas, {int(summary.chargebacks)} chargebacks</b> (<Money value={summary.chargeback_amount} />).
         </p>
       )}
-      <Toolbar end={<SearchInput className="afr-search" label="Buscar seller" placeholder="Nome ou e-mail do seller" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />}>
+      <Toolbar end={<SearchInput className="afr-search" label="Buscar gateway" placeholder="Nome ou e-mail da gateway" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />}>
         <Segmented<RadarFilter> label="Situação no radar" value={level} onChange={(v) => { setLevel(v); setPage(1); }} items={pills} />
         {filtersActive && <Button variant="ghost" size="sm" icon={<X />} onClick={clear}>Limpar filtros</Button>}
       </Toolbar>
 
       <ListBody error={q.isError && !q.isFetching ? q.error : null} errorTitle="Não foi possível carregar o radar." onRetry={() => void q.refetch()}
         loading={q.isPending} empty={items.length === 0} filtersActive={filtersActive} onClear={clear} busy={q.isPlaceholderData}
-        emptyTitle="Ainda não há vendas pagas" emptyText={`Nenhum seller teve venda paga nos últimos ${windowLabel(days)}. O radar começa a preencher com a primeira venda.`}>
+        emptyTitle="Ainda não há vendas pagas" emptyText={`Nenhuma gateway teve venda paga nos últimos ${windowLabel(days)}. O radar começa a preencher com a primeira venda.`}>
         <DataTable caption="Radar de chargeback" columns={columns} rows={items} rowKey={(s) => s.user_id} empty={{ title: "Nada por aqui" }} />
         <Pagination page={page} pageSize={PAGE_SIZE} total={total} noun="sellers" onPageChange={setPage} busy={q.isFetching} />
       </ListBody>

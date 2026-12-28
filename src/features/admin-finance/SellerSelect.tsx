@@ -49,7 +49,7 @@ export function SellerSelect({ profiles, value, onChange, allowAll, id, classNam
     queryFn: async () => {
       const { data, error } = await supabase.rpc("admin_search_sellers" as never, { _query: debounced } as never);
       if (error) throw error;
-      return (Array.isArray(data) ? data : []).map((s: Record<string, unknown>) => ({ user_id: String(s.user_id ?? ""), name: String(s.name ?? "") || "Seller sem nome", email: (s.email as string) ?? null })).filter((s) => s.user_id) as Option[];
+      return (Array.isArray(data) ? data : []).map((s: Record<string, unknown>) => ({ user_id: String(s.user_id ?? ""), name: String(s.name ?? "") || "Gateway sem nome", email: (s.email as string) ?? null })).filter((s) => s.user_id) as Option[];
     },
   });
 
@@ -71,18 +71,18 @@ export function SellerSelect({ profiles, value, onChange, allowAll, id, classNam
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger id={id} type="button" className={cn("cn-select afn-seller", className)} {...aria}>
         <span className="flex min-w-0 items-center gap-2 truncate">
-          {current ? <><Avatar shape="soft" size="sm" name={current.name} /><span className="truncate">{current.name}</span></> : <span className="text-[rgb(var(--cn-ink-3))]">{allowAll ? "Todos os sellers" : "Selecione um seller"}</span>}
+          {current ? <><Avatar shape="soft" size="sm" name={current.name} /><span className="truncate">{current.name}</span></> : <span className="text-[rgb(var(--cn-ink-3))]">{allowAll ? "Todas as gateways" : "Selecione uma gateway"}</span>}
         </span>
         <ChevronDown aria-hidden />
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content {...attrs} className="cn-menu afn-seller-menu" sideOffset={8} collisionPadding={12} align="start"
           style={{ minWidth: "var(--radix-popover-trigger-width)", maxHeight: "min(420px, var(--radix-popover-content-available-height))" }}>
-          <SearchInput label="Buscar seller por nome ou e-mail" size="sm" autoFocus value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.stopPropagation()} />
-          <div role="listbox" aria-label="Sellers" className="mt-1.5 flex flex-col">
+          <SearchInput label="Buscar gateway por nome ou e-mail" size="sm" autoFocus value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.stopPropagation()} />
+          <div role="listbox" aria-label="Gateways" className="mt-1.5 flex flex-col">
             {allowAll && (
               <button type="button" role="option" aria-selected={!value} className="cn-menu-item" onClick={() => choose(null)}>
-                <span className="flex-1 text-left">Todos os sellers</span>{!value && <Check aria-hidden />}
+                <span className="flex-1 text-left">Todas as gateways</span>{!value && <Check aria-hidden />}
               </button>
             )}
             {options.map((o) => (
@@ -96,7 +96,7 @@ export function SellerSelect({ profiles, value, onChange, allowAll, id, classNam
               </button>
             ))}
             {remote.isFetching && <span className="flex items-center gap-2 px-3 py-2 text-[12.5px] text-[rgb(var(--cn-ink-3))]"><Spinner label="Buscando" /> Buscando no servidor…</span>}
-            {!remote.isFetching && options.length === 0 && <p className="px-3 py-3 text-[12.5px] text-[rgb(var(--cn-ink-3))]">{q.trim().length < 2 ? "Digite pelo menos duas letras." : "Nenhum seller com esse nome ou e-mail."}</p>}
+            {!remote.isFetching && options.length === 0 && <p className="px-3 py-3 text-[12.5px] text-[rgb(var(--cn-ink-3))]">{q.trim().length < 2 ? "Digite pelo menos duas letras." : "Nenhuma gateway com esse nome ou e-mail."}</p>}
             {remote.isError && <p className="px-3 py-2 text-[12px] text-[rgb(var(--cn-warn))]">A busca no servidor falhou; mostrando só os perfis já carregados.</p>}
           </div>
         </Popover.Content>

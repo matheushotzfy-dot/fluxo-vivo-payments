@@ -26,7 +26,7 @@ export const isHighValue = (amount: number): boolean => Number(amount) >= HIGH_V
 export function withdrawalFlags(amount: number, sellerCreatedAt: string | null | undefined, now = Date.now()): string[] {
   const flags: string[] = [];
   if (!sellerCreatedAt) flags.push("Perfil não carregado");
-  else if (isNewSeller(sellerCreatedAt, now)) flags.push("Seller novo");
+  else if (isNewSeller(sellerCreatedAt, now)) flags.push("Gateway nova");
   if (isHighValue(amount)) flags.push("Valor alto");
   return flags;
 }
@@ -94,7 +94,7 @@ export function parsePercent(input: string): number | null {
 }
 
 export function validateAdjustment(input: { userId: string; amount: string; reason: string }): string | null {
-  if (!input.userId) return "Escolha o seller.";
+  if (!input.userId) return "Escolha a gateway.";
   const amount = parseAmount(input.amount);
   if (amount === null) return "Informe o valor em reais, por exemplo 150,00.";
   if (amount <= 0) return "O valor precisa ser maior que zero.";

@@ -36,7 +36,7 @@ export const DISPUTE_TYPE_LABEL: Record<DisputeType, string> = {
 export const DISPUTE_STATUS_LABEL: Record<string, string> = {
   open: "Aberta",
   in_review: "Em análise",
-  resolved_seller: "Ganha pelo seller",
+  resolved_seller: "Ganha pela gateway",
   resolved_buyer: "Perdida",
   closed: "Encerrada",
 };

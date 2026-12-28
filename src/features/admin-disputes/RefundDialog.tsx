@@ -33,7 +33,7 @@ export function RefundDialog({ open, onClose, onNavigate }: { open: boolean; onC
     },
     onSuccess: (data) => {
       toast.success(data?.partial === true ? "Reembolso parcial registrado." : data?.partial === false ? "Reembolso total registrado." : "Reembolso registrado.", {
-        description: "O valor já saiu do saldo do seller. Confirme o repasse ao comprador em Pendentes de aprovação.",
+        description: "O valor já saiu do saldo da gateway. Confirme o repasse ao comprador em Pendentes de aprovação.",
         action: onNavigate ? { label: "Ir para lá", onClick: () => onNavigate("refund-approvals") } : undefined,
       });
       void qc.invalidateQueries({ queryKey: ["admin-disputes"] });
@@ -45,7 +45,7 @@ export function RefundDialog({ open, onClose, onNavigate }: { open: boolean; onC
   const submit = (e: React.FormEvent) => {
     e.preventDefault(); setTouched(true); setServerError(null);
     if (problem || !sale) return;
-    sensitive.confirm(`Reembolsar ${brl(value)} da venda ${shortId(sale.id)}. O valor é debitado do seller agora.`, async () => { await refund.mutateAsync().catch(() => undefined); });
+    sensitive.confirm(`Reembolsar ${brl(value)} da venda ${shortId(sale.id)}. O valor é debitado da gateway agora.`, async () => { await refund.mutateAsync().catch(() => undefined); });
   };
 
   const amountError = touched && sale && !(value > 0) ? "Informe o valor a reembolsar."
@@ -57,7 +57,7 @@ export function RefundDialog({ open, onClose, onNavigate }: { open: boolean; onC
   return (
     <>
       <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }} busy={refund.isPending} size="lg"
-        title="Reembolsar venda" description="Total ou parcial. Debita o seller proporcionalmente."
+        title="Reembolsar venda" description="Total ou parcial. Debita a gateway proporcionalmente."
         onSubmit={submit} error={serverError}
         footer={<>
           <Button variant="ghost" onClick={onClose} disabled={refund.isPending}>Cancelar</Button>

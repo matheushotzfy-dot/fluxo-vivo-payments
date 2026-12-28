@@ -53,7 +53,7 @@ export const Info = ({ label, children, className }: { label: string; children: 
 
 /** Links de prova que o seller colou na defesa: só http(s) abre; o resto aparece como texto, sem link. */
 export function EvidenceLinks({ urls }: { urls: string[] }) {
-  if (urls.length === 0) return <p className="dsp-muted">O seller não anexou links de prova.</p>;
+  if (urls.length === 0) return <p className="dsp-muted">A gateway não anexou links de prova.</p>;
   return (
     <ul className="dsp-evidence">
       {urls.map((u, i) => {

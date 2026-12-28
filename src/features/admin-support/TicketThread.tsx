@@ -37,7 +37,7 @@ function Bubble({ m, seller }: { m: ThreadMessage; seller: string }) {
   const text = split ? split.text : m.body;
   return (
     <div className="spa-msg" data-staff={staff || undefined}>
-      {!staff && <Avatar name={seller || "Seller"} shape="soft" size="sm" />}
+      {!staff && <Avatar name={seller || "Gateway"} shape="soft" size="sm" />}
       <div className="spa-msg-col">
         <p className="spa-msg-who" title={formatFull(m.created_at)}>
           <b>{label.who}</b>
@@ -63,7 +63,7 @@ function Context({ u, who, onOpen }: { u: SellerContext; who: string; onOpen: (i
   return (
     <div className="spa-ctx-body">
       <div className="spa-ctx-id">
-        <Avatar name={who || "Seller"} size="lg" />
+        <Avatar name={who || "Gateway"} size="lg" />
         <div className="min-w-0">
           <b>{who}</b>
           {u.email && <small>{u.email}</small>}
@@ -155,7 +155,7 @@ export function TicketThread({ id, draft, files, onDraft, onFiles, typing, onTyp
   const close = async () => {
     const ok = await confirm.ask({
       title: "Encerrar este chamado?", tone: "default", icon: <CheckCircle2 className="h-5 w-5" />, confirmLabel: "Encerrar chamado",
-      description: "O seller vê o chamado como encerrado. Se ele escrever de novo, o chamado reabre sozinho. As mensagens e os anexos continuam guardados.",
+      description: "A gateway vê o chamado como encerrado. Se ela escrever de novo, o chamado reabre sozinho. As mensagens e os anexos continuam guardados.",
     });
     if (ok) await run("admin_set_ticket_status", { _ticket_id: id, _status: "closed" }, "Chamado encerrado.", "Não foi possível encerrar o chamado. Nada mudou.");
   };
@@ -200,7 +200,7 @@ function ThreadBody({ d, who, closed, groups, about, setAbout, busy, scroller, t
             <p>{who}{d.user.email && d.user.name ? `, ${d.user.email}` : ""}, aberto {agoLabel(d.created_at)}</p>
           </div>
           <div className="spa-th-actions">
-            <Button size="sm" variant="ghost" icon={<PanelRight />} aria-expanded={about} onClick={() => setAbout(!about)} className="spa-about">Sobre o seller</Button>
+            <Button size="sm" variant="ghost" icon={<PanelRight />} aria-expanded={about} onClick={() => setAbout(!about)} className="spa-about">Sobre a gateway</Button>
             {d.can_reply && (
               <>
                 <label className="spa-prio">
@@ -232,16 +232,16 @@ function ThreadBody({ d, who, closed, groups, about, setAbout, busy, scroller, t
         {!d.can_reply ? (
           <p className="spa-locked"><Lock aria-hidden /> Você pode ler este chamado, mas não responder. Peça ao administrador a permissão “Responder chamados”.</p>
         ) : closed ? (
-          <p className="spa-locked">Este chamado está encerrado. Reabra para responder ao seller.</p>
+          <p className="spa-locked">Este chamado está encerrado. Reabra para responder à gateway.</p>
         ) : (
           <Composer ticketId={id} draft={draft} files={files} onDraft={onDraft} onFiles={onFiles} onTyping={onTyping} onSent={() => { onDraft(""); onFiles([]); refresh(); }} />
         )}
       </div>
 
-      <aside className="spa-ctx" aria-label="Sobre o seller">
+      <aside className="spa-ctx" aria-label="Sobre a gateway">
         <div className="spa-ctx-head">
-          <p className="cn-h3">Sobre o seller</p>
-          <IconButton label="Fechar o contexto do seller" size="sm" variant="ghost" onClick={() => setAbout(false)} className="spa-ctx-close"><ChevronLeft /></IconButton>
+          <p className="cn-h3">Sobre a gateway</p>
+          <IconButton label="Fechar o contexto da gateway" size="sm" variant="ghost" onClick={() => setAbout(false)} className="spa-ctx-close"><ChevronLeft /></IconButton>
         </div>
         <Context u={d.user} who={who} onOpen={onOpen} />
       </aside>

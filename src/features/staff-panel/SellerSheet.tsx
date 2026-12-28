@@ -65,19 +65,19 @@ function Body({ id, portfolio, onChanged }: { id: string; portfolio: Portfolio; 
   const [tab, setTab] = useState<Tab>(() => (d?.seller.status === "pending_review" && (f.approveKyc || f.rejectKyc) ? "verificacao" : "resumo"));
   useEffect(() => { if (d?.seller.status === "pending_review" && (f.approveKyc || f.rejectKyc) && tab === "resumo") setTab("verificacao"); }, [d?.seller.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const name = d?.seller.name ?? portfolio.sellers.find((s) => s.id === id)?.name ?? portfolio.kycQueue.find((k) => k.id === id)?.name ?? "Seller";
+  const name = d?.seller.name ?? portfolio.sellers.find((s) => s.id === id)?.name ?? portfolio.kycQueue.find((k) => k.id === id)?.name ?? "Gateway";
   const changed = () => { void q.refetch(); onChanged(); };
 
   return (
     <>
       <DialogHead icon={<User className="h-5 w-5" />} title={name}
-        subtitle={d ? <span className="inline-flex flex-wrap items-center gap-2">{d.seller.email ?? "Sem e-mail"}<Tag tone={statusTone(d.seller.status)}>{ACCOUNT_STATUS_LABEL[d.seller.status] ?? d.seller.status}</Tag></span> : "Ficha do seller"} />
+        subtitle={d ? <span className="inline-flex flex-wrap items-center gap-2">{d.seller.email ?? "Sem e-mail"}<Tag tone={statusTone(d.seller.status)}>{ACCOUNT_STATUS_LABEL[d.seller.status] ?? d.seller.status}</Tag></span> : "Ficha da gateway"} />
       <DialogBody>
         {q.isPending ? (
           <p className="flex items-center gap-2 py-8 text-[13px] text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Abrindo a ficha…</p>
         ) : q.isError || !d ? (
           <div role="alert" className="flex flex-col items-start gap-3 py-6">
-            <p className="text-[14px] font-semibold text-foreground">Não foi possível abrir este seller.</p>
+            <p className="text-[14px] font-semibold text-foreground">Não foi possível abrir esta gateway.</p>
             <p className="text-[13px] text-muted-foreground">{staffError(q.error)}{platform ? "" : " Se ele saiu da sua carteira, atualize a lista."}</p>
             <button type="button" className="inline-flex h-9 items-center gap-1.5 rounded-[10px] px-3 text-[13px] font-semibold stp-box" onClick={() => void q.refetch()}><RefreshCw className="h-3.5 w-3.5" />Tentar de novo</button>
           </div>
@@ -116,13 +116,13 @@ function Summary({ d, canSee }: { d: SellerDetail; canSee: boolean }) {
   return (
     <div className="space-y-6">
       {s.status === "rejected" && s.rejectionReason && <p className="rounded-[12px] bg-destructive/10 px-3.5 py-2.5 text-[13px] text-destructive">Verificação reprovada: {s.rejectionReason}</p>}
-      {s.balanceFrozen && <p className="flex items-center gap-2 rounded-[12px] bg-warning/10 px-3.5 py-2.5 text-[13px] font-medium text-warning"><Lock className="h-4 w-4" aria-hidden />O dono congelou o saldo deste seller.</p>}
+      {s.balanceFrozen && <p className="flex items-center gap-2 rounded-[12px] bg-warning/10 px-3.5 py-2.5 text-[13px] font-medium text-warning"><Lock className="h-4 w-4" aria-hidden />O dono congelou o saldo desta gateway.</p>}
       <section aria-labelledby="sum-since">
         <h3 id="sum-since" className="mb-3 text-[14px] font-semibold text-foreground">{platform ? `Desde que criou a conta (${day(d.assignedAt)})` : `Desde que entrou na sua carteira (${day(d.assignedAt)})`}</h3>
         <dl className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-4 sm:grid-cols-[repeat(4,minmax(0,1fr))]">
           <Row label="Vendas pagas"><span className="text-[20px] font-semibold tabular-nums">{int(d.stats.sales)}</span></Row>
           <Row label="Volume pago"><span className="text-[20px] font-semibold tabular-nums">{money(d.stats.volume)}</span></Row>
-          <Row label="Líquido do seller"><span className="text-[20px] font-semibold tabular-nums">{money(d.stats.net)}</span></Row>
+          <Row label="Líquido da gateway"><span className="text-[20px] font-semibold tabular-nums">{money(d.stats.net)}</span></Row>
           <Row label="Tentativas"><span className="text-[20px] font-semibold tabular-nums">{int(d.stats.attempts)}</span></Row>
         </dl>
         <p className="mt-2 text-[12.5px] text-muted-foreground">{d.stats.lastSaleAt ? `Última venda paga em ${dayTime(d.stats.lastSaleAt)}.` : platform ? "Nenhuma venda paga até agora." : "Nenhuma venda paga desde o vínculo."}</p>
@@ -139,7 +139,7 @@ function Summary({ d, canSee }: { d: SellerDetail; canSee: boolean }) {
               <Row label="Último acesso">{dayTime(s.lastLoginAt)}</Row>
             </>
           ) : (
-            <p className="text-[12.5px] text-muted-foreground sm:col-span-2">Telefone, documento e último acesso aparecem com a permissão "Ver dados dos sellers".</p>
+            <p className="text-[12.5px] text-muted-foreground sm:col-span-2">Telefone, documento e último acesso aparecem com a permissão "Ver dados das gateways".</p>
           )}
         </dl>
       </section>
@@ -153,9 +153,9 @@ function Verification({ d, onChanged }: { d: SellerDetail; onChanged: () => void
   if (d.seller.status !== "pending_review") {
     return (
       <p className="py-4 text-[14px] text-muted-foreground">
-        {d.seller.status === "pending" ? "O seller ainda não enviou os documentos para análise."
+        {d.seller.status === "pending" ? "A gateway ainda não enviou os documentos para análise."
           : d.seller.status === "approved" ? "Verificação aprovada."
-            : d.seller.status === "rejected" ? "Reprovada. Espera o seller trocar os documentos e enviar de novo."
+            : d.seller.status === "rejected" ? "Reprovada. Espera a gateway trocar os documentos e enviar de novo."
               : "A verificação não está em análise."}
       </p>
     );
@@ -164,7 +164,7 @@ function Verification({ d, onChanged }: { d: SellerDetail; onChanged: () => void
     const approve = kind === "approve";
     const { error } = await supabase.rpc("staff_review_kyc", { _seller: id, _approve: approve, _reason: approve ? undefined : why });
     if (error) return reviewActionError(error);
-    toast.success(approve ? "Verificação aprovada. O seller foi avisado." : "Verificação reprovada. O seller recebeu o motivo.");
+    toast.success(approve ? "Verificação aprovada. A gateway foi avisada." : "Verificação reprovada. A gateway recebeu o motivo.");
     void qc.invalidateQueries({ queryKey: kycReviewKey(id), refetchType: "none" });
     onChanged();
     return null;
@@ -190,7 +190,7 @@ function Fees({ d, portfolio, onChanged }: { d: SellerDetail; portfolio: Portfol
     try {
       const { error: e } = await supabase.rpc("set_staff_seller_fees", { _seller: d.seller.id, _percentage: check.values.pct, _fixed: check.values.fixed, _withdrawal: check.values.withdrawal });
       if (e) { setError(staffError(e)); return; }
-      toast.success("Taxas do seller atualizadas.");
+      toast.success("Taxas da gateway atualizadas.");
       onChanged();
     } finally { setBusy(false); }
   };
@@ -234,8 +234,8 @@ function Withdrawals({ d, canBlock, onChanged }: { d: SellerDetail; canBlock: bo
 
   const block = async () => {
     const reason = await ask({
-      title: "Bloquear os saques deste seller?",
-      description: "Novos saques ficam bloqueados para análise. Login, vendas e saldo continuam iguais, e o seller recebe um aviso. Só o dono libera.",
+      title: "Bloquear os saques desta gateway?",
+      description: "Novos saques ficam bloqueados para análise. Login, vendas e saldo continuam iguais, e a gateway recebe um aviso. Só o dono libera.",
       label: "Motivo", placeholder: "O que você está analisando", minLength: 5, confirmLabel: "Bloquear saques", tone: "danger",
     });
     if (!reason) return;
@@ -243,7 +243,7 @@ function Withdrawals({ d, canBlock, onChanged }: { d: SellerDetail; canBlock: bo
     try {
       const { error } = await supabase.rpc("set_seller_withdrawal_block", { _seller: d.seller.id, _block: true, _reason: reason.trim() });
       if (error) { toast.error(staffError(error)); return; }
-      toast.success("Saques bloqueados para análise. O saldo continua do seller.");
+      toast.success("Saques bloqueados para análise. O saldo continua da gateway.");
       onChanged();
     } finally { setBusy(false); }
   };
@@ -261,7 +261,7 @@ function Withdrawals({ d, canBlock, onChanged }: { d: SellerDetail; canBlock: bo
             </div>
           ) : (
             <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-              <p className="text-[13.5px] text-muted-foreground">Sem bloqueio. O seller saca normalmente.</p>
+              <p className="text-[13.5px] text-muted-foreground">Sem bloqueio. A gateway saca normalmente.</p>
               {canBlock && <button type="button" onClick={() => void block()} disabled={busy} className="cn-btn cn-btn--danger cn-btn--sm text-[13.5px]">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Ban className="h-4 w-4" />}Bloquear saques</button>}
             </div>
           )}
@@ -293,7 +293,7 @@ function Withdrawals({ d, canBlock, onChanged }: { d: SellerDetail; canBlock: bo
 function Disputes({ d }: { d: SellerDetail }) {
   const platform = usePlatformScope();
   const list = d.disputes ?? [];
-  if (list.length === 0) return <p className="py-4 text-[14px] text-muted-foreground">{platform ? "Nenhuma disputa até agora." : "Nenhuma disputa desde que o seller entrou na sua carteira."}</p>;
+  if (list.length === 0) return <p className="py-4 text-[14px] text-muted-foreground">{platform ? "Nenhuma disputa até agora." : "Nenhuma disputa desde que a gateway entrou na sua carteira."}</p>;
   return (
     <ul className="m-0 space-y-1.5 p-0" style={{ listStyle: "none" }}>
       {list.map((x) => {
@@ -334,11 +334,11 @@ function Notes({ d, onChanged }: { d: SellerDetail; onChanged: () => void }) {
 
   return (
     <div className="space-y-5">
-      <p className="text-[13.5px] text-muted-foreground">Só a equipe e o dono leem. O seller nunca vê.{platform ? "" : " Você vê as observações feitas depois que o seller entrou na sua carteira."}</p>
+      <p className="text-[13.5px] text-muted-foreground">Só a equipe e o dono leem. O seller nunca vê.{platform ? "" : " Você vê as observações feitas depois que a gateway entrou na sua carteira."}</p>
       <div>
         <label htmlFor="staff-note" className="sr-only">Nova observação</label>
         <textarea id="staff-note" value={text} onChange={(e) => { setText(e.target.value); setError(null); }} maxLength={2000} rows={3}
-          placeholder="O que vale a equipe saber sobre este seller" className="w-full resize-y rounded-[12px] bg-background px-3.5 py-3 text-[14px] text-foreground placeholder:text-muted-foreground focus:outline-none"
+          placeholder="O que vale a equipe saber sobre esta gateway" className="w-full resize-y rounded-[12px] bg-background px-3.5 py-3 text-[14px] text-foreground placeholder:text-muted-foreground focus:outline-none"
           style={{ border: `1px solid hsl(var(--${error ? "destructive" : "border"}))` }} />
         <div className="mt-2 flex items-center justify-between gap-3">
           <span className="text-[12px] tabular-nums text-muted-foreground">{clean.length}/2000</span>

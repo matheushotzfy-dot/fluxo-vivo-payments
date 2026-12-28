@@ -10,7 +10,7 @@ export function disputeColumns(now: number, onOpen: (d: DisputeItem) => void): C
       cell: (d) => <Cell lead={<TypeChip type={d.type} size="sm" />} main={typeLabel(d.type)} sub={`aberta em ${dateLabel(d.created_at)}`} />,
     },
     {
-      key: "venda", header: "Seller e venda",
+      key: "venda", header: "Gateway e venda",
       cell: (d) => (
         <span className="dsp-sale">
           <b>{d.seller_name}</b>

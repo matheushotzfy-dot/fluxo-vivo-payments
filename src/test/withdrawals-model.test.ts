@@ -5,7 +5,7 @@ const NOW = new Date("2026-11-25T12:00:00Z").getTime();
 const w = (over: Record<string, unknown>) => ({ id: "w1", status: "pending", user_id: "u1", amount: 100, fee_amount: 5, net_amount: 95, processed_at: null, created_at: "2026-11-24T10:00:00Z", ...over }) as never;
 
 describe("risco da fila de saques", () => {
-  it("seller com menos de 30 dias ou sem perfil carregado é tratado como novo", () => {
+  it("gateway com menos de 30 dias ou sem perfil carregado é tratado como novo", () => {
     expect(isNewSeller("2026-11-01T00:00:00Z", NOW)).toBe(true);
     expect(isNewSeller("2026-10-01T00:00:00Z", NOW)).toBe(false);
     expect(isNewSeller(undefined, NOW)).toBe(true);
@@ -52,8 +52,8 @@ describe("valores digitados", () => {
     expect(parseAmount("100")).toBe(100);
     for (const bad of ["", "abc", "1,234,56", "-5", "12.345", "1e3", "10,999"]) expect(parseAmount(bad)).toBeNull();
   });
-  it("ajuste: valida seller, valor e motivo, nessa ordem", () => {
-    expect(validateAdjustment({ userId: "", amount: "10", reason: "motivo ok" })).toMatch(/seller/);
+  it("ajuste: valida gateway, valor e motivo, nessa ordem", () => {
+    expect(validateAdjustment({ userId: "", amount: "10", reason: "motivo ok" })).toMatch(/gateway/);
     expect(validateAdjustment({ userId: "u", amount: "", reason: "motivo ok" })).toMatch(/valor em reais/);
     expect(validateAdjustment({ userId: "u", amount: "0", reason: "motivo ok" })).toMatch(/maior que zero/);
     expect(validateAdjustment({ userId: "u", amount: "1.000.000,01", reason: "motivo ok" })).toMatch(/máximo/);

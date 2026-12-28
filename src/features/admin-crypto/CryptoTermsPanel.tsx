@@ -36,9 +36,9 @@ export function CryptoTermsPanel() {
   const [editing, setEditing] = useState(false);
   const d = q.data;
   const rows: { label: string; value: string; hint: string; icon: LucideIcon; tone: ChipTone }[] = d ? [
-    { label: "Taxa de saque", value: pct(d.fee_pct), hint: "Sobre o valor pedido. É a única taxa que o seller vê.", icon: Percent, tone: "blue" },
-    { label: "Acréscimo na cotação", value: cents(d.spread), hint: "Somado ao preço do USDT na Binance. O seller vê só a cotação final.", icon: ArrowRightLeft, tone: "sky" },
-    { label: "Validade da cotação", value: validity(d.quote_seconds), hint: "Depois disso o seller precisa pedir uma cotação nova.", icon: Clock, tone: "amber" },
+    { label: "Taxa de saque", value: pct(d.fee_pct), hint: "Sobre o valor pedido. É a única taxa que a gateway vê.", icon: Percent, tone: "blue" },
+    { label: "Acréscimo na cotação", value: cents(d.spread), hint: "Somado ao preço do USDT na Binance. A gateway vê só a cotação final.", icon: ArrowRightLeft, tone: "sky" },
+    { label: "Validade da cotação", value: validity(d.quote_seconds), hint: "Depois disso a gateway precisa pedir uma cotação nova.", icon: Clock, tone: "amber" },
     { label: "Mínimo por saque", value: `${usdt(d.min_usdt)} USDT`, hint: "Pedido que renderia menos que isso é recusado.", icon: Gauge, tone: "teal" },
     { label: "Primeiro saque", value: brl(d.first_limit), hint: "Teto do primeiro saque em cripto de cada conta.", icon: Sparkles, tone: "navy" },
     { label: "Limite por dia", value: brl(d.daily_limit), hint: "Soma dos pedidos pendentes e enviados no dia, por conta.", icon: CalendarClock, tone: "slate" },
@@ -47,7 +47,7 @@ export function CryptoTermsPanel() {
   return (
     <Card className="ct">
       <CardHead title={<span className="ct-title"><IconChip tone="teal" size="sm"><Bitcoin /></IconChip><span>Saque em cripto (USDT, rede TRON)</span></span>}
-        description="Vem desligado para todo mundo: você liga conta por conta, na ficha do seller. Estas condições valem para todas as contas liberadas e para os pedidos feitos depois da mudança; pedido já feito fica com a cotação que travou."
+        description="Vem desligado para todo mundo: você liga conta por conta, na ficha da gateway. Estas condições valem para todas as contas liberadas e para os pedidos feitos depois da mudança; pedido já feito fica com a cotação que travou."
         action={d ? <Button size="sm" variant="soft" icon={<Pencil />} onClick={() => setEditing(true)}>Alterar condições</Button> : undefined} />
       <div className="ct-body">
         {!d ? (

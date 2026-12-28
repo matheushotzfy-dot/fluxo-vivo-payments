@@ -61,7 +61,7 @@ describe("regras da retenção de saldo", () => {
     const d = parseReserve({ global: { general_pct: "10", general_days: 30, pix_pct: null }, sellers: [{ user_id: "u1", name: "", email: null, general_pct: 0, general_days: 30 }, { name: "sem id" }], kept_count: 3, held_total: "12.5", seller: { own: true, origin: "kept", rule: { general_pct: 5, general_days: 7 } } });
     expect(d.global.general_pct).toBe(10);
     expect(d.sellers).toHaveLength(1);
-    expect(d.sellers[0].name).toBe("Seller");
+    expect(d.sellers[0].name).toBe("Gateway");
     expect(d.heldTotal).toBe(12.5);
     expect(d.seller).toMatchObject({ own: true, origin: "kept" });
   });
@@ -72,7 +72,7 @@ describe("regras da retenção de saldo", () => {
     expect(describeReserveHistory({ id: "2", action: "reserve_clear", created_at: "", admin: null, seller: "Marina", entity_id: "u2", details: { to: NO_RESERVE } }).title).toBe("Regra própria removida de Marina");
   });
 
-  it("para o seller, a retenção do cartão só aparece se durar mais que o prazo de liberação", () => {
+  it("para a gateway, a retenção do cartão só aparece se durar mais que o prazo de liberação", () => {
     const my = parseMyReserve({ pix: { pct: 5, days: 14 }, credit_card: { pct: 20, days: 7 }, boleto: { pct: 0, days: 30 }, card_release_days: 7 });
     expect(sellerHold(my, "pix")).toMatchObject({ active: true, pct: 5, days: 14 });
     expect(sellerHold(my, "card").active).toBe(false);

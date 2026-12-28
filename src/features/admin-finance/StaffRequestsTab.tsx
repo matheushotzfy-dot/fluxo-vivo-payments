@@ -14,8 +14,8 @@ import { CreatePartnerCard } from "./CreatePartnerCard";
 import "./staffRequests.css";
 
 export const STAFF_KIND_LABEL: Record<string, string> = {
-  acquirer_change: "Trocar adquirente de seller", acquirer_toggle: "Ligar/desligar adquirente", fee_change: "Mudança de taxa",
-  seller_freeze: "Congelar seller", platform_setting: "Configuração da plataforma", other: "Outro",
+  acquirer_change: "Trocar adquirente de gateway", acquirer_toggle: "Ligar/desligar adquirente", fee_change: "Mudança de taxa",
+  seller_freeze: "Congelar gateway", platform_setting: "Configuração da plataforma", other: "Outro",
 };
 const ROLE: Record<string, string> = { partner: "Sócio", manager: "Gerente" };
 /** Só estes tipos são executados pelo banco quando o dono aprova (admin_decide_staff_action). Os outros só registram a decisão. */
@@ -133,7 +133,7 @@ export default function StaffRequestsTab({ profiles }: { profiles: Tables<"profi
                       <StatusTag tone={tone} live={r.status === "pending"}>{r.status === "approved" ? "Aprovado" : r.status === "rejected" ? "Recusado" : "Pendente"}</StatusTag>
                     </header>
                     <dl className="sreq-facts">
-                      {(r.target_seller_id || payloadEmail) && <div><dt>Seller</dt><dd>{sellerLabel(r.target_seller_id, payloadEmail)}</dd></div>}
+                      {(r.target_seller_id || payloadEmail) && <div><dt>Gateway</dt><dd>{sellerLabel(r.target_seller_id, payloadEmail)}</dd></div>}
                       {r.target_acquirer_id && <div><dt>Adquirente</dt><dd>{acqs.data?.find((a) => a.id === r.target_acquirer_id)?.name ?? "Adquirente sem nome carregado"}</dd></div>}
                       <div className="sreq-wide"><dt>Motivo</dt><dd>{r.reason}</dd></div>
                       {r.decision_note && <div className="sreq-wide"><dt>Sua decisão</dt><dd>{r.decision_note}</dd></div>}

@@ -20,7 +20,7 @@ import "./notifications.css";
 
 /** Avisos para os sellers e tudo o que o sistema avisou a eles. Só administrador. */
 export default function NotificationsCenter({ isAdmin = true }: { isAdmin?: boolean }) {
-  if (!isAdmin) return <CnRoot area="admin"><Card pad><EmptyState title="Os avisos aos sellers são do administrador" text="Peça ao administrador para mandar um aviso." /></Card></CnRoot>;
+  if (!isAdmin) return <CnRoot area="admin"><Card pad><EmptyState title="Os avisos às gateways são do administrador" text="Peça ao administrador para mandar um aviso." /></Card></CnRoot>;
   return <CnRoot area="admin"><Center /></CnRoot>;
 }
 
@@ -84,7 +84,7 @@ function Center() {
   const empty = filtersActive
     ? { title: "Nada por aqui", text: "Nenhuma notificação bate com esses filtros.", actions: <Button size="sm" onClick={clear}>Limpar filtros</Button> }
     : view === "avisos"
-      ? { title: "Nenhum aviso enviado ainda", text: "Quando você mandar um aviso aos sellers, ele aparece aqui com quem já leu.", actions: <Button size="sm" variant="soft" icon={<Send />} onClick={() => setComposing(true)}>Escrever o primeiro aviso</Button> }
+      ? { title: "Nenhum aviso enviado ainda", text: "Quando você mandar um aviso às gateways, ele aparece aqui com quem já leu.", actions: <Button size="sm" variant="soft" icon={<Send />} onClick={() => setComposing(true)}>Escrever o primeiro aviso</Button> }
       : { title: "Nenhuma notificação guardada", text: "As notificações automáticas e os avisos aparecem aqui assim que alguém receber a primeira." };
   const readRecent = prog ? Math.max(0, prog.read - prog.read_old) : 0;
 
@@ -107,7 +107,7 @@ function Center() {
 
       <Card className="nt-board">
         <Toolbar end={<>
-          <SearchInput label="Buscar notificações" placeholder={view === "avisos" ? "Título ou texto do aviso" : "Texto, nome ou e-mail do seller"} value={search}
+          <SearchInput label="Buscar notificações" placeholder={view === "avisos" ? "Título ou texto do aviso" : "Texto, nome ou e-mail da gateway"} value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
           {filtersActive && <Button variant="ghost" icon={<X />} onClick={clear}>Limpar filtros</Button>}
         </>}>
@@ -115,7 +115,7 @@ function Center() {
         </Toolbar>
         <p className="cn-hint nt-lead">
           {view === "avisos"
-            ? "Cada aviso vira uma notificação na caixa de cada seller que o recebeu. Um aviso recolhido some de todas as caixas."
+            ? "Cada aviso vira uma notificação na caixa de cada gateway que o recebeu. Um aviso recolhido some de todas as caixas."
             : "Aqui estão também as notificações automáticas (venda aprovada, saque, análise de cadastro, disputa) de todas as contas, só para consulta."}
         </p>
         {view === "todas" && (
@@ -151,7 +151,7 @@ function Center() {
             <p className="cn-small cn-muted">
               {prog
                 ? <>Cada venda, saque e análise vira uma notificação. Hoje são {prog.total.toLocaleString("pt-BR")}, ocupando {sizeLabel(prog.size_bytes)}{prog.oldest ? `, a mais antiga de ${dayLabel(prog.oldest)}` : ""}. Nada é apagado sozinho: {prog.read_old.toLocaleString("pt-BR")} já foram lidas há mais de 30 dias. As que o seller ainda não abriu nunca são apagadas aqui.</>
-                : "As notificações já lidas podem ser apagadas daqui. As que o seller ainda não abriu ficam."}
+                : "As notificações já lidas podem ser apagadas daqui. As que a gateway ainda não abriu ficam."}
             </p>
           </div>
           <Button variant="danger-quiet" icon={<Trash2 />} disabled={!prog || prog.read === 0} onClick={() => setCleaning(true)}

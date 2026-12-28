@@ -18,7 +18,7 @@ export function SaleSummary({ sale, onClear }: { sale: SaleHit; onClear?: () => 
       <div className="dsp-pick-main">
         <p className="dsp-pick-who">{who}</p>
         {sale.customer_name && sale.customer_email && <p>{sale.customer_email}</p>}
-        <p>{sale.product_name || "Produto"}, {sale.seller_name || "Seller"}</p>
+        <p>{sale.product_name || "Produto"}, {sale.seller_name || "Gateway"}</p>
         <p><b className="cn-num">{brl(sale.amount)}</b> no {methodLabel(sale.payment_method)}, {dateLabel(sale.created_at)}, venda {shortId(sale.id)}</p>
         {sale.refunded_amount > 0 && <p>Já reembolsado: {brl(sale.refunded_amount)}. Ainda pode: {brl(remainingOf(sale))}.</p>}
       </div>
@@ -72,7 +72,7 @@ export function SalePicker({ value, onChange, mode }: { value: SaleHit | null; o
                   <Avatar shape="soft" size="sm" name={who} />
                   <span className="dsp-hit-main">
                     <span className="dsp-hit-top"><span className="dsp-hit-who">{who}</span><b className="cn-num">{brl(s.amount)}</b></span>
-                    <span className="dsp-hit-sub">{s.customer_email}, {s.product_name || "Produto"}, {s.seller_name || "Seller"}</span>
+                    <span className="dsp-hit-sub">{s.customer_email}, {s.product_name || "Produto"}, {s.seller_name || "Gateway"}</span>
                     <span className="dsp-hit-sub">{methodLabel(s.payment_method)}, {dateLabel(s.created_at)}, venda {shortId(s.id)}</span>
                     {blocked && <span className="dsp-hit-blocked">{blocked}</span>}
                   </span>

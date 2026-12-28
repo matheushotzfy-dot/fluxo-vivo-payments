@@ -114,7 +114,7 @@ export function parseTxPage(raw: unknown): StaffTxPage {
     rows: (Array.isArray(o.rows) ? o.rows : []).flatMap((t) => {
       if (!isObj(t) || !str(t.id)) return [];
       return [{ id: String(t.id), amount: num(t.amount), net: num(t.net_amount), status: str(t.status) ?? "pending", method: str(t.payment_method),
-        customer: str(t.customer_name), createdAt: str(t.created_at) ?? "", seller: str(t.seller_name) ?? str(t.seller_email) ?? "Seller" }];
+        customer: str(t.customer_name), createdAt: str(t.created_at) ?? "", seller: str(t.seller_name) ?? str(t.seller_email) ?? "Gateway" }];
     }),
     total: num(o.total), page: Math.max(1, num(o.page) || 1), pageSize: num(o.page_size) || 25,
   };
@@ -137,8 +137,8 @@ export const DISPUTE_TYPE: Record<string, string> = { medpix: "MED Pix", pre_med
 export function disputeStatus(s: string): { label: string; tone: "success" | "warning" | "destructive" | "neutral" } {
   if (s === "open") return { label: "Aberta", tone: "warning" };
   if (s === "in_review") return { label: "Em análise", tone: "warning" };
-  if (s === "resolved_seller" || s === "won") return { label: "A favor do seller", tone: "success" };
-  if (s === "resolved_buyer" || s === "lost") return { label: "Contra o seller", tone: "destructive" };
+  if (s === "resolved_seller" || s === "won") return { label: "A favor da gateway", tone: "success" };
+  if (s === "resolved_buyer" || s === "lost") return { label: "Contra a gateway", tone: "destructive" };
   return { label: "Encerrada", tone: "neutral" };
 }
 
@@ -211,12 +211,12 @@ export function staffError(err: unknown): string {
   if (/authorization and reason required/i.test(raw)) return "Explique o motivo em pelo menos 5 caracteres.";
   if (/insufficient_commission_balance/i.test(raw)) return "O valor passa da comissão disponível.";
   if (/invalid_payout_amount/i.test(raw)) return "Valor de pagamento inválido.";
-  if (/fora da sua carteira/i.test(raw)) return "Esse seller não está na sua carteira.";
+  if (/fora da sua carteira/i.test(raw)) return "Essa gateway não está na sua carteira.";
   if (/motivo com 5 a 1000/i.test(raw)) return "Explique o motivo com 5 a 1000 caracteres.";
   if (/muitos pedidos/i.test(raw)) return "Muitos pedidos em sequência. Espere um pouco.";
   if (/sem permissão para enviar pedidos/i.test(raw)) return "Sua conta não envia pedidos ao dono.";
   if (/adquirente inválida/i.test(raw)) return "Escolha uma adquirente válida.";
-  if (/informe o seller|seller não encontrado/i.test(raw)) return "Escolha o seller.";
+  if (/informe o seller|seller não encontrado/i.test(raw)) return "Escolha a gateway.";
   if (/permission required|access denied|not authorized|row-level security|permission denied/i.test(raw)) return "Sua conta não tem permissão para isso.";
   if (/invalid period/i.test(raw)) return "Período inválido. Escolha até 366 dias.";
   if (/fetch|network|timeout/i.test(raw)) return "Sem conexão. Tente de novo.";

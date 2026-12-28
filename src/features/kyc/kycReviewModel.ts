@@ -50,7 +50,7 @@ export const MAX_REASON = 500;
 
 export function reasonProblem(raw: string): string | null {
   const r = raw.trim();
-  if (r.length < MIN_REASON) return `Explique o motivo em pelo menos ${MIN_REASON} caracteres. O seller lê esse texto.`;
+  if (r.length < MIN_REASON) return `Explique o motivo em pelo menos ${MIN_REASON} caracteres. A gateway lê esse texto.`;
   if (r.length > MAX_REASON) return `Use no máximo ${MAX_REASON} caracteres.`;
   return null;
 }

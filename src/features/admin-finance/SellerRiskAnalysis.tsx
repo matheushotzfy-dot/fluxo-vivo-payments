@@ -27,7 +27,7 @@ const SEVERITY: Record<string, { label: string; tone: "coral" | "amber" | "slate
 
 /** Valida seller e período antes de gastar uma chamada de IA. */
 export function validateAnalysis(seller: string, from: string, to: string): { error: string | null; s: string; e: string } {
-  if (!seller) return { error: "Escolha um seller para analisar.", s: "", e: "" };
+  if (!seller) return { error: "Escolha uma gateway para analisar.", s: "", e: "" };
   const r = resolveRange(from, to);
   // O limite da IA (1 ano) é menor que o das métricas; vale a mensagem dele mesmo quando o período passa dos dois.
   const days = (Date.parse(`${to}T00:00:00-03:00`) - Date.parse(`${from}T00:00:00-03:00`)) / 86_400_000 + 1;
@@ -47,7 +47,7 @@ export function SellerRiskAnalysis({ profiles }: { profiles: Tables<"profiles">[
   const [failure, setFailure] = useState<string | null>(null);
 
   const check = validateAnalysis(seller, from, to);
-  const nameOf = (id: string) => { const p = profiles.find((x) => x.user_id === id); return p?.full_name || p?.email || "o seller"; };
+  const nameOf = (id: string) => { const p = profiles.find((x) => x.user_id === id); return p?.full_name || p?.email || "a gateway"; };
 
   const run = async () => {
     setTouched(true);
@@ -73,10 +73,10 @@ export function SellerRiskAnalysis({ profiles }: { profiles: Tables<"profiles">[
     <>
       <Rise d={0}>
         <Card>
-          <CardHead title="Análise de risco de um seller"
+          <CardHead title="Análise de risco de uma gateway"
             description="O servidor resume vendas, reembolsos, chargebacks, disputas e ajustes do período e a IA aponta riscos e próximas ações. Só números somados vão para a IA, sem dados pessoais de compradores. Cada análise fica registrada na auditoria." />
           <form className="afn-pad afn-ai-form" noValidate onSubmit={(e) => { e.preventDefault(); void run(); }}>
-            <Field label="Seller">{(c) => <SellerSelect id={c.id} profiles={profiles} value={seller} onChange={setSeller} aria-label="Seller" />}</Field>
+            <Field label="Gateway">{(c) => <SellerSelect id={c.id} profiles={profiles} value={seller} onChange={setSeller} aria-label="Gateway" />}</Field>
             <Field label="De">{(c) => <Input {...c} type="date" max={to || today} value={from} onChange={(e) => setFrom(e.target.value)} />}</Field>
             <Field label="Até">{(c) => <Input {...c} type="date" min={from} max={today} value={to} onChange={(e) => setTo(e.target.value)} />}</Field>
             <Button type="submit" variant="primary" icon={<Sparkles aria-hidden />} busy={loading}>{loading ? "Analisando…" : "Analisar com IA"}</Button>
@@ -102,7 +102,7 @@ export function SellerRiskAnalysis({ profiles }: { profiles: Tables<"profiles">[
                 <span className="afn-ai-meter" aria-hidden>{[1, 2, 3, 4].map((n) => <i key={n} data-on={n <= lvl.meter || undefined} />)}</span>
               </div>
               <p className="afn-ai-summary">{a.summary}</p>
-              <p className="afn-hero-foot">A IA pode errar. Confira os números no histórico e nas métricas do seller antes de agir.</p>
+              <p className="afn-hero-foot">A IA pode errar. Confira os números no histórico e nas métricas da gateway antes de agir.</p>
             </section>
           </Rise>
           <Rise d={2} className="cn-col-7 afn-stack">

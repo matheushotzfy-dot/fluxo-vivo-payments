@@ -38,7 +38,7 @@ export default function TransactionsSection({ range }: { range: { from: Date; to
 
   const columns: Column<Tx>[] = [
     { key: "buyer", header: "Comprador", primary: true, cell: (t) => <Cell lead={<Avatar shape="soft" name={t.customer ?? "?"} />} main={t.customer ?? "Comprador sem nome"} sub={dayTime(t.createdAt)} /> },
-    { key: "seller", header: "Seller", cell: (t) => <span className="stp-strong">{t.seller}</span> },
+    { key: "seller", header: "Gateway", cell: (t) => <span className="stp-strong">{t.seller}</span> },
     {
       key: "method", header: "Forma",
       cell: (t) => { const p = PAY[t.method as keyof typeof PAY]; return <span className="cn-pay">{p && <IconChip size="sm" tone={p.tone}><Icon name={p.icon} /></IconChip>}{methodLabel(t.method)}</span>; },
@@ -56,7 +56,7 @@ export default function TransactionsSection({ range }: { range: { from: Date; to
       <Card className="stp-card">
         <CardHead title={q.data ? `${q.data.total.toLocaleString("pt-BR")} ${q.data.total === 1 ? "cobrança no período" : "cobranças no período"}` : platform ? "Cobranças da sub" : "Cobranças da carteira"} />
         <Toolbar end={<>
-          <SearchInput className="stp-search" label="Buscar vendas" placeholder="Seller, comprador ou ID da venda" value={text} onChange={(e) => setText(e.target.value)} maxLength={100} />
+          <SearchInput className="stp-search" label="Buscar vendas" placeholder="Gateway, comprador ou ID da venda" value={text} onChange={(e) => setText(e.target.value)} maxLength={100} />
           {text && <Button variant="ghost" size="sm" icon={<X />} onClick={() => setText("")}>Limpar busca</Button>}
         </>} />
         {q.isError && !q.isFetching ? (

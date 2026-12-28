@@ -39,9 +39,9 @@ export default function AdminRiskComplianceTab() {
   const loading = ov.isPending;
 
   const heroStatus = !o ? (ov.isError ? { tone: "destructive" as const, label: "Não foi possível carregar" } : { tone: "neutral" as const, label: "Carregando…" })
-    : o.sellers_high > 0 ? { tone: "destructive" as const, label: plural(o.sellers_high, "seller em risco", "sellers em risco"), pulse: true }
+    : o.sellers_high > 0 ? { tone: "destructive" as const, label: plural(o.sellers_high, "gateway em risco", "gateways em risco"), pulse: true }
       : o.rules_total > 0 && o.rules_enabled < o.rules_total ? { tone: "warning" as const, label: `${o.rules_total - o.rules_enabled} de ${o.rules_total} regras desligadas` }
-        : { tone: "success" as const, label: "Nenhum seller em risco" };
+        : { tone: "success" as const, label: "Nenhuma gateway em risco" };
 
   const sections = [
     { value: "blacklist" as const, label: countLabel("Blacklist", o?.blacklist_active) },
@@ -76,7 +76,7 @@ export default function AdminRiskComplianceTab() {
           <MetricStrip className="cn-col-8" label="Resumo do anti-fraude" columns={3} items={[
             { label: "Blacklist", icon: <Ban />, tone: "coral", loading, value: n(o?.blacklist_active), foot: o ? "dados bloqueados" : waiting, onClick: () => setSection("blacklist") },
             { label: "Barradas hoje", icon: <ShieldAlert />, tone: "sky", loading, value: n(o?.blocked_today), foot: o ? "compras barradas" : waiting, onClick: () => setSection("trail") },
-            { label: "Sellers em risco", icon: <Radar />, tone: "amber", loading, featured: !!o && o.sellers_high > 0, value: n(o?.sellers_high), foot: o ? `acima de ${pct(RADAR_HIGH)} de chargeback` : waiting, onClick: () => setSection("radar") },
+            { label: "Gateways em risco", icon: <Radar />, tone: "amber", loading, featured: !!o && o.sellers_high > 0, value: n(o?.sellers_high), foot: o ? `acima de ${pct(RADAR_HIGH)} de chargeback` : waiting, onClick: () => setSection("radar") },
           ]} />
           <FeatureCard className="cn-col-4 afr-shield" title="Regras de velocidade" description="Limites que o servidor confere em cada tentativa de compra."
             figure={o ? o.rules_enabled : "—"} unit={o ? `/${o.rules_total}` : undefined}

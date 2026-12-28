@@ -18,17 +18,17 @@ export const typeLabel = (t: string) => TYPES.find((x) => x.value === t)?.label 
 
 /** Título e subtítulo da tela conforme o menu em que o admin entrou. */
 export const PAGE_COPY: Record<TypeFilter, { title: string; subtitle: string }> = {
-  all: { title: "Disputas e reembolsos", subtitle: "Todo valor contestado fica congelado no saldo do seller até você decidir." },
+  all: { title: "Disputas e reembolsos", subtitle: "Todo valor contestado fica congelado no saldo da gateway até você decidir." },
   medpix: { title: "MED Pix", subtitle: "Contestações de Pix feitas pelo comprador no banco. O valor fica congelado até a decisão." },
   pre_med_pix: { title: "Pré-MED", subtitle: "Avisos do banco antes do MED formal. O valor fica congelado até a decisão." },
   chargeback: { title: "Chargeback", subtitle: "Compras contestadas na operadora do cartão. O valor fica congelado até a decisão." },
-  refund: { title: "Reembolsos", subtitle: "Pedidos de devolução. Decidir contra o seller tira o valor do saldo dele." },
+  refund: { title: "Reembolsos", subtitle: "Pedidos de devolução. Decidir contra a gateway tira o valor do saldo dela." },
 };
 
 export const STATUS_PILLS: { value: StatusFilter; label: string }[] = [
   { value: "active", label: "Em aberto" },
-  { value: "seller", label: "A favor do seller" },
-  { value: "buyer", label: "Contra o seller" },
+  { value: "seller", label: "A favor da gateway" },
+  { value: "buyer", label: "Contra a gateway" },
   { value: "all", label: "Todas" },
 ];
 
@@ -59,7 +59,7 @@ export interface DisputesPage { items: DisputeItem[]; total: number; summary: Di
 function parseItem(r: Record<string, unknown>): DisputeItem {
   return {
     id: str(r.id), transaction_id: str(r.transaction_id), seller_user_id: str(r.seller_user_id),
-    seller_name: str(r.seller_name) || str(r.seller_email) || "Seller sem nome", seller_email: strOrNull(r.seller_email),
+    seller_name: str(r.seller_name) || str(r.seller_email) || "Gateway sem nome", seller_email: strOrNull(r.seller_email),
     type: str(r.type), status: str(r.status), reason: str(r.reason), amount: num(r.amount),
     buyer_name: strOrNull(r.buyer_name), buyer_email: strOrNull(r.buyer_email),
     created_at: str(r.created_at), response_deadline: strOrNull(r.response_deadline),
@@ -93,9 +93,9 @@ export function parseEvents(raw: unknown): DisputeEvent[] {
 const EVENT_LABEL: Record<string, string> = {
   opened: "Disputa aberta",
   in_review: "Movida para análise",
-  seller_responded: "Seller enviou a defesa",
-  won_by_seller: "Decidida a favor do seller",
-  lost_by_seller: "Decidida contra o seller",
+  seller_responded: "Gateway enviou a defesa",
+  won_by_seller: "Decidida a favor da gateway",
+  lost_by_seller: "Decidida contra a gateway",
 };
 export const eventLabel = (e: string) => EVENT_LABEL[e] ?? "Outra atualização";
 
@@ -120,8 +120,8 @@ export type Tone = "success" | "warning" | "info" | "neutral" | "destructive";
 export const isActive = (d: Pick<DisputeItem, "status">) => d.status === "open" || d.status === "in_review";
 
 export function statusInfo(d: Pick<DisputeItem, "status" | "seller_response">): { label: string; tone: Tone } {
-  if (d.status === "resolved_seller") return { label: "A favor do seller", tone: "success" };
-  if (d.status === "resolved_buyer") return { label: "Contra o seller", tone: "destructive" };
+  if (d.status === "resolved_seller") return { label: "A favor da gateway", tone: "success" };
+  if (d.status === "resolved_buyer") return { label: "Contra a gateway", tone: "destructive" };
   if (d.status === "in_review") return { label: "Em análise", tone: "info" };
   if (d.status === "open") return d.seller_response ? { label: "Defesa recebida", tone: "info" } : { label: "Aguardando defesa", tone: "warning" };
   return { label: "Encerrada", tone: "neutral" };
@@ -215,9 +215,9 @@ export function checkDecision(outcome: "seller" | "buyer", note: string, fee: nu
 
 /** Texto do que a decisão provoca no saldo do seller — mostrado antes de confirmar. */
 export function decisionEffect(outcome: "seller" | "buyer", d: Pick<DisputeItem, "held_amount" | "type">, fee: number, fmt: (n: number) => string): string {
-  if (outcome === "seller") return `O seller ganha: ${fmt(d.held_amount)} voltam para o saldo dele e a venda volta a ser aprovada.`;
+  if (outcome === "seller") return `A gateway ganha: ${fmt(d.held_amount)} voltam para o saldo dela e a venda volta a ser aprovada.`;
   const feeText = fee > 0 ? ` e uma taxa de ${fmt(fee)} é debitada` : "";
-  return `O seller perde: ${fmt(d.held_amount)} deixam o saldo dele${feeText}. A venda vira chargeback e as comissões de quem participou dela são estornadas.`;
+  return `A gateway perde: ${fmt(d.held_amount)} deixam o saldo dela${feeText}. A venda vira chargeback e as comissões de quem participou dela são estornadas.`;
 }
 
 /** Tipo que serve para a venda escolhida (Pix → MED Pix, cartão → chargeback, o resto → reembolso). Mantém o atual se já combina. */

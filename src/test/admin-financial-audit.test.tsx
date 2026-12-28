@@ -32,7 +32,7 @@ vi.mock("@/features/admin-finance/useSensitiveConfirm", () => ({
   useSensitiveConfirm: () => ({ confirm: (d: string, a: () => Promise<void>) => { confirmSpy(d); void a(); }, dialog: null }),
 }));
 vi.mock("@/features/admin-finance/SellerSelect", () => ({
-  SellerSelect: ({ value, onChange }: { value: string; onChange: (v: string) => void }) => <input aria-label="Seller" value={value} onChange={(e) => onChange(e.target.value)} />,
+  SellerSelect: ({ value, onChange }: { value: string; onChange: (v: string) => void }) => <input aria-label="Gateway" value={value} onChange={(e) => onChange(e.target.value)} />,
 }));
 
 import { toast } from "sonner";
@@ -62,8 +62,8 @@ describe("auditModel", () => {
     expect(csv.split("\r\n")).toHaveLength(2);
   });
   it("página inesperada vira erro", () => { expect(() => parseAuditPage({})).toThrow(); });
-  it("análise por IA valida seller e período antes de chamar", () => {
-    expect(validateAnalysis("", "2026-11-01", "2026-11-20").error).toContain("seller");
+  it("análise por IA valida gateway e período antes de chamar", () => {
+    expect(validateAnalysis("", "2026-11-01", "2026-11-20").error).toContain("gateway");
     expect(validateAnalysis("s1", "2026-11-20", "2026-11-01").error).toContain("final");
     expect(validateAnalysis("s1", "2025-01-01", "2026-11-20").error).toContain("1 ano");
     expect(validateAnalysis("s1", "2026-11-01", "2026-11-20").error).toBeNull();
@@ -159,17 +159,17 @@ describe("Histórico", () => {
 });
 
 describe("Análise de risco por IA", () => {
-  it("sem seller mostra o aviso e não chama a IA", async () => {
+  it("sem gateway mostra o aviso e não chama a IA", async () => {
     renderTab(); goto("Análise de risco por IA");
     fireEvent.click(screen.getByRole("button", { name: "Analisar com IA" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Escolha um seller para analisar.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Escolha uma gateway para analisar.");
     expect(invoke).not.toHaveBeenCalled();
   });
 
-  it("envia o período de Brasília e mostra a análise com o nome do seller", async () => {
+  it("envia o período de Brasília e mostra a análise com o nome da gateway", async () => {
     invoke.mockResolvedValue({ data: { success: true, analysis: { risk_level: "high", summary: "Resumo da IA.", risks: [{ title: "Chargeback alto", detail: "2,4%", severity: "high" }], next_actions: [{ priority: 1, action: "Pedir defesa", reason: "Prazo curto" }] } }, error: null });
     renderTab(); goto("Análise de risco por IA");
-    fireEvent.change(screen.getByLabelText("Seller"), { target: { value: "s1" } });
+    fireEvent.change(screen.getByLabelText("Gateway"), { target: { value: "s1" } });
     fireEvent.click(screen.getByRole("button", { name: "Analisar com IA" }));
     expect(await screen.findByText("Análise de Marina Duarte")).toBeTruthy();
     expect(screen.getByText("Risco alto")).toBeTruthy();
@@ -182,7 +182,7 @@ describe("Análise de risco por IA", () => {
   it("falha da IA mostra o motivo no lugar e não deixa análise antiga", async () => {
     invoke.mockResolvedValue({ data: { success: false, error: "Créditos de IA esgotados." }, error: { message: "x" } });
     renderTab(); goto("Análise de risco por IA");
-    fireEvent.change(screen.getByLabelText("Seller"), { target: { value: "s1" } });
+    fireEvent.change(screen.getByLabelText("Gateway"), { target: { value: "s1" } });
     fireEvent.click(screen.getByRole("button", { name: "Analisar com IA" }));
     expect(await screen.findByText("Créditos de IA esgotados.")).toBeTruthy();
     expect(screen.queryByText("Análise de Marina Duarte")).toBeNull();

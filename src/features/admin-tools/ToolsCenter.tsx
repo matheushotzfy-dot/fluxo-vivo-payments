@@ -61,7 +61,7 @@ function Center({ dateRange }: { dateRange: Period }) {
         { label: "Saques", icon: <Landmark />, tone: wd?.paused ? "coral" : "teal", loading: q.isPending,
           value: loaded && wd ? (wd.paused ? SWITCH_COPY.withdrawals.pausedWord : SWITCH_COPY.withdrawals.openWord) : "—",
           foot: loaded ? (wd?.paused ? "novos pedidos bloqueados" : "pedidos liberados") : pending },
-        { label: "Notas", icon: <StickyNote />, tone: "amber", loading: q.isPending, value: n(data?.program.notes ?? 0), foot: loaded ? "sobre sellers, só a equipe vê" : pending },
+        { label: "Notas", icon: <StickyNote />, tone: "amber", loading: q.isPending, value: n(data?.program.notes ?? 0), foot: loaded ? "sobre gateways, só a equipe vê" : pending },
         { label: "Exportações", icon: <Download />, tone: "blue", loading: q.isPending, value: n(data?.program.exports30d ?? 0), foot: loaded ? "nos últimos 30 dias" : pending },
       ]} />
 
@@ -82,7 +82,7 @@ function Center({ dateRange }: { dateRange: Period }) {
               <div className="tl-body"><ExportPanel period={dateRange} /></div>
             </Card>
             <Card className="tl-card">
-              <CardHead title="Notas sobre sellers" description="Só a equipe vê. Não se edita nem se apaga." />
+              <CardHead title="Notas sobre gateways" description="Só a equipe vê. Não se edita nem se apaga." />
               <div className="tl-body"><NotesPanel /></div>
             </Card>
           </div>

@@ -130,12 +130,12 @@ describe("modelo da análise de verificação", () => {
     expect(formatBytes(1_572_864)).toBe("1,5 MB");
   });
 
-  it("exige motivo que o seller entenda e traduz os erros do servidor", () => {
+  it("exige motivo que a gateway entenda e traduz os erros do servidor", () => {
     expect(reasonProblem("abc")).toMatch(/pelo menos 5/);
     expect(reasonProblem("   ilegível   ")).toBeNull();
     expect(reasonProblem("x".repeat(501))).toMatch(/500/);
     expect(reviewActionError({ message: "reautenticação necessária: confirme sua senha" })).toBe("Confirme sua senha para continuar.");
-    expect(reviewActionError({ message: "Seller not pending review" })).toMatch(/não está mais esperando/);
+    expect(reviewActionError({ message: "Gateway not pending review" })).toMatch(/não está mais esperando/);
     expect(reviewActionError({ message: "Access denied" })).toMatch(/permissão/);
     expect(reviewActionError({ message: "KYC decision not applied" })).toMatch(/não foi aplicada/);
     expect(reviewActionError({ message: "rate limit exceeded" })).toMatch(/Espere/);
@@ -211,13 +211,13 @@ describe("Verificações do admin", () => {
     wrap(<KycCenter />);
     const dlg = await openSeller("Juliana Prado");
     fireEvent.click(await within(dlg).findByRole("button", { name: "Reprovar" }));
-    fireEvent.click(within(dlg).getByRole("button", { name: "Reprovar e avisar o seller" }));
+    fireEvent.click(within(dlg).getByRole("button", { name: "Reprovar e avisar a gateway" }));
     expect(await within(dlg).findByRole("alert")).toHaveTextContent(/pelo menos 5/);
     expect(calls("admin_reject_kyc")).toHaveLength(0);
     fireEvent.click(within(dlg).getByRole("button", { name: /A foto do documento está ilegível ou cortada/ }));
-    fireEvent.click(within(dlg).getByRole("button", { name: "Reprovar e avisar o seller" }));
+    fireEvent.click(within(dlg).getByRole("button", { name: "Reprovar e avisar a gateway" }));
     await waitFor(() => expect(calls("admin_reject_kyc")).toEqual([{ _user_id: S1, _reason: expect.stringMatching(/^A foto do documento está ilegível ou cortada\. Envie uma foto nítida/) }]));
-    expect(toast.success).toHaveBeenCalledWith("Verificação reprovada. O seller recebeu o motivo.");
+    expect(toast.success).toHaveBeenCalledWith("Verificação reprovada. A gateway recebeu o motivo.");
     await waitFor(() => expect(calls("get_kyc_review").map((c) => c._seller)).toContain(S2));
   });
 
@@ -233,7 +233,7 @@ describe("Verificações do admin", () => {
     await waitFor(() => expect(calls("admin_approve_seller_with_manager")).toHaveLength(2));
     expect(confirmSpy).toHaveBeenCalledWith(expect.stringContaining("Juliana Prado"));
     expect(calls("admin_approve_seller_with_manager")[1]).toEqual({ _seller: S1, _manager: null });
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Verificação aprovada. O seller foi avisado."));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Verificação aprovada. A gateway foi avisada."));
   });
 
   it("cancelar a senha devolve os botões sem aprovar", async () => {
@@ -250,7 +250,7 @@ describe("Verificações do admin", () => {
   });
 
   it("erro do servidor na decisão aparece dentro da ficha", async () => {
-    handlers.admin_approve_seller_with_manager = () => ({ data: null, error: { message: "seller not found" } });
+    handlers.admin_approve_seller_with_manager = () => ({ data: null, error: { message: "gateway not found" } });
     wrap(<KycCenter />);
     const dlg = await openSeller("Juliana Prado");
     fireEvent.click(await within(dlg).findByRole("button", { name: "Aprovar verificação" }));

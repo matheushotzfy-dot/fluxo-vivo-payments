@@ -66,21 +66,21 @@ function AnalyticsContent({ dateRange, fmtCurrency: money }: Props) {
           <Metric label="Vendas pagas" value={String(metrics.summary.sales)} subtitle={`${metrics.summary.attempts} tentativas no período`} icon={<Receipt />} tone="sky" />
           <Metric label="Ticket médio" value={money(metrics.summary.sales ? metrics.summary.gross / metrics.summary.sales : 0)} subtitle="Volume ÷ vendas pagas" icon={<Icon name="tag" />} tone="navy" />
           <Metric label="Conversão geral" value={`${ratio(metrics.summary.sales, metrics.summary.attempts).toFixed(1)}%`} subtitle="Pagas ÷ tentativas; não visitas" icon={<Percent />} tone="teal" />
-          <Metric label="Taxas arrecadadas" value={money(metrics.summary.fees)} subtitle="Cobradas dos sellers nas vendas pagas" icon={<Coins />} tone="blue" />
+          <Metric label="Taxas arrecadadas" value={money(metrics.summary.fees)} subtitle="Cobradas das gateways nas vendas pagas" icon={<Coins />} tone="blue" />
           <Metric label="Custo das adquirentes" value={money(metrics.summary.acquirer)} subtitle="O que as adquirentes cobraram" icon={<Landmark />} tone="navy" />
           <Metric label="Resultado líquido de taxas" value={money(metrics.summary.profit)} subtitle="Não inclui despesas e impostos" icon={<CircleDollarSign />} tone="teal" />
           <Metric label="Recusas e expirações" value={String(data.summary.failed_transactions)} subtitle={`${data.summary.pending_transactions} tentativas ainda pendentes`} icon={<XCircle />} tone="amber" alert="warn" />
         </Tiles>
       </Section>
-      <Section title={<span className="flex items-center gap-2.5"><IconChip tone="sky" size="sm"><Users /></IconChip>Sellers e clientes</span>}>
+      <Section title={<span className="flex items-center gap-2.5"><IconChip tone="sky" size="sm"><Users /></IconChip>Gateways e clientes</span>}>
         <Tiles cols={4}>
-          <Metric label="Sellers cadastrados" value={String(data.summary.registered_sellers)} subtitle="Base atual, excluindo equipe" icon={<Icon name="user" />} tone="blue" />
+          <Metric label="Gateways cadastradas" value={String(data.summary.registered_sellers)} subtitle="Base atual, excluindo equipe" icon={<Icon name="user" />} tone="blue" />
           <Metric label="Contas ativas" value={String(data.summary.active_sellers)} subtitle="Aprovadas/ativas e não congeladas" icon={<UserCheck />} tone="teal" />
-          <Metric label="Sellers vendendo hoje" value={String(data.summary.selling_today)} subtitle="Hoje em Brasília, independente do filtro" icon={<Icon name="bag" />} tone="sky" />
-          <Metric label="Sellers vendendo no período" value={String(data.summary.selling_sellers)} subtitle="Ao menos uma venda paga" icon={<TrendingUp />} tone="navy" />
+          <Metric label="Gateways vendendo hoje" value={String(data.summary.selling_today)} subtitle="Hoje em Brasília, independente do filtro" icon={<Icon name="bag" />} tone="sky" />
+          <Metric label="Gateways vendendo no período" value={String(data.summary.selling_sellers)} subtitle="Ao menos uma venda paga" icon={<TrendingUp />} tone="navy" />
           <Metric label="Clientes únicos" value={String(data.summary.clients)} subtitle="E-mails distintos em vendas pagas" icon={<Users />} tone="blue" />
           <Metric label="Clientes recorrentes" value={String(data.summary.repeat_clients)} subtitle={`${ratio(data.summary.repeat_clients, data.summary.clients).toFixed(1)}% compraram mais de uma vez no período`} icon={<Repeat2 />} tone="teal" />
-          <Metric label="Novos cadastros" value={String(data.summary.new_registrations)} subtitle="Contas de sellers criadas no período" icon={<UserPlus />} tone="sky" />
+          <Metric label="Novos cadastros" value={String(data.summary.new_registrations)} subtitle="Contas de gateways criadas no período" icon={<UserPlus />} tone="sky" />
           <Metric label="Vendas sem identificação" value={String(data.summary.unidentified_sales)} subtitle="Sem e-mail; fora da contagem de clientes" icon={<UserX />} tone="amber" alert="warn" />
         </Tiles>
       </Section>
@@ -100,7 +100,7 @@ function AnalyticsContent({ dateRange, fmtCurrency: money }: Props) {
           <Card pad>
             <ul className="adx-pend">
               {[
-                { k: "r", label: "Reembolsos aguardando aprovação", n: data.operations.pending_refunds, sub: `${money(data.operations.refunds_reserved)} já descontados dos sellers`, icon: <Undo2 />, tone: "amber" as ChipTone },
+                { k: "r", label: "Reembolsos aguardando aprovação", n: data.operations.pending_refunds, sub: `${money(data.operations.refunds_reserved)} já descontados das gateways`, icon: <Undo2 />, tone: "amber" as ChipTone },
                 { k: "w", label: "Saques pendentes ou em processamento", n: data.operations.pending_withdrawals, sub: money(data.operations.withdrawal_amount), icon: <Icon name="withdraw" />, tone: "blue" as ChipTone },
                 { k: "m", label: "MED PIX em análise", n: data.operations.open_med, sub: "Contestações abertas", icon: <AlertTriangle />, tone: "coral" as ChipTone },
                 { k: "k", label: "KYC pendente", n: data.operations.kyc_pending, sub: "Cadastros esperando a verificação", icon: <IdCard />, tone: "sky" as ChipTone },

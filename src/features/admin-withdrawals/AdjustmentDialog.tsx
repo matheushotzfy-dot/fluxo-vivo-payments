@@ -33,7 +33,7 @@ export function AdjustmentDialog({ open, onOpenChange, profiles, onApplied }: { 
     setError("");
     const v = parseAmount(amount) ?? 0;
     const who = profiles.find((p) => p.user_id === userId);
-    const name = who?.full_name || who?.email || "o seller";
+    const name = who?.full_name || who?.email || "a gateway";
     confirm(`${type === "credit" ? "Creditar" : "Debitar"} ${formatBRL(v)} ${type === "credit" ? "no saldo de" : "do saldo de"} ${name}. Fica registrado na auditoria e não dá para desfazer.`, async () => {
       const { error: rpcError } = await supabase.rpc("admin_request_balance_adjustment", { _user_id: userId, _type: type, _amount: v, _reason: reason.trim() });
       if (rpcError) { setError(rpcErrorMessage(rpcError)); return; }
@@ -45,7 +45,7 @@ export function AdjustmentDialog({ open, onOpenChange, profiles, onApplied }: { 
   return (
     <>
       <Dialog open={open} onOpenChange={close} size="md" title="Ajuste manual de saldo"
-        description="Soma ou tira dinheiro do saldo de um seller. Cada ajuste pede a sua senha e fica na auditoria."
+        description="Soma ou tira dinheiro do saldo de uma gateway. Cada ajuste pede a sua senha e fica na auditoria."
         error={error || undefined}
         onSubmit={(e) => { e.preventDefault(); submit(); }}
         footerLead={value && value > 0 ? `${type === "credit" ? "Entra" : "Sai"} ${formatBRL(value)}` : undefined}
@@ -53,7 +53,7 @@ export function AdjustmentDialog({ open, onOpenChange, profiles, onApplied }: { 
           <Button variant="ghost" onClick={() => close(false)}>Cancelar</Button>
           <Button type="submit" variant="primary">Continuar</Button>
         </>}>
-        <Field label="Seller">{(c) => <SellerSelect {...c} profiles={profiles} value={userId} onChange={(v) => { setUserId(v); setError(""); }} />}</Field>
+        <Field label="Gateway">{(c) => <SellerSelect {...c} profiles={profiles} value={userId} onChange={(v) => { setUserId(v); setError(""); }} />}</Field>
         <Segmented<Kind> label="Tipo de ajuste" value={type} onChange={setType} items={[
           { value: "credit", label: <><Plus aria-hidden size={15} /> Crédito</> },
           { value: "debit", label: <><Minus aria-hidden size={15} /> Débito</> },

@@ -101,7 +101,7 @@ function Body({ id, name, confirm, onDecided }: {
     if (!error) { onDecided("approved"); return null; }
     if (!isRecentAuth(error)) return reviewActionError(error);
     return new Promise<string | null>((resolve) => {
-      confirm(`Aprovar a verificação de ${name}. O seller é avisado e passa a operar.`, async () => {
+      confirm(`Aprovar a verificação de ${name}. A gateway é avisada e passa a operar.`, async () => {
         const again = await approve();
         if (again.error) { resolve(reviewActionError(again.error)); return; }
         onDecided("approved");

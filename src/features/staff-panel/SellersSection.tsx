@@ -50,18 +50,18 @@ export function SellersSection({ data, loading, fetching, search, page, onSearch
     <div className="stp">
       <AdminPageHeader title="Gateways" subtitle={platform ? "Todas as gateways clientes da sub e quanto movimentaram no período. Abra uma gateway para ver a ficha e o que você pode fazer por ela." : "As gateways da sua carteira, desde quando, e quanto movimentaram no período. Abra uma gateway para ver a ficha e o que você pode fazer por ela."} />
       <Card className="stp-card">
-        <CardHead title={data ? `${int(data.metrics.sellers)} ${data.metrics.sellers === 1 ? "seller" : "sellers"} ${platform ? "na plataforma" : "na carteira"}` : platform ? "Sellers da plataforma" : "Sellers da carteira"}
+        <CardHead title={data ? `${int(data.metrics.sellers)} ${data.metrics.sellers === 1 ? "gateway" : "gateways"} ${platform ? "na plataforma" : "na carteira"}` : platform ? "Gateways da plataforma" : "Gateways da carteira"}
           action={fetching && !loading ? <Spinner label="Atualizando" /> : undefined} />
         <Toolbar end={<>
-          <SearchInput className="stp-search" label="Buscar sellers" placeholder="Nome, e-mail ou ID" value={text} onChange={(e) => setText(e.target.value)} maxLength={100} />
+          <SearchInput className="stp-search" label="Buscar gateways" placeholder="Nome, e-mail ou ID" value={text} onChange={(e) => setText(e.target.value)} maxLength={100} />
           {search && <Button variant="ghost" size="sm" icon={<X />} onClick={() => { setText(""); onSearch(""); }}>Limpar busca</Button>}
         </>} />
         {loading && !data ? <SkeletonRows rows={6} className="stp-pad" /> : rows.length === 0 ? (
-          <EmptyState className="stp-empty" title={search ? "Ninguém com essa busca" : platform ? "Nenhum seller cadastrado" : "Sua carteira está vazia"}
+          <EmptyState className="stp-empty" title={search ? "Ninguém com essa busca" : platform ? "Nenhuma gateway cadastrada" : "Sua carteira está vazia"}
             text={search ? "Confira o nome ou o e-mail." : platform ? "Quando alguém criar conta, aparece aqui." : "O dono é quem liga gateways a você. Quando ligar, elas aparecem aqui."} />
         ) : (
           <div aria-busy={fetching || undefined} className={fetching ? "stp-busy" : undefined}>
-            <DataTable caption={platform ? "Sellers da plataforma" : "Sellers da carteira"} columns={columns} rows={rows} rowKey={(s) => s.id} onRowClick={(s) => onOpen(s.id)} empty={{ title: "Nada por aqui" }} />
+            <DataTable caption={platform ? "Gateways da plataforma" : "Gateways da carteira"} columns={columns} rows={rows} rowKey={(s) => s.id} onRowClick={(s) => onOpen(s.id)} empty={{ title: "Nada por aqui" }} />
             <Pagination page={page} pageSize={data?.pageSize ?? 25} total={data?.total ?? 0} noun="gateways" onPageChange={onPage} busy={fetching} />
           </div>
         )}

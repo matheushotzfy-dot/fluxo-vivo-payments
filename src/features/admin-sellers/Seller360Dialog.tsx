@@ -8,7 +8,7 @@ export function Seller360Dialog({ seller, onClose }: { seller: { id: string; nam
   return (
     <Dialog open={!!seller} onOpenChange={(o) => { if (!o) onClose(); }} size="xl" className="sx-360-dialog"
       title={seller ? `Visão 360 de ${seller.name}` : "Visão 360"}
-      description="Saldo, vendas, disputas e saques desta conta. Ações e ajustes ficam na ficha completa, em Sellers.">
+      description="Saldo, vendas, disputas e saques desta conta. Ações e ajustes ficam na ficha completa, em Gateways.">
       {seller && <Suspense fallback={<SkeletonRows rows={6} />}><Seller360Panel userId={seller.id} /></Suspense>}
     </Dialog>
   );

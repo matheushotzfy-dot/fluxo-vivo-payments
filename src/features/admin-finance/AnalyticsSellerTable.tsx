@@ -17,16 +17,16 @@ export function AnalyticsSellerTable({ data, filters, onFilters, fmtCurrency: mo
   const pages = sellerPageCount(data.seller_count, data.page_size);
   const change = (next: Partial<AnalyticsFilters>) => onFilters({ ...filters, ...next, page: 0 });
   return <>
-    <PremiumPanel title={ranked ? "Ranking de sellers" : "Desempenho de cada seller"} description={`${data.seller_count.toLocaleString("pt-BR")} ${data.seller_count === 1 ? "conta" : "contas"} no período escolhido.`}>
+    <PremiumPanel title={ranked ? "Ranking de gateways" : "Desempenho de cada gateway"} description={`${data.seller_count.toLocaleString("pt-BR")} ${data.seller_count === 1 ? "conta" : "contas"} no período escolhido.`}>
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <form className="flex min-w-0 basis-full gap-2 sm:basis-0 sm:flex-1" onSubmit={event => { event.preventDefault(); change({ search: search.trim() }); }}>
-          <Input value={search} onChange={event => setSearch(event.target.value)} maxLength={120} aria-label="Buscar seller" placeholder="Nome, e-mail ou ID do seller" className="min-w-0" />
+          <Input value={search} onChange={event => setSearch(event.target.value)} maxLength={120} aria-label="Buscar gateway" placeholder="Nome, e-mail ou ID da gateway" className="min-w-0" />
           <Button type="submit" variant="outline" size="icon" aria-label="Aplicar busca"><Search className="h-4 w-4" /></Button>
         </form>
-        <Select value={filters.sort} onValueChange={value => change({ sort: value as AnalyticsSort })}><SelectTrigger className="w-[160px] max-w-full" aria-label="Ordenar sellers"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="volume">Maior volume</SelectItem><SelectItem value="sales">Mais vendas</SelectItem><SelectItem value="risk">Mais ocorrências</SelectItem>{!ranked && <SelectItem value="newest">Mais recentes</SelectItem>}</SelectContent></Select>
+        <Select value={filters.sort} onValueChange={value => change({ sort: value as AnalyticsSort })}><SelectTrigger className="w-[160px] max-w-full" aria-label="Ordenar gateways"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="volume">Maior volume</SelectItem><SelectItem value="sales">Mais vendas</SelectItem><SelectItem value="risk">Mais ocorrências</SelectItem>{!ranked && <SelectItem value="newest">Mais recentes</SelectItem>}</SelectContent></Select>
         <label className="flex items-center gap-2 whitespace-nowrap text-xs"><Checkbox checked={filters.sellingOnly} onCheckedChange={value => change({ sellingOnly: value === true })} />Só quem vendeu</label>
       </div>
-      <div className={premiumTable.wrapper}><table className={premiumTable.table}><thead><tr className={premiumTable.headRow}>{["Seller", "Situação", "Vendas", "Movimentado", "Conversão", "Taxas", "Resultado", "Disputas", "Ficha"].map(label => <th key={label} className={premiumTable.th}>{label}</th>)}</tr></thead><tbody>
+      <div className={premiumTable.wrapper}><table className={premiumTable.table}><thead><tr className={premiumTable.headRow}>{["Gateway", "Situação", "Vendas", "Movimentado", "Conversão", "Taxas", "Resultado", "Disputas", "Ficha"].map(label => <th key={label} className={premiumTable.th}>{label}</th>)}</tr></thead><tbody>
         {data.sellers.map((seller, index) => <tr key={seller.user_id} className={premiumTable.row}>
           <td className={premiumTable.td}><p className="max-w-[210px] truncate text-sm font-semibold" title={`${seller.name} (${seller.user_id})`}>{ranked && <span className="mr-2 tabular-nums text-primary">#{data.page * data.page_size + index + 1}</span>}{seller.name}</p><p className="max-w-[210px] truncate text-xs text-muted-foreground">{seller.email}</p></td>
           <td className={premiumTable.td}><span className="whitespace-nowrap text-xs">{seller.active ? "Ativa" : "Não ativa"}</span></td>
@@ -44,7 +44,7 @@ export function AnalyticsSellerTable({ data, filters, onFilters, fmtCurrency: mo
               </div>}</td>
           <td className={premiumTable.td}><Button variant="ghost" size="icon" aria-label={`Abrir ficha de ${seller.name}`} onClick={() => setSelected({ userId: seller.user_id, name: seller.name })}><ExternalLink className="h-4 w-4" /></Button></td>
         </tr>)}
-        {!data.sellers.length && <tr><td colSpan={9} className="py-10 text-center text-sm text-muted-foreground">Nenhum seller encontrado para estes filtros.</td></tr>}
+        {!data.sellers.length && <tr><td colSpan={9} className="py-10 text-center text-sm text-muted-foreground">Nenhuma gateway encontrada para estes filtros.</td></tr>}
       </tbody></table></div>
       <div className="mt-4 flex items-center justify-between gap-3 text-xs text-muted-foreground"><span>Página {data.page + 1} de {pages}, {data.page_size} por página</span><div className="flex gap-2"><Button variant="outline" size="icon" aria-label="Página anterior" disabled={busy || filters.page === 0} onClick={() => onFilters({ ...filters, page: filters.page - 1 })}><ChevronLeft className="h-4 w-4" /></Button><Button variant="outline" size="icon" aria-label="Próxima página" disabled={busy || filters.page + 1 >= pages} onClick={() => onFilters({ ...filters, page: filters.page + 1 })}><ChevronRight className="h-4 w-4" /></Button></div></div>
     </PremiumPanel>

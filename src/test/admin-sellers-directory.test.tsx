@@ -25,7 +25,7 @@ const renderDir = (onOpen = vi.fn()) => {
 beforeEach(() => { rpc.mockReset(); rpc.mockImplementation(() => answer(page([row()]))); });
 
 describe("SellersDirectory", () => {
-  it("clicar na linha abre o seller uma única vez", async () => {
+  it("clicar na linha abre a gateway uma única vez", async () => {
     const onOpen = renderDir();
     const name = await screen.findByRole("button", { name: "Marina Duarte" });
     fireEvent.click(name);
@@ -43,7 +43,7 @@ describe("SellersDirectory", () => {
 
   // No celular a tabela do kit vira ficha com as mesmas células ("Vendas: …" e o volume no canto), então o resumo
   // é a própria célula: vendas no singular certo, tentativas e o volume do período em dinheiro.
-  it("vendas no singular correto, com as tentativas, e o volume do período na linha do seller", async () => {
+  it("vendas no singular correto, com as tentativas, e o volume do período na linha da gateway", async () => {
     renderDir();
     expect(await screen.findByText("1 venda")).toBeInTheDocument();
     expect(screen.getByText("de 60 tentativas")).toBeInTheDocument();
@@ -54,7 +54,7 @@ describe("SellersDirectory", () => {
   it("falha ao carregar não vira lista vazia", async () => {
     rpc.mockImplementation(() => ({ abortSignal: () => Promise.resolve({ data: null, error: { message: "boom" } }) }));
     renderDir();
-    expect(await screen.findByText("Não foi possível carregar os sellers.", {}, { timeout: 4000 })).toBeInTheDocument();
-    expect(screen.queryByText("Nenhum seller encontrado para estes filtros.")).toBeNull();
+    expect(await screen.findByText("Não foi possível carregar as gateways.", {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(screen.queryByText("Nenhuma gateway encontrada para estes filtros.")).toBeNull();
   });
 });

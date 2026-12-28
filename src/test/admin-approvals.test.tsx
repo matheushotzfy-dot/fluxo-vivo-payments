@@ -43,7 +43,7 @@ describe("Pendentes de aprovação (reembolsos)", () => {
     return Promise.resolve({ data: null, error: null });
   });
 
-  it("mostra seller, comprador, valores e quantos esperam o dono", async () => {
+  it("mostra gateway, comprador, valores e quantos esperam o dono", async () => {
     listReply([refundRow]);
     wrap(<RefundApprovalsTab />);
     expect(await screen.findByText("Marina Duarte")).toBeInTheDocument();
@@ -69,14 +69,14 @@ describe("Pendentes de aprovação (reembolsos)", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Não efetivada/ }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.change(within(dialog).getByLabelText(/Motivo \(obrigatório\)/), { target: { value: "abc" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Devolver saldo ao seller" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Devolver saldo à gateway" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("pelo menos 5 caracteres");
     expect(rpc.mock.calls.some((c) => c[0] === "admin_decide_refund")).toBe(false);
 
     fireEvent.change(within(dialog).getByLabelText(/Motivo \(obrigatório\)/), { target: { value: "Estorno não saiu do banco" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Devolver saldo ao seller" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Devolver saldo à gateway" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("admin_decide_refund", { _request_id: "rf1", _outcome: "reverted", _note: "Estorno não saiu do banco", _proof: undefined }));
-    expect(confirmSpy).toHaveBeenCalledWith(expect.stringContaining("volta ao saldo do seller"));
+    expect(confirmSpy).toHaveBeenCalledWith(expect.stringContaining("volta ao saldo da gateway"));
     await waitFor(() => expect(rpc.mock.calls.filter((c) => c[0] === "admin_list_refund_requests").length).toBeGreaterThan(1));
   });
 

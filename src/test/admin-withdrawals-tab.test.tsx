@@ -54,7 +54,7 @@ const logAdminAction = vi.fn();
 vi.mock("@/lib/auditLog", () => ({ logAdminAction: (...a: unknown[]) => logAdminAction(...a) }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn(), warning: vi.fn() } }));
 vi.mock("@/features/admin-finance/SellerSelect", () => ({
-  SellerSelect: ({ value, onChange }: { value: string; onChange: (v: string) => void }) => <input aria-label="Seller" value={value} onChange={(e) => onChange(e.target.value)} />,
+  SellerSelect: ({ value, onChange }: { value: string; onChange: (v: string) => void }) => <input aria-label="Gateway" value={value} onChange={(e) => onChange(e.target.value)} />,
 }));
 
 import { toast } from "sonner";
@@ -98,11 +98,11 @@ describe("fila de saques", () => {
     const rows = bodyRows();
     expect(rows).toHaveLength(3);
     expect(rows[0]).toHaveTextContent("Rafael Souza");
-    expect(rows[0]).toHaveTextContent("Seller novo");
+    expect(rows[0]).toHaveTextContent("Gateway nova");
     expect(rows[0]).toHaveTextContent("Valor alto");
     expect(rows[1]).toHaveTextContent("Marina Duarte");
     expect(rows[2]).toHaveTextContent("Marina Duarte");
-    expect(within(rows[1]).queryByText("Seller novo")).toBeNull();
+    expect(within(rows[1]).queryByText("Gateway nova")).toBeNull();
   });
 
   it("avisa que aprovar está desligado e não oferece botão de aprovar", () => {
@@ -125,7 +125,7 @@ describe("fila de saques", () => {
     expect(dialog).toHaveTextContent("TW344ozATzAuPFsjBL31kzummpxpVwvPgY");
   });
 
-  it("seller fora da lista carregada: busca o perfil em vez de tratar como desconhecido para sempre", async () => {
+  it("gateway fora da lista carregada: busca o perfil em vez de tratar como desconhecido para sempre", async () => {
     state.extraProfiles = { data: [{ user_id: "s3", full_name: "Paulo Antigo", email: "paulo@exemplo.com", created_at: ago(400 * 1440), seller_type: null }] };
     renderTab([wd("w3", "s3", "pending", 300, 10)], profiles);
     expect((await screen.findAllByText("Paulo Antigo")).length).toBeGreaterThan(0);
@@ -199,11 +199,11 @@ describe("recusar", () => {
 describe("ajuste de saldo", () => {
   const open = () => { renderTab(); fireEvent.click(screen.getByRole("button", { name: "Ajuste de saldo" })); };
 
-  it("valida seller, valor e motivo antes de pedir a senha", () => {
+  it("valida gateway, valor e motivo antes de pedir a senha", () => {
     open();
     fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("Escolha o seller.");
-    fireEvent.change(screen.getByLabelText("Seller"), { target: { value: "s1" } });
+    expect(screen.getByRole("alert")).toHaveTextContent("Escolha a gateway.");
+    fireEvent.change(screen.getByLabelText("Gateway"), { target: { value: "s1" } });
     fireEvent.change(screen.getByLabelText("Valor (R$)"), { target: { value: "abc" } });
     fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
     expect(screen.getByRole("alert")).toHaveTextContent("Informe o valor em reais");
@@ -214,10 +214,10 @@ describe("ajuste de saldo", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
-  it("confirma com valor e seller, aplica e atualiza a tela", async () => {
+  it("confirma com valor e gateway, aplica e atualiza a tela", async () => {
     rpc.mockResolvedValue({ data: null, error: null });
     open();
-    fireEvent.change(screen.getByLabelText("Seller"), { target: { value: "s1" } });
+    fireEvent.change(screen.getByLabelText("Gateway"), { target: { value: "s1" } });
     fireEvent.change(screen.getByLabelText("Valor (R$)"), { target: { value: "1.234,50" } });
     fireEvent.change(screen.getByLabelText("Motivo (obrigatório)"), { target: { value: "Compensação de chargeback indevido" } });
     fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
@@ -232,7 +232,7 @@ describe("ajuste de saldo", () => {
     rpc.mockResolvedValue({ data: null, error: { message: "Saldo insuficiente para este débito" } });
     open();
     fireEvent.click(screen.getByRole("button", { name: /Débito/ }));
-    fireEvent.change(screen.getByLabelText("Seller"), { target: { value: "s1" } });
+    fireEvent.change(screen.getByLabelText("Gateway"), { target: { value: "s1" } });
     fireEvent.change(screen.getByLabelText("Valor (R$)"), { target: { value: "90" } });
     fireEvent.change(screen.getByLabelText("Motivo (obrigatório)"), { target: { value: "Correção de lançamento" } });
     fireEvent.click(screen.getByRole("button", { name: "Continuar" }));

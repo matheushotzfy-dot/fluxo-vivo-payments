@@ -43,7 +43,7 @@ export function BalanceAdjustCard({ userId, onDone }: BalanceAdjustCardProps) {
     const problem = validateAdjustment({ userId, amount, reason });
     if (problem) { toast.error(problem); return; }
     const value = parseAmount(amount) ?? 0;
-    confirm(`${type === "credit" ? "Creditar" : "Debitar"} ${brl(value)} no saldo do seller.`, () => execute(value));
+    confirm(`${type === "credit" ? "Creditar" : "Debitar"} ${brl(value)} no saldo da gateway.`, () => execute(value));
   };
 
   const execute = async (value: number) => {

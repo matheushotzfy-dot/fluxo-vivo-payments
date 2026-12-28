@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { PremiumPanel } from "@/pages/admin/tabs/AdminPremium";
 import type { AnalyticsData } from "./analyticsModel";
 
-const labels = { sellers: "Sellers vendendo", clients: "Clientes", registrations: "Novos cadastros", sales: "Vendas" };
+const labels = { sellers: "Gateways vendendo", clients: "Clientes", registrations: "Novos cadastros", sales: "Vendas" };
 type ActivityMetric = keyof typeof labels;
 export function AnalyticsActivity({ daily }: { daily: AnalyticsData["daily"] }) {
   const [metric, setMetric] = useState<ActivityMetric>("sellers");

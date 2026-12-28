@@ -169,7 +169,7 @@ describe("antifraudModel", () => {
     expect(parseOverview({ blacklist_active: "4" }).blacklist_active).toBe(4);
   });
 
-  it("explica por que o seller está em cada faixa", () => {
+  it("explica por que a gateway está em cada faixa", () => {
     expect(levelReason({ level: "high", chargebacks: 4, sales: 140, cb_rate: 2.857 })).toBe("4 chargebacks em 140 vendas pagas: 2,86%, acima do limite de 1,50%.");
     expect(levelReason({ level: "watch", chargebacks: 1, sales: 100, cb_rate: 1 })).toBe("1 chargeback em 100 vendas pagas: 1,00%, acima de 0,50%.");
     expect(levelReason({ level: "ok", chargebacks: 0, sales: 320, cb_rate: 0 })).toBe("0 chargebacks em 320 vendas pagas: 0,00%.");
@@ -385,8 +385,8 @@ describe("Radar de chargeback", () => {
     await screen.findAllByText("Marina Duarte");
     fireEvent.click(within(screen.getByRole("table")).getByRole("button", { name: "Congelar o saldo de Marina Duarte" }));
     await waitFor(() => expect(last("admin_freeze_account")).toEqual({ _user_id: "s1", _freeze: true, _reason: "Taxa de chargeback acima do limite" }));
-    expect(askReason.mock.calls[0][0].description).toContain("O seller recebe este motivo");
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Saldo congelado. O seller foi avisado."));
+    expect(askReason.mock.calls[0][0].description).toContain("A gateway recebe este motivo");
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Saldo congelado. A gateway foi avisada."));
     expect(logAdminAction).toHaveBeenCalledWith("freeze_from_radar", "profile", "s1", { reason: "Taxa de chargeback acima do limite", chargeback_rate: 2.86 });
   });
 
@@ -399,10 +399,10 @@ describe("Radar de chargeback", () => {
     fireEvent.click(btn());
     await waitFor(() => expect(askReason).toHaveBeenCalledTimes(1));
     expect(calls("admin_freeze_account")).toHaveLength(0);
-    handlers.admin_freeze_account = () => ({ error: { message: "Seller não encontrado." } });
+    handlers.admin_freeze_account = () => ({ error: { message: "Gateway não encontrado." } });
     askReason.mockResolvedValueOnce("Motivo válido");
     fireEvent.click(btn());
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Não foi possível congelar. O saldo não mudou.", { description: "Seller não encontrado." }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Não foi possível congelar. O saldo não mudou.", { description: "Gateway não encontrado." }));
     expect(toast.success).not.toHaveBeenCalled();
   });
 
@@ -417,7 +417,7 @@ describe("Radar de chargeback", () => {
     handlers.get_admin_chargeback_radar = () => ({ data: { items: [], total: 0, summary: { ...radarSummary, sellers: 0, sales: 0 } } });
     wrap(<RadarHarness />);
     await screen.findByText("Ainda não há vendas pagas");
-    expect(screen.getByText(/Nenhum seller teve venda paga nos últimos 90 dias/)).toBeTruthy();
+    expect(screen.getByText(/Nenhuma gateway teve venda paga nos últimos 90 dias/)).toBeTruthy();
   });
 });
 
@@ -624,7 +624,7 @@ describe("Aba Anti-Fraude", () => {
     handlers.get_admin_blacklist_page = () => ({ data: blPage([entry("b1")]) });
     handlers.get_admin_chargeback_radar = () => ({ data: radarPage([seller("s1")]) });
     wrap(<AdminRiskComplianceTab />);
-    expect(await screen.findByText("2 sellers em risco")).toBeTruthy();
+    expect(await screen.findByText("2 gateways em risco")).toBeTruthy();
     // regras: 2 ligadas de 3, no cartão de destaque
     expect(screen.getByText("/3")).toBeTruthy();
     expect(screen.getByText("1 desligada")).toBeTruthy();
@@ -642,14 +642,14 @@ describe("Aba Anti-Fraude", () => {
     await screen.findByText("Não foi possível carregar o resumo.");
     expect(screen.getByText("Não foi possível carregar")).toBeTruthy();
     expect(screen.getAllByText("Indisponível").length).toBe(4);
-    expect(screen.queryByText("Nenhum seller em risco")).toBeNull();
+    expect(screen.queryByText("Nenhuma gateway em risco")).toBeNull();
   });
 
-  it("sem seller em risco e com todas as regras ligadas o selo fica verde", async () => {
+  it("sem gateway em risco e com todas as regras ligadas o selo fica verde", async () => {
     handlers.get_admin_antifraud_overview = () => ({ data: { ...overview, sellers_high: 0, rules_enabled: 3 } });
     handlers.get_admin_blacklist_page = () => ({ data: blPage([entry("b1")]) });
     wrap(<AdminRiskComplianceTab />);
-    expect(await screen.findByText("Nenhum seller em risco")).toBeTruthy();
+    expect(await screen.findByText("Nenhuma gateway em risco")).toBeTruthy();
     expect(screen.getByText("todas ligadas")).toBeTruthy();
   });
 });

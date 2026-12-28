@@ -55,21 +55,21 @@ const SECTIONS: { title: string; items: { value: string; label: string; icon: Re
   { title: "Conta", items: [
     { value: "overview", label: "Visão 360", icon: ic(Activity), hint: "Saldo, vendas, disputas e saques desta conta, com o histórico embaixo." },
     { value: "info", label: "Info & KYC", icon: ic(FileText), hint: "Cadastro, acessos, classificação, formas de pagamento e documentos." },
-    { value: "notes", label: "Observações", icon: ic(MessageSquareText), hint: "Só a administração vê. O seller nunca tem acesso a este texto." },
+    { value: "notes", label: "Observações", icon: ic(MessageSquareText), hint: "Só a administração vê. A gateway nunca tem acesso a este texto." },
   ] },
   { title: "Dinheiro", items: [
     { value: "financial", label: "Financeiro", icon: <Icon name="wallet" />, hint: "Ajuste de saldo, bloqueio de saques e os saques pedidos." },
-    { value: "fees", label: "Taxas", icon: ic(CreditCard), hint: "Taxas e limite próprios deste seller. Em branco segue a plataforma." },
+    { value: "fees", label: "Taxas", icon: ic(CreditCard), hint: "Taxas e limite próprios desta gateway. Em branco segue a plataforma." },
     { value: "retention", label: "Prazos e retenção", icon: ic(CalendarClock), hint: "Liberação do cartão, retenção de saldo e saque em cripto." },
     { value: "pix", label: "Chaves Pix", icon: ic(Key), hint: "Destinos de saque cadastrados. Consultar fica registrado na auditoria." },
   ] },
   { title: "Risco", items: [
     { value: "compliance", label: "Compliance", icon: ic(Shield), hint: "Produtos, o que cada um vendeu e o que foi excluído." },
-    { value: "disputes", label: "Disputas", icon: ic(AlertTriangle), hint: "MED Pix, chargebacks e reembolsos contra as vendas deste seller." },
+    { value: "disputes", label: "Disputas", icon: ic(AlertTriangle), hint: "MED Pix, chargebacks e reembolsos contra as vendas desta gateway." },
   ] },
   { title: "Histórico", items: [
-    { value: "buyers", label: "Clientes", icon: ic(ShoppingCart), hint: "Quem comprou deste seller, nas últimas 1.000 vendas." },
-    { value: "logs", label: "Logs", icon: ic(BarChart3), hint: "Alterações em produtos e cursos feitas por este seller." },
+    { value: "buyers", label: "Clientes", icon: ic(ShoppingCart), hint: "Quem comprou desta gateway, nas últimas 1.000 vendas." },
+    { value: "logs", label: "Logs", icon: ic(BarChart3), hint: "Alterações em produtos e cursos feitas por esta gateway." },
   ] },
 ];
 
@@ -105,7 +105,7 @@ const ACTION_LABELS: Record<string, { label: string; tone: ChipTone; icon: Lucid
   reject_kyc: { label: "KYC recusado", tone: "coral", icon: XCircle },
   freeze_balance: { label: "Saldo congelado", tone: "sky", icon: Snowflake },
   unfreeze_balance: { label: "Saldo descongelado", tone: "teal", icon: Unlock },
-  ban_seller: { label: "Seller banido", tone: "coral", icon: UserX },
+  ban_seller: { label: "Gateway banida", tone: "coral", icon: UserX },
   balance_credit: { label: "Crédito manual", tone: "teal", icon: DollarSign },
   balance_debit: { label: "Débito manual", tone: "coral", icon: DollarSign },
   impersonate_user: { label: "Login como usuário", tone: "amber", icon: LogIn },
@@ -281,7 +281,7 @@ export default function AdminSellersTab({ onReload, fmtCurrency, isAdmin = false
     } catch (e) {
       if (requestId !== detailRequestRef.current) return;
       setDetailError("Não foi possível carregar a ficha completa.");
-      toast.error("Erro ao carregar dados do seller: " + (e instanceof Error ? e.message : "desconhecido"));
+      toast.error("Erro ao carregar dados da gateway: " + (e instanceof Error ? e.message : "desconhecido"));
     } finally {
       if (requestId === detailRequestRef.current) setLoading(false);
     }
@@ -324,13 +324,13 @@ export default function AdminSellersTab({ onReload, fmtCurrency, isAdmin = false
   const handleApproveKyc = (userId: string) => {
     if (!userId || kycBusy) return;
     const blocked = selectedUser?.user_id === userId && selectedUser.account_status === "blocked";
-    confirm(blocked ? "Aprovar esta conta bloqueada. Ela volta a operar e o seller é avisado." : "Aprovar a verificação deste seller. Ele é avisado e passa a operar.",
+    confirm(blocked ? "Aprovar esta conta bloqueada. Ela volta a operar e a gateway é avisada." : "Aprovar a verificação desta gateway. Ele é avisado e passa a operar.",
       async () => { await approveKyc(userId, approvalManager); });
   };
   const handleRejectKyc = async (userId: string) => {
     const reason = await ask({
-      title: "Recusar o cadastro?", description: "O seller recebe o motivo na notificação e pode corrigir e reenviar os documentos.",
-      label: "Motivo da recusa (o seller lê)", placeholder: "Ex.: documento ilegível, foto cortada, nome divergente", confirmLabel: "Enviar recusa", tone: "danger", maxLength: 500,
+      title: "Recusar o cadastro?", description: "A gateway recebe o motivo na notificação e pode corrigir e reenviar os documentos.",
+      label: "Motivo da recusa (a gateway lê)", placeholder: "Ex.: documento ilegível, foto cortada, nome divergente", confirmLabel: "Enviar recusa", tone: "danger", maxLength: 500,
     });
     if (reason) await rejectKyc(userId, reason);
   };
@@ -339,11 +339,11 @@ export default function AdminSellersTab({ onReload, fmtCurrency, isAdmin = false
     if (!isAdmin) return;
     const reason = await ask({
       title: freeze ? "Congelar esta conta?" : "Descongelar esta conta?",
-      description: freeze ? "Os saques do seller ficam bloqueados até você descongelar." : "Os saques do seller voltam a ser liberados.",
+      description: freeze ? "Os saques da gateway ficam bloqueados até você descongelar." : "Os saques da gateway voltam a ser liberados.",
       label: "Justificativa", confirmLabel: freeze ? "Continuar e congelar" : "Continuar e descongelar", tone: freeze ? "danger" : "default",
     });
     if (!reason) return;
-    confirm(freeze ? "Congelar a conta e bloquear saques deste seller." : "Descongelar a conta e liberar saques deste seller.", async () => {
+    confirm(freeze ? "Congelar a conta e bloquear saques desta gateway." : "Descongelar a conta e liberar saques desta gateway.", async () => {
       const { error } = await supabase.rpc("admin_freeze_account", { _user_id: userId, _freeze: freeze, _reason: reason });
       if (error) { toast.error(friendlyError(error)); return; }
       setSelectedUser((previous) => previous?.user_id === userId ? { ...previous, balance_frozen: freeze } : previous);
@@ -357,11 +357,11 @@ export default function AdminSellersTab({ onReload, fmtCurrency, isAdmin = false
     if (!isAdmin) return;
     const reason = await ask({
       title: verified ? "Marcar o e-mail como verificado?" : "Remover a verificação do e-mail?",
-      description: verified ? "Compras feitas com este e-mail passam a entregar o conteúdo para esta conta. Confira que o e-mail é mesmo do seller." : "A conta volta a precisar confirmar o e-mail.",
+      description: verified ? "Compras feitas com este e-mail passam a entregar o conteúdo para esta conta. Confira que o e-mail é mesmo da gateway." : "A conta volta a precisar confirmar o e-mail.",
       confirmLabel: verified ? "Continuar e marcar" : "Continuar e remover", tone: verified ? "danger" : "default",
     });
     if (!reason) return;
-    confirm(verified ? "Marcar o e-mail deste seller como verificado." : "Remover a verificação do e-mail deste seller.", async () => {
+    confirm(verified ? "Marcar o e-mail desta gateway como verificado." : "Remover a verificação do e-mail desta gateway.", async () => {
       setEmailVerifyLoading(true);
       try {
         const { data, error } = await supabase.functions.invoke("admin-set-email-verified", { body: { targetUserId: userId, action: "set", verified, reason } });
@@ -379,16 +379,16 @@ export default function AdminSellersTab({ onReload, fmtCurrency, isAdmin = false
   const handleBanSeller = async (userId: string) => {
     if (!isAdmin) return;
     const reason = await ask({
-      title: "Banir este seller?",
+      title: "Banir esta gateway?",
       description: "A conta é bloqueada, o saldo congelado, os produtos e links saem do ar, o login é barrado e as sessões abertas caem.",
       label: "Motivo", placeholder: "Ex.: fraude confirmada nas vendas de outubro", confirmLabel: "Continuar e banir", tone: "danger",
     });
     if (!reason) return;
-    confirm("Banir este seller.", async () => {
+    confirm("Banir esta gateway.", async () => {
       const { data, error } = await supabase.rpc("admin_ban_seller", { _target: userId, _reason: reason });
       if (error) { toast.error(friendlyError(error)); return; }
       const result = (data ?? {}) as { products?: number; payment_links?: number };
-      toast.success(`Seller banido. ${result.products ?? 0} produto(s) e ${result.payment_links ?? 0} link(s) saíram do ar.`);
+      toast.success(`Gateway banida. ${result.products ?? 0} produto(s) e ${result.payment_links ?? 0} link(s) saíram do ar.`);
       reloadSeller(); closeSheet();
     });
   };
@@ -437,12 +437,12 @@ export default function AdminSellersTab({ onReload, fmtCurrency, isAdmin = false
     if (!isAdmin) return;
     const reason = await ask({
       title: sellerType ? `Classificar como ${sellerTypeLabel(sellerType)}?` : "Remover a classificação?",
-      description: "Marcação interna de risco: não muda nada para o seller nem para o checkout.", confirmLabel: sellerType ? "Classificar" : "Remover classificação",
+      description: "Marcação interna de risco: não muda nada para a gateway nem para o checkout.", confirmLabel: sellerType ? "Classificar" : "Remover classificação",
     });
     if (!reason) return;
     const { data, error } = await supabase.from("profiles").update({ seller_type: sellerType }).eq("user_id", userId).select("user_id");
     if (error || !data?.length) { toast.error(error ? friendlyError(error) : "A classificação não foi alterada."); return; }
-    toast.success(`Seller classificado como ${sellerType ? sellerTypeLabel(sellerType) : "sem classificação"}.`);
+    toast.success(`Gateway classificada como ${sellerType ? sellerTypeLabel(sellerType) : "sem classificação"}.`);
     setSelectedUser((previous) => previous?.user_id === userId ? { ...previous, seller_type: sellerType } : previous);
     await logAdminAction("set_seller_type", "profile", userId, { seller_type: sellerType, reason });
     reloadSeller();
@@ -455,7 +455,7 @@ export default function AdminSellersTab({ onReload, fmtCurrency, isAdmin = false
     const profile = selectedUser;
     const reason = await ask({
       title: next ? `Liberar ${label}?` : `Bloquear ${label}?`,
-      description: next ? `${label} volta a aparecer nos produtos, links e checkouts deste seller.` : `${label} some dos produtos, links e checkouts deste seller na hora.`,
+      description: next ? `${label} volta a aparecer nos produtos, links e checkouts desta gateway.` : `${label} some dos produtos, links e checkouts desta gateway na hora.`,
       confirmLabel: next ? `Liberar ${label}` : `Bloquear ${label}`, tone: next ? "default" : "danger",
     });
     if (!reason) return;
@@ -488,7 +488,7 @@ export default function AdminSellersTab({ onReload, fmtCurrency, isAdmin = false
     if (before && sameFees(before, after)) { toast.info("Nada mudou nas taxas."); return; }
     const change = before ? feesChangeText(before, after) : "taxas próprias";
     const profile = selectedUser;
-    const reason = await ask({ title: "Salvar as taxas deste seller?", description: change, confirmLabel: "Continuar e salvar", tone: "danger" });
+    const reason = await ask({ title: "Salvar as taxas desta gateway?", description: change, confirmLabel: "Continuar e salvar", tone: "danger" });
     if (!reason) return;
     confirm(`Salvar as taxas de ${profile.full_name || profile.email || "este seller"}: ${change}.`, async () => {
       setFeeBusy(true);
@@ -497,16 +497,16 @@ export default function AdminSellersTab({ onReload, fmtCurrency, isAdmin = false
       setFeeBusy(false);
       if (error) { toast.error("Erro ao salvar taxas: " + friendlyError(error)); return; }
       setFeeSaved(feeDraft);
-      toast.success("Taxas deste seller salvas.");
+      toast.success("Taxas desta gateway salvas.");
       try { const { data: eff } = await supabase.rpc("get_user_max_ticket", { _user_id: profile.user_id }); setEffectiveMaxTicket(eff != null ? Number(eff) : null); } catch { /* mantém */ }
     });
   };
 
   const handleDeletePixKey = async (pk: PixKey) => {
     if (!isAdmin) return;
-    const reason = await ask({ title: "Remover esta chave Pix?", description: "A chave sai do cadastro do seller. Ele precisará cadastrar outra para sacar.", confirmLabel: "Continuar e remover", tone: "danger" });
+    const reason = await ask({ title: "Remover esta chave Pix?", description: "A chave sai do cadastro da gateway. Ele precisará cadastrar outra para sacar.", confirmLabel: "Continuar e remover", tone: "danger" });
     if (!reason) return;
-    confirm("Remover uma chave Pix de saque deste seller.", async () => {
+    confirm("Remover uma chave Pix de saque desta gateway.", async () => {
       const { error } = await supabase.from("pix_keys").delete().eq("id", pk.id);
       if (error) { toast.error("Erro ao remover chave: " + friendlyError(error)); return; }
       toast.success("Chave Pix removida.");
@@ -538,9 +538,9 @@ export default function AdminSellersTab({ onReload, fmtCurrency, isAdmin = false
     const value = refundableOf(tx);
     if (value <= 0) { toast.error("Esta venda já foi reembolsada por inteiro."); return; }
     const profile = selectedUser;
-    const reason = await ask({ title: "Estornar a última compra?", description: <>Reserva <Money value={value} /> do saldo do seller e manda o pedido para a aprovação manual. Nenhum dinheiro sai agora.</>, label: "Motivo do reembolso", confirmLabel: "Continuar e estornar", tone: "danger" });
+    const reason = await ask({ title: "Estornar a última compra?", description: <>Reserva <Money value={value} /> do saldo da gateway e manda o pedido para a aprovação manual. Nenhum dinheiro sai agora.</>, label: "Motivo do reembolso", confirmLabel: "Continuar e estornar", tone: "danger" });
     if (!reason) return;
-    confirm(`Reservar R$ ${value.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} do saldo do seller e enviar à fila de aprovação manual.`, async () => {
+    confirm(`Reservar R$ ${value.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} do saldo da gateway e enviar à fila de aprovação manual.`, async () => {
       const { error } = await supabase.rpc("admin_refund_transaction", { _transaction_id: tx.id, _amount: value, _reason: reason });
       if (error) { toast.error(friendlyError(error)); return; }
       toast.success("Reembolso enviado à aprovação manual"); reloadSeller(); await openUserDetail(profile);
@@ -602,7 +602,7 @@ export default function AdminSellersTab({ onReload, fmtCurrency, isAdmin = false
 
   const actions = shown && (
     <>
-      <Button size="sm" variant="glass" icon={<LogIn />} busy={impersonating} onClick={() => handleImpersonate(shown.user_id)}>Entrar como o seller</Button>
+      <Button size="sm" variant="glass" icon={<LogIn />} busy={impersonating} onClick={() => handleImpersonate(shown.user_id)}>Entrar como a gateway</Button>
       {shown.balance_frozen
         ? <Button size="sm" variant="glass" icon={<Unlock />} onClick={() => void handleFreezeBalance(shown.user_id, false)}>Descongelar</Button>
         : <Button size="sm" variant="glass" icon={<Snowflake />} onClick={() => void handleFreezeBalance(shown.user_id, true)}>Congelar saldo</Button>}
@@ -632,7 +632,7 @@ export default function AdminSellersTab({ onReload, fmtCurrency, isAdmin = false
     </div>
   ) : null;
 
-  const seller = shown ? { user_id: shown.user_id, name: shown.full_name || shown.email || "Seller", email: shown.email } : null;
+  const seller = shown ? { user_id: shown.user_id, name: shown.full_name || shown.email || "Gateway", email: shown.email } : null;
 
   const renderSection = (): ReactNode => {
     if (!shown || !seller) return null;
@@ -646,7 +646,7 @@ export default function AdminSellersTab({ onReload, fmtCurrency, isAdmin = false
           <SheetCard title="Observação fixa" description="Um texto só, que a equipe edita. Use para combinados e o contexto da conta.">
             {notesFailed && <Notice tone="bad" title="Não conseguimos carregar a observação salva.">Para não apagar o que já existe, salvar fica travado até a ficha abrir de novo.</Notice>}
             <Field label="Observação interna" hint={`${adminNotes.length.toLocaleString("pt-BR")} de 5.000 caracteres`}>
-              {(c) => <Textarea {...c} rows={7} maxLength={5000} disabled={notesFailed} placeholder="Anotações internas, combinados com o seller, histórico de contato…" value={adminNotes} onChange={(e) => setAdminNotes(e.target.value)} />}
+              {(c) => <Textarea {...c} rows={7} maxLength={5000} disabled={notesFailed} placeholder="Anotações internas, combinados com a gateway, histórico de contato…" value={adminNotes} onChange={(e) => setAdminNotes(e.target.value)} />}
             </Field>
             <div className="sx-card-actions"><Button variant="soft" size="sm" disabled={notesFailed} onClick={() => void handleSaveAdminNotes()}>Salvar observação</Button></div>
           </SheetCard>
@@ -668,7 +668,7 @@ export default function AdminSellersTab({ onReload, fmtCurrency, isAdmin = false
               }))} />
             </SheetCard>
           )}
-          <SheetCard title="Saques" description="Pedidos de saque deste seller. Recusar devolve o valor ao saldo.">
+          <SheetCard title="Saques" description="Pedidos de saque desta gateway. Recusar devolve o valor ao saldo.">
             <SellerWithdrawalsSection userId={shown.user_id} onChanged={reloadSeller} />
           </SheetCard>
         </div>
@@ -721,8 +721,8 @@ export default function AdminSellersTab({ onReload, fmtCurrency, isAdmin = false
           <SignupInfo userId={shown.user_id} />
         </SheetCard>
         <div className="sx-split">
-          <SheetCard title="Classificação" description="Marcação interna de risco. Não muda nada para o seller.">
-            <Segmented label="Classificação do seller" value={shown.seller_type === "white" || shown.seller_type === "black" ? shown.seller_type : "unset"}
+          <SheetCard title="Classificação" description="Marcação interna de risco. Não muda nada para a gateway.">
+            <Segmented label="Classificação da gateway" value={shown.seller_type === "white" || shown.seller_type === "black" ? shown.seller_type : "unset"}
               onChange={(v) => { const next = v === "unset" ? null : v; if (next !== (shown.seller_type ?? null)) void handleSetSellerType(shown.user_id, next); }}
               items={[{ value: "white", label: "White" }, { value: "black", label: "Black" }, { value: "unset", label: "Sem" }]} />
           </SheetCard>
@@ -793,7 +793,7 @@ export default function AdminSellersTab({ onReload, fmtCurrency, isAdmin = false
         <SheetCard title={`Chaves Pix${revealedPixKeys ? ` (${revealedPixKeys.length})` : ""}`} description="Protegidas por padrão. Revelar mostra também o documento completo e fica na auditoria."
           action={!piiRevealed ? <Button size="sm" variant="soft" icon={<Eye />} onClick={() => void revealPii()}>Ver chaves e documento</Button> : <StatusTag tone="warn" size="sm">Dados revelados</StatusTag>}>
           {!piiRevealed ? (
-            <div className="sx-locked"><IconChip tone="navy" size="lg"><Key /></IconChip><p><b>Chaves protegidas</b><span>Revele para consultar os destinos de saque deste seller.</span></p></div>
+            <div className="sx-locked"><IconChip tone="navy" size="lg"><Key /></IconChip><p><b>Chaves protegidas</b><span>Revele para consultar os destinos de saque desta gateway.</span></p></div>
           ) : !revealedPixKeys || revealedPixKeys.length === 0 ? (
             <p className="sx-faint">Nenhuma chave Pix cadastrada.</p>
           ) : (
@@ -873,7 +873,7 @@ export default function AdminSellersTab({ onReload, fmtCurrency, isAdmin = false
         key: "act", header: <span className="cn-sr">Decisão</span>, label: "Decisão", align: "end", actions: true,
         cell: (d) => openStatuses.includes(d.status) ? (
           <span className="sx-row-actions">
-            <Button size="sm" variant="soft" onClick={() => setDeciding({ id: d.id, side: "seller", amount: Number(d.amount), typeLabel: disputeTypeLabel(d.type) })}>A favor do seller</Button>
+            <Button size="sm" variant="soft" onClick={() => setDeciding({ id: d.id, side: "seller", amount: Number(d.amount), typeLabel: disputeTypeLabel(d.type) })}>A favor da gateway</Button>
             <Button size="sm" variant="danger-quiet" onClick={() => setDeciding({ id: d.id, side: "buyer", amount: Number(d.amount), typeLabel: disputeTypeLabel(d.type) })}>A favor do comprador</Button>
           </span>
         ) : <span className="sx-faint">Decidida</span>,
@@ -896,8 +896,8 @@ export default function AdminSellersTab({ onReload, fmtCurrency, isAdmin = false
             })} />
           </SheetCard>
         )}
-        <SheetCard title="Histórico de disputas" description="Decidir aqui pede justificativa e a sua senha. A taxa de disputa é perguntada quando o seller perde.">
-          <DataTable caption="Disputas do seller" columns={cols} rows={userDisputes} rowKey={(d) => d.id} empty={{ title: "Nenhuma disputa deste seller." }} />
+        <SheetCard title="Histórico de disputas" description="Decidir aqui pede justificativa e a sua senha. A taxa de disputa é perguntada quando a gateway perde.">
+          <DataTable caption="Disputas da gateway" columns={cols} rows={userDisputes} rowKey={(d) => d.id} empty={{ title: "Nenhuma disputa desta gateway." }} />
         </SheetCard>
       </div>
     );
@@ -929,9 +929,9 @@ export default function AdminSellersTab({ onReload, fmtCurrency, isAdmin = false
     ];
     return (
       <div className="sx-stack">
-        {capped && <Notice tone="warn">A lista usa as últimas 1.000 vendas deste seller. Clientes mais antigos não aparecem e os totais param aí.</Notice>}
+        {capped && <Notice tone="warn">A lista usa as últimas 1.000 vendas desta gateway. Clientes mais antigos não aparecem e os totais param aí.</Notice>}
         <SheetCard title={`Clientes (${buyers.length.toLocaleString("pt-BR")})`} description="Documento e telefone só com o fim. Reembolsos vão para a aprovação manual; MED e chargeback retêm o valor da venda.">
-          <DataTable caption="Clientes do seller" columns={cols} rows={buyers} rowKey={(b) => b.key} empty={{ title: "Nenhum cliente comprou deste seller ainda." }} />
+          <DataTable caption="Clientes da gateway" columns={cols} rows={buyers} rowKey={(b) => b.key} empty={{ title: "Nenhum cliente comprou desta gateway ainda." }} />
         </SheetCard>
       </div>
     );
@@ -940,7 +940,7 @@ export default function AdminSellersTab({ onReload, fmtCurrency, isAdmin = false
   const renderLogs = () => (
     <div className="sx-stack">
       <SheetCard title="Alterações" description={userLogs.length ? `${userLogs.length >= 300 ? "As 300 mais recentes" : `${userLogs.length} registradas`} em produtos e cursos.` : undefined}>
-        {userLogs.length === 0 ? <p className="sx-faint">Nenhuma alteração registrada nos produtos e cursos deste seller.</p> : (
+        {userLogs.length === 0 ? <p className="sx-faint">Nenhuma alteração registrada nos produtos e cursos desta gateway.</p> : (
           <ol className="sx-logs">
             {userLogs.map((log) => {
               const meta = ACTION_LABELS[log.action] || { label: log.action, tone: "slate" as ChipTone, icon: Activity };
@@ -985,13 +985,13 @@ export default function AdminSellersTab({ onReload, fmtCurrency, isAdmin = false
         <SellersDirectory key={`${dateKey(dateRange.from)}:${dateKey(dateRange.to)}`} range={dateRange} enabled={isAdmin} money={fmtCurrency} onOpen={async (userId) => {
           if (onOpenGateway) { onOpenGateway(userId); return; }
           const { data, error } = await supabase.from("profiles").select("*").eq("user_id", userId).maybeSingle();
-          if (error || !data) { toast.error("Não foi possível abrir este seller"); return; }
+          if (error || !data) { toast.error("Não foi possível abrir esta gateway"); return; }
           setDetailTab("overview");
           await openUserDetail(data);
         }} />
         )
       ) : (
-        <Notice tone="info" title="A gestão de sellers é do administrador.">A equipe acompanha as contas da própria carteira no painel da equipe.</Notice>
+        <Notice tone="info" title="A gestão de gateways é do administrador.">A equipe acompanha as contas da própria carteira no painel da equipe.</Notice>
       )}
 
       <SellerSheetFrame open={!!selectedUser && !gatewayKey} onClose={closeSheet} identity={identity} groups={groups} section={detailTab} onSection={setDetailTab} actions={actions} banner={banner}>
@@ -1005,10 +1005,10 @@ export default function AdminSellersTab({ onReload, fmtCurrency, isAdmin = false
         confirmText={`Remover o prazo próprio de ${selectedUser?.full_name || "este seller"}: ele volta ao prazo padrão da plataforma.`}
         onSubmit={async (reason) => {
           await callRpc("admin_clear_card_release", { _user_id: selectedUser!.user_id, _reason: reason });
-          toast.success("Prazo próprio removido. O seller foi avisado.");
+          toast.success("Prazo próprio removido. A gateway foi avisada.");
           if (selectedUser) await openUserDetail(selectedUser);
         }}>
-        <p className="text-[14px] leading-relaxed">As próximas vendas no cartão deste seller seguem o prazo padrão da plataforma, e ele é avisado. As vendas já feitas mantêm a data que tinham.</p>
+        <p className="text-[14px] leading-relaxed">As próximas vendas no cartão desta gateway seguem o prazo padrão da plataforma, e ela é avisada. As vendas já feitas mantêm a data que tinham.</p>
       </ReasonDialog>
       {askDialog}
       {sensitiveDialog}

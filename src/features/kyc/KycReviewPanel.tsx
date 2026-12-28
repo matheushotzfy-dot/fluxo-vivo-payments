@@ -107,7 +107,7 @@ export function KycReviewPanel({ sellerId, onDecide, decideLabel, approveSlot, s
       <div className="kv-grid">
         <div className="kv-col kv-col--data">
           <Card pad className="kv-card">
-            <CardHead title="Cadastro para comparar" description="O que o seller declarou. Confira contra a foto do documento ao lado." />
+            <CardHead title="Cadastro para comparar" description="O que a gateway declarou. Confira contra a foto do documento ao lado." />
             <dl className="kv-facts">
               <Fact label="Nome completo" value={s.fullName} onCopy={() => copy(s.fullName)} strong />
               <Fact label={s.documentType === "cnpj" ? "CNPJ" : "CPF"} value={formatDocNumber(s.documentType, s.documentNumber)} mono onCopy={() => copy(s.documentNumber)} strong />
@@ -167,14 +167,14 @@ export function KycReviewPanel({ sellerId, onDecide, decideLabel, approveSlot, s
         <h3 id={`kv-decide-${sellerId}`} className="cn-sr">Decisão</h3>
         {!decidable ? (
           <p className="kv-decide-note">
-            {s.status === "pending" ? "O seller ainda não enviou os documentos para análise. A decisão fica liberada quando ele enviar."
+            {s.status === "pending" ? "A gateway ainda não enviou os documentos para análise. A decisão fica liberada quando ele enviar."
               : s.status === "approved" ? "Conta já aprovada."
-                : s.status === "rejected" ? "Reprovada. Espera o seller trocar os documentos e enviar de novo."
+                : s.status === "rejected" ? "Reprovada. Espera a gateway trocar os documentos e enviar de novo."
                   : "Conta bloqueada. A verificação não está em análise."}
           </p>
         ) : mode === "reject" ? (
           <div className="kv-reject">
-            <p className="kv-decide-note">O seller lê exatamente este texto. Diga o que está errado e o que enviar.</p>
+            <p className="kv-decide-note">A gateway lê exatamente este texto. Diga o que está errado e o que enviar.</p>
             <div className="kv-presets" role="group" aria-label="Motivos prontos">
               {REJECT_PRESETS.map((p) => (
                 <button key={p} type="button" className="cn-chip" aria-pressed={reason === p} title={p} onClick={() => { setReason(p); setError(null); }}>
@@ -191,7 +191,7 @@ export function KycReviewPanel({ sellerId, onDecide, decideLabel, approveSlot, s
             <div className="kv-decide-row">
               <span className="kv-decide-lead" />
               <Button variant="ghost" onClick={() => { setMode("idle"); setError(null); }} disabled={!!busy}>Voltar</Button>
-              <Button variant="danger" icon={<XCircle />} busy={busy === "reject"} onClick={() => void run("reject")} disabled={!!busy || !r.canReject}>Reprovar e avisar o seller</Button>
+              <Button variant="danger" icon={<XCircle />} busy={busy === "reject"} onClick={() => void run("reject")} disabled={!!busy || !r.canReject}>Reprovar e avisar a gateway</Button>
             </div>
           </div>
         ) : (

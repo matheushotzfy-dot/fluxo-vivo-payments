@@ -52,10 +52,10 @@ export function SellerNotesSection({ userId }: { userId: string }) {
       ) : items.length === 0 ? (
         <div className="sn-empty">
           <span className="sn-empty-ic" aria-hidden><StickyNote /></span>
-          <div><p className="sn-empty-title">Nenhuma nota sobre este seller</p><p className="cn-small cn-muted">O que a equipe precisa lembrar sobre ele fica aqui.</p></div>
+          <div><p className="sn-empty-title">Nenhuma nota sobre esta gateway</p><p className="cn-small cn-muted">O que a equipe precisa lembrar sobre ele fica aqui.</p></div>
         </div>
       ) : (
-        <ol className="sn-list" aria-label="Notas sobre o seller">
+        <ol className="sn-list" aria-label="Notas sobre a gateway">
           {items.map((n) => (
             <li key={n.id}>
               <Avatar name={noteAuthor(n)} shape="soft" size="sm" />
@@ -73,8 +73,8 @@ export function SellerNotesSection({ userId }: { userId: string }) {
 
       <form onSubmit={submit} noValidate className="sn-form">
         <div className="sn-field">
-          <Field label="Nova nota" hint="O seller não vê esta nota, e ela não pode ser editada nem apagada depois." error={fieldError ?? undefined}>
-            {(c) => <Textarea {...c} rows={3} value={text} maxLength={LIMITS.note} placeholder="O que a equipe precisa saber sobre este seller" onChange={(e) => { setText(e.target.value); setFieldError(null); }} />}
+          <Field label="Nova nota" hint="A gateway não vê esta nota, e ela não pode ser editada nem apagada depois." error={fieldError ?? undefined}>
+            {(c) => <Textarea {...c} rows={3} value={text} maxLength={LIMITS.note} placeholder="O que a equipe precisa saber sobre esta gateway" onChange={(e) => { setText(e.target.value); setFieldError(null); }} />}
           </Field>
           <span className="sn-count cn-num" aria-hidden>{text.length.toLocaleString("pt-BR")}/{LIMITS.note.toLocaleString("pt-BR")}</span>
         </div>

@@ -67,8 +67,8 @@ export function ComposeDialog({ open, onClose }: { open: boolean; onClose: () =>
   };
 
   const lead = audience === "one"
-    ? (seller ? `Vai para ${seller.name}.` : "Escolha o seller.")
-    : (aq.isPending ? "Contando os sellers…" : count === null ? "Não foi possível contar os sellers." : `Vai chegar para ${sellersText(count)}.`);
+    ? (seller ? `Vai para ${seller.name}.` : "Escolha a gateway.")
+    : (aq.isPending ? "Contando as gateways…" : count === null ? "Não foi possível contar as gateways." : `Vai chegar para ${sellersText(count)}.`);
   const titleLen = cleanText(title).length;
   const msgLen = cleanText(message).length;
   const counter = (n: number, max: number) => <span className="nt-count" data-over={n > max || undefined}>{n}/{max}</span>;
@@ -76,7 +76,7 @@ export function ComposeDialog({ open, onClose }: { open: boolean; onClose: () =>
   return (
     <>
       <Dialog open={open} onOpenChange={(o) => { if (!o && !send.isPending) onClose(); }} size="xl" busy={send.isPending}
-        title="Novo aviso" description="Fica fixado no topo do painel do seller até ele clicar em Li e entendi."
+        title="Novo aviso" description="Fica fixado no topo do painel da gateway até ela clicar em Li e entendi."
         onSubmit={submit} error={serverError} footerLead={lead}
         footer={<>
           <Button variant="ghost" onClick={onClose} disabled={send.isPending}>Cancelar</Button>
@@ -113,7 +113,7 @@ export function ComposeDialog({ open, onClose }: { open: boolean; onClose: () =>
 
             <Field label="Mensagem" error={touched && problems.message ? problems.message : undefined}
               hint={<>{counter(msgLen, MESSAGE_MAX)}{changed && <> Trechos entre &lt; e &gt; e a palavra “javascript:” são removidos por segurança. A prévia mostra o texto final.</>}</>}>
-              {(c) => <Textarea {...c} rows={4} maxLength={MESSAGE_MAX + 100} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Diga o que mudou e o que o seller precisa fazer, se precisar." />}
+              {(c) => <Textarea {...c} rows={4} maxLength={MESSAGE_MAX + 100} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Diga o que mudou e o que a gateway precisa fazer, se precisar." />}
             </Field>
             {touched && problems.message && <span className="nt-count-alone">{counter(msgLen, MESSAGE_MAX)}</span>}
 
@@ -129,20 +129,20 @@ export function ComposeDialog({ open, onClose }: { open: boolean; onClose: () =>
               )}
               {touched && problems.link
                 ? <p id="notification-link-msg" role="alert" className="cn-error">{problems.link}</p>
-                : <p className="cn-hint">{link ? "O seller vê um botão que abre essa página do painel. Abrir não conta como lido." : "Sem botão: o aviso só tem o Li e entendi."}</p>}
+                : <p className="cn-hint">{link ? "A gateway vê um botão que abre essa página do painel. Abrir não conta como lido." : "Sem botão: o aviso só tem o Li e entendi."}</p>}
             </div>
           </div>
 
           <aside className="nt-preview">
             <p className="cn-eyebrow">Prévia</p>
             <div className="nt-preview-stage">
-              <div className="nt-preview-bar" aria-hidden><i /><i /><i /><span>painel do seller</span></div>
+              <div className="nt-preview-bar" aria-hidden><i /><i /><i /><span>painel da gateway</span></div>
               <div role="group" aria-label="Prévia do aviso" className="nt-preview-card">
                 <PinnedNotice preview compact notice={{ title: cleanText(title), message: cleanText(message), type, created_at: new Date().toISOString(), link_path: problems.link ? null : link || null, batch_id: "preview" }} />
               </div>
               <div className="nt-preview-ghost" aria-hidden><span /><span /><span /></div>
             </div>
-            <p className="cn-hint">É assim que aparece no topo do painel do seller, em todas as páginas.</p>
+            <p className="cn-hint">É assim que aparece no topo do painel da gateway, em todas as páginas.</p>
           </aside>
         </div>
       </Dialog>

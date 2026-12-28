@@ -21,12 +21,12 @@ export function SellerReserveCard({ seller, canEdit }: { seller: SellerHit; canE
 
   return (
     <Card pad className="sx-rule">
-      <CardHead title="Retenção de saldo" description="A parte de cada venda deste seller que fica retida antes de cair no saldo. A mudança vale só para as vendas feitas depois dela."
+      <CardHead title="Retenção de saldo" description="A parte de cada venda desta gateway que fica retida antes de cair no saldo. A mudança vale só para as vendas feitas depois dela."
         action={canEdit && s ? <StatusTag tone={own ? "info" : s.own ? "warn" : "neutral"} size="sm">{own ? "Regra própria" : s.own ? "Regra anterior mantida" : "Segue a plataforma"}</StatusTag> : undefined} />
       {!canEdit ? (
         <p className="sx-faint">Só o administrador vê e altera a retenção de saldo.</p>
       ) : !q.data || !s ? (
-        q.isError ? <ErrorState title="Não foi possível carregar a retenção deste seller." onRetry={() => void q.refetch()} retrying={q.isFetching} /> : <SkeletonRows rows={3} />
+        q.isError ? <ErrorState title="Não foi possível carregar a retenção desta gateway." onRetry={() => void q.refetch()} retrying={q.isFetching} /> : <SkeletonRows rows={3} />
       ) : (
         <>
           <RowList className="sx-rule-list" items={[
