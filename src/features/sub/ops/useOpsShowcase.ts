@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import type { SubOpsShowcase } from "./opsTypes";
+import { vitrineContaNova } from "../useSubShowcase";
 
-/** Liga só no modo vitrine. No build de produção a condição vira `false` e o import some do pacote. */
-export const OPS_SHOWCASE_ON = import.meta.env.VITE_MOCK === "1";
+/** Liga só no modo vitrine (e não na conta nova do vitrine). No build de produção a condição vira `false` e o import some do pacote. */
+export const OPS_SHOWCASE_ON = import.meta.env.VITE_MOCK === "1" && !vitrineContaNova();
 
 let cache: SubOpsShowcase | null = null;
 

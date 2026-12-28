@@ -5,6 +5,9 @@ import { FEES } from "../subWorld";
 import type { Row } from "../db";
 
 const { ana, sellers, staff, admin } = world;
+/** A manutenção do comunicado fixado é sempre daqui a dois dias (o texto não envelhece no vitrine). */
+const MANUT_DIA = Number(new Date(inDays(2)).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "numeric" }));
+const MANUT_MES = new Date(inDays(2)).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", month: "long" });
 const agent = staff[3];
 
 const TICKETS = [
@@ -55,7 +58,7 @@ export const engagementTables: Record<string, () => Row[]> = {
   notifications: () => {
     const batch = uid("batch:limite");
     return [
-      { id: uid("notif:pin"), user_id: ana.id, type: "announcement", title: "Manutenção programada no Pix dia 23", message: "Na madrugada de 23 de dezembro, das 2h às 4h, a instituição parceira faz manutenção no Pix. Cobranças e envios podem levar alguns minutos a mais nesse horário.", is_read: false, read_at: null, requires_ack: true, link_path: "/status", batch_id: batch, created_by: admin.id, meta: null, created_at: ago(0.25) },
+      { id: uid("notif:pin"), user_id: ana.id, type: "announcement", title: `Manutenção programada no Pix dia ${MANUT_DIA}`, message: `Na madrugada de ${MANUT_DIA} de ${MANUT_MES}, das 2h às 4h, a instituição parceira faz manutenção no Pix. Cobranças e envios podem levar alguns minutos a mais nesse horário.`, is_read: false, read_at: null, requires_ack: true, link_path: "/status", batch_id: batch, created_by: admin.id, meta: null, created_at: ago(0.25) },
       // "Pix recebido": as últimas cobranças pagas de hoje do vitrine (as mesmas da tela Cobranças, que abre o detalhe).
       ...ultimasPagas(7).map((c, i) => {
         const fee = Math.round((c.valor * FEES.inPct + FEES.inFixed) * 100) / 100;
@@ -71,7 +74,7 @@ export const engagementTables: Record<string, () => Row[]> = {
       { id: uid("notif:ticket"), user_id: ana.id, type: "support", title: "A equipe respondeu o seu chamado", message: "Pix pago sem baixa na cobrança: há uma resposta nova.", is_read: false, read_at: null, requires_ack: false, link_path: "/suporte", batch_id: null, created_by: null, meta: null, created_at: ago(0.7) },
       { id: uid("notif:med"), user_id: ana.id, type: "warning", title: "MED aberta na Loja Aurora", message: "O banco do pagador abriu uma infração de R$ 9.870,00. O valor está bloqueado até a decisão; mande a defesa em até 72 horas.", is_read: false, read_at: null, requires_ack: false, link_path: "/med", batch_id: null, created_by: null, meta: null, created_at: ago(1.2) },
       { id: uid("notif:kyc"), user_id: ana.id, type: "success", title: "Empresa verificada", message: "Os documentos da empresa foram aprovados. Cobranças, envios e saques estão liberados.", is_read: true, read_at: ago(200), requires_ack: false, link_path: null, batch_id: null, created_by: null, meta: null, created_at: ago(210) },
-      ...sellers.slice(1, 14).map((s, i) => ({ id: uid(`notif:b:${s.id}`), user_id: s.id, type: "announcement", title: "Manutenção programada no Pix dia 23", message: "Na madrugada de 23 de dezembro, das 2h às 4h, a instituição parceira faz manutenção no Pix.", is_read: i % 3 === 0, read_at: i % 3 === 0 ? ago(0.1) : null, requires_ack: true, link_path: "/status", batch_id: batch, created_by: admin.id, meta: null, created_at: ago(0.25) })),
+      ...sellers.slice(1, 14).map((s, i) => ({ id: uid(`notif:b:${s.id}`), user_id: s.id, type: "announcement", title: `Manutenção programada no Pix dia ${MANUT_DIA}`, message: `Na madrugada de ${MANUT_DIA} de ${MANUT_MES}, das 2h às 4h, a instituição parceira faz manutenção no Pix.`, is_read: i % 3 === 0, read_at: i % 3 === 0 ? ago(0.1) : null, requires_ack: true, link_path: "/status", batch_id: batch, created_by: admin.id, meta: null, created_at: ago(0.25) })),
     ];
   },
   award_tiers: () => TIERS.map(([id, tier, title, value, description, phrase], i) => ({
