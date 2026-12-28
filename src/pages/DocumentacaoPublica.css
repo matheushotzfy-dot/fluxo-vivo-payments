@@ -3,3 +3,10 @@
 [data-cn] .dc-pub-copy h1.cn-display { letter-spacing: -.032em; }
 /* a regra da seta (`.dc-pub-home svg`, 16 px) também encolhia o símbolo da marca */
 [data-cn] .dc-pub-home span svg { width: 30px; height: 30px; }
+/* A margem de cima da barra vazava pela raiz (margem que "colapsa") e mostrava uma faixa clara do <body> no topo. */
+[data-cn].dc-public { display: flow-root; }
+/* Celular: o botão do topo não cabia ao lado da marca e saía da barra. */
+@media (max-width: 480px) {
+  [data-cn] .dc-pub-long { display: none; }
+  [data-cn] .dc-pub-bar a[aria-label="Configurar webhooks"] { text-transform: capitalize; }
+}

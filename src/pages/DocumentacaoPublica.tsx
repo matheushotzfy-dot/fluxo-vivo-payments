@@ -22,16 +22,16 @@ export default function DocumentacaoPublica() {
   return (
     <CnRoot area="site" canvas className="dc-public">
       <Seo
-        title="Documentação da API | CoinPag"
-        description="Como receber vendas e saques por webhook assinado com HMAC-SHA256 na CoinPag, e a prévia da API de cobranças PIX."
+        title="Documentação da API | CoinPag Sub"
+        description="Como receber Pix pagos, devoluções e saques por webhook assinado com HMAC-SHA256 na CoinPag Sub, e a prévia da API Pix."
         path="/documentacao"
         jsonLd={{
           "@context": "https://schema.org",
           "@type": "TechArticle",
-          headline: "Documentação da API CoinPag",
-          description: "Webhooks assinados, chaves de API e a prévia da API de cobranças PIX.",
+          headline: "Documentação da API CoinPag Sub",
+          description: "Webhooks assinados, chaves de API e a prévia da API Pix.",
           inLanguage: "pt-BR",
-          publisher: { "@type": "Organization", name: "CoinPag" },
+          publisher: { "@type": "Organization", name: "CoinPag Sub" },
         }}
       />
 
@@ -40,7 +40,7 @@ export default function DocumentacaoPublica() {
           <ArrowLeft aria-hidden />
           <BrandLogo size={30} withWordmark />
         </Link>
-        <Button asChild variant="primary" size="sm" icon={<Webhook aria-hidden />}><Link to="/integracoes?tab=webhooks">Configurar webhooks</Link></Button>
+        <Button asChild variant="primary" size="sm" icon={<Webhook aria-hidden />}><Link to="/integracoes?tab=webhooks" aria-label="Configurar webhooks"><span className="dc-pub-long">Configurar </span>webhooks</Link></Button>
       </header>
 
       <main className="cn-page dc-pub-page">
@@ -48,7 +48,7 @@ export default function DocumentacaoPublica() {
           <div className="dc-pub-copy">
           <GlassChip>Para desenvolvedores</GlassChip>
           <h1 id="dc-pub-title" className="cn-display">Documentação da API</h1>
-          <p>Receba cada venda, reembolso e saque no seu servidor por webhook assinado com HMAC-SHA256. A API de cobranças PIX aparece aqui como prévia até abrir.</p>
+          <p>Receba cada Pix pago, devolução e saque no servidor da sua gateway por webhook assinado com HMAC-SHA256. A API Pix aparece aqui como prévia até abrir.</p>
           <ul className="dc-pub-facts" aria-label="Resumo">
             <li><b>{events}</b><span>eventos de webhook</span></li>
             <li><b>{MAX_ATTEMPTS}</b><span>tentativas por entrega</span></li>
