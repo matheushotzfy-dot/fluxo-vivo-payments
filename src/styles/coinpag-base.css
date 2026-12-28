@@ -1604,8 +1604,8 @@ html :is([data-cn="seller"], [data-cn="seller"] *, [data-cn="site"], [data-cn="s
 /* ── chave/valor, linha do tempo, avisos ───────────────────────────────── */
 :is([data-cn="seller"], [data-cn="site"], [data-cn="admin"]) .cn-kv { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; padding: 8px 0; border-bottom: 1px solid var(--cn-hair); font-size: 14px; }
 :is([data-cn="seller"], [data-cn="site"], [data-cn="admin"]) .cn-kv:last-child { border-bottom: 0; }
-:is([data-cn="seller"], [data-cn="site"], [data-cn="admin"]) .cn-kv > dt { color: rgb(var(--cn-ink-3)); flex: none; }
-:is([data-cn="seller"], [data-cn="site"], [data-cn="admin"]) .cn-kv > dd { text-align: right; font-weight: 500; min-width: 0; margin: 0; }
+:is([data-cn="seller"], [data-cn="site"], [data-cn="admin"]) .cn-kv > dt { color: rgb(var(--cn-ink-3)); flex: none; max-width: 55%; }
+:is([data-cn="seller"], [data-cn="site"], [data-cn="admin"]) .cn-kv > dd { text-align: right; font-weight: 500; min-width: 0; margin: 0; overflow-wrap: anywhere; }
 :is([data-cn="seller"], [data-cn="site"], [data-cn="admin"]) .cn-kvbox { background: rgb(var(--cn-surface-2)); box-shadow: 0 0 0 1px var(--cn-hair) inset; border-radius: 14px; padding: 4px 16px; }
 :is([data-cn="seller"], [data-cn="site"], [data-cn="admin"]) :is(.cn-drawer, .cn-dialog) .cn-kv { min-height: 40px; padding: 6px 0; }
 :is([data-cn="seller"], [data-cn="site"], [data-cn="admin"]) .cn-tl { position: relative; padding-left: 28px; margin: 0; list-style: none; }
