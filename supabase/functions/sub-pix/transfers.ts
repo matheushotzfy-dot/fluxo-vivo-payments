@@ -3,6 +3,7 @@
  * 10 minutos (`senha_recente`); aprovação passa pela RPC `sub_pix_decide` com a sessão do membro (o banco confere
  * alçada, quem criou e a senha).
  *  - transfer_create { amount_cents?, destino:{tipo:"chave",chave}|{tipo:"qrcode",pix_copia_e_cola}, description?, subaccount_id?, external_id?, exigir_documento?, idempotency_key }
+ *  - withdraw_create { amount_cents, pix_key_id, idempotency_key }  (Sacar: envio para a chave Pix da própria empresa)
  *  - transfer_decide { id, decision: "aprovado"|"recusado", comment? }
  *  - transfer_cancel { id }
  *  - key_lookup      { chave }   → a Efí não oferece consulta do dono da chave: responde que não há (honesto)
@@ -11,13 +12,14 @@
  */
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getEfi, type EfiClient } from "../_shared/efi.ts";
+import { getKillSwitches } from "../_shared/kill-switch.ts";
 import { isRecentAuth, REAUTH_MESSAGE } from "../_shared/recent-auth.ts";
 import { clientIp } from "../_shared/security.ts";
 import { fail, IDEMPOTENCY_RE, normalizePixKey, parseTransferInput, translateDbError, validateBatchRows, type ApiError, type SubEnv } from "../_shared/sub-core.ts";
 import type { Actor, Admin } from "../_shared/sub-money.ts";
 import { createTransfer, dispatchTransfer, sweepTransfers as sweep } from "../_shared/sub-transfers.ts";
 
-export const TRANSFER_ACTIONS = new Set(["transfer_create", "transfer_decide", "transfer_cancel", "key_lookup", "batch_create", "batch_confirm", "batch_decide", "batch_cancel"]);
+export const TRANSFER_ACTIONS = new Set(["withdraw_create", "transfer_create", "transfer_decide", "transfer_cancel", "key_lookup", "batch_create", "batch_confirm", "batch_decide", "batch_cancel"]);
 
 export interface TransferCtx {
   req: Request; auth: string; body: Record<string, unknown>; env: SubEnv;
@@ -69,6 +71,29 @@ export async function handleTransferAction(c: TransferCtx): Promise<Out> {
       });
       if (!parsed.ok) return parsed;
       return await createTransfer(admin, ctx.actor, parsed.data, `painel:${idem}`, clientIp(c.req));
+    }
+    case "withdraw_create": {
+      // Sacar = um envio Pix como outro qualquer (limites, alçada, idempotência e reserva no razão da Sub), mas o
+      // destino NÃO vem do navegador: é a chave Pix cadastrada pelo dono da empresa, lida e conferida no banco contra
+      // o CNPJ (`sub_svc_withdraw_destination`), e o envio exige do favorecido o CNPJ da empresa.
+      if (!isRecentAuth(c.auth)) return fail(401, "senha_recente", REAUTH_MESSAGE);
+      const ctx = await context("envios");
+      if (!ctx.ok) return ctx.err;
+      const idem = typeof body.idempotency_key === "string" && IDEMPOTENCY_RE.test(body.idempotency_key) ? body.idempotency_key : null;
+      if (!idem) return fail(400, "idempotencia_obrigatoria", "Faltou a chave de idempotência do saque.");
+      // A pausa de saques do painel da operação (Ferramentas → Pausas de emergência) vale também aqui.
+      if ((await getKillSwitches(admin as never)).withdrawals) return fail(503, "saques_pausados", "Os saques estão pausados no momento. Tente de novo mais tarde.");
+      const keyId = typeof body.pix_key_id === "string" && UUID_RE.test(body.pix_key_id) ? body.pix_key_id : null;
+      if (!keyId) return fail(400, "chave_invalida", "Escolha a chave Pix da empresa.");
+      const amount = Number(body.amount_cents);
+      if (!Number.isSafeInteger(amount) || amount <= 0 || amount > 100_000_000_000) return fail(400, "valor_invalido", "Valor do saque inválido.", [{ campo: "valor", codigo: "valor_invalido" }]);
+      const { data: dest, error: de } = await admin.rpc("sub_svc_withdraw_destination", { _company: ctx.actor.companyId, _pix_key: keyId });
+      if (de || !dest) return translateDbError(de);
+      const d = dest as { chave: string; cnpj: string };
+      return await createTransfer(admin, ctx.actor, {
+        subconta_id: null, valor: amount, descricao: "Saque para a conta da empresa", id_externo: null,
+        destino: { tipo: "chave", chave: d.chave }, exigir_documento: d.cnpj,
+      }, `painel:saque:${idem}`, clientIp(c.req), "saque");
     }
     case "transfer_decide": {
       if (!id || (body.decision !== "aprovado" && body.decision !== "recusado")) return fail(400, "formato_invalido", "Pedido inválido.");

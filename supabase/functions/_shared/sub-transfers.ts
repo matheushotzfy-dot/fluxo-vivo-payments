@@ -57,8 +57,11 @@ export async function checkTransfer(admin: Admin, efi: EfiClient, providerId: st
   return "aguardando_confirmacao";
 }
 
-/** Cria o envio (reserva o dinheiro no banco) e, se não precisa de aprovação, manda na hora. */
-export async function createTransfer(admin: Admin, actor: Actor, input: TransferInput, idem: string | null, ip: string | null): Promise<Result<Record<string, unknown>>> {
+/**
+ * Cria o envio (reserva o dinheiro no banco) e, se não precisa de aprovação, manda na hora.
+ * `purpose: "saque"` só vem da ação `withdraw_create` do painel (destino lido no banco: a chave do dono da empresa).
+ */
+export async function createTransfer(admin: Admin, actor: Actor, input: TransferInput, idem: string | null, ip: string | null, purpose: "envio" | "saque" = "envio"): Promise<Result<Record<string, unknown>>> {
   let efi: EfiClient | null = null;
   if (actor.env === "producao") {
     const g = await getEfi();
@@ -77,7 +80,7 @@ export async function createTransfer(admin: Admin, actor: Actor, input: Transfer
     _in: {
       amount_cents: amount, subaccount_id: input.subconta_id, description: input.descricao, external_id: input.id_externo,
       dest_type: input.destino.tipo, dest_key_type: keyType, dest_value: input.destino.tipo === "chave" ? input.destino.chave : input.destino.pix_copia_e_cola,
-      required_doc: input.exigir_documento,
+      required_doc: input.exigir_documento, purpose,
     },
     _idem: idem, _ip: ip,
   });

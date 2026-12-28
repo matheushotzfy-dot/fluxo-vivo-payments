@@ -260,6 +260,11 @@ const DB_ERRORS: Record<string, [number, string]> = {
   alcada_insuficiente: [403, "Sua alçada não cobre o valor deste envio."],
   ja_aprovado: [409, "Você já aprovou este envio."],
   aprovacao_expirada: [409, "O prazo de aprovação deste envio terminou."],
+  saque_chave_cpf: [422, "O saque vai para a conta da empresa: use uma chave Pix do CNPJ, e-mail, telefone ou aleatória da empresa, não um CPF."],
+  saque_chave_outro_cnpj: [422, "Esta chave Pix é de outro CNPJ. O saque só vai para uma chave da própria empresa."],
+  saque_chave_invalida: [422, "Chave Pix não encontrada entre as cadastradas pelo dono da conta."],
+  saque_sem_cnpj: [422, "O CNPJ da empresa não está no cadastro. Fale com o suporte."],
+  saque_invalido: [400, "Pedido de saque inválido."],
 };
 
 /** Erro de RPC do PostgREST (mensagem da exceção do banco) → erro da API. Nunca devolve texto interno. */

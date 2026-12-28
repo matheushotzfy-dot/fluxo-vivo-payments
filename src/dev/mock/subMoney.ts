@@ -350,6 +350,9 @@ function envFav(d: EnvDay, i: number): string {
 }
 
 /** O saque do dia para a conta bancária da empresa (sai no extrato como Pix enviado). */
+/** Tarifa do saque para a conta da empresa no vitrine (a mesma de cada saque do Extrato). */
+export const SAQUE_TARIFA: number = FEES.saque;
+
 function saqueRow(k: number): Envio {
   const a = dayAgg(k), di = absDay(k);
   const r = rowRng(di, 0, 21);

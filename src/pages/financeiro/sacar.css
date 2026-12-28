@@ -49,6 +49,14 @@
 [data-cn] .sq2-dest-k { font-size: 12px; color: rgb(var(--cn-ink-3)); }
 [data-cn] .sq2-dest-t { font-weight: 600; font-size: 14px; color: rgb(var(--cn-ink)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 [data-cn] .sq2-dest-s { font-size: 12px; color: rgb(var(--cn-ink-3)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-cn] .sq2-keys { display: flex; flex-direction: column; gap: 6px; }
+[data-cn] .sq2-key { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 10px 14px; border-radius: 12px; text-align: left; background: rgb(var(--cn-surface)); box-shadow: 0 0 0 1px var(--cn-hair) inset; }
+[data-cn] .sq2-key[aria-checked="true"] { box-shadow: 0 0 0 2px rgb(var(--cn-ink)) inset; }
+[data-cn] .sq2-key:disabled { opacity: .6; cursor: not-allowed; }
+[data-cn] .sq2-key > svg { width: 16px; height: 16px; flex: none; }
+[data-cn] .sq2-key-t { display: flex; flex-direction: column; min-width: 0; font-size: 14px; font-weight: 600; color: rgb(var(--cn-ink)); }
+[data-cn] .sq2-key-t small { font-size: 12px; font-weight: 400; color: rgb(var(--cn-ink-3)); overflow-wrap: anywhere; }
+[data-cn] .sq2-key-why { font-size: 12px; color: rgb(var(--cn-ink-3)); text-align: right; max-width: 55%; }
 [data-cn] .sq2-hero-k { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; color: rgb(var(--cn-ink-3)); }
 [data-cn] .sq2-to { display: inline-flex; flex-direction: column; align-items: flex-end; }
 [data-cn] .sq2-to small { font-size: 12px; font-weight: 400; color: rgb(var(--cn-ink-3)); }

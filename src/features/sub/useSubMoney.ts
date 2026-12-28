@@ -384,31 +384,4 @@ export function useAgenda(): ListResult<{ itens: AgendaItem[]; capped: boolean }
   return wrap(q, SHOWCASE_ON ? "vitrine" : "real");
 }
 
-/* ── Sacar (vitrine) ───────────────────────────────────────────────── */
-
-export interface SaquesVitrine {
-  balance: number;
-  /** O que ainda vai cair no saldo (a agenda de Liquidação). */
-  retained: Array<{ amount: number; until: string | null }>;
-  /** Os saques para a conta da empresa (um por dia), no formato da tabela `withdrawals`. */
-  withdrawals: Tables<"withdrawals">[];
-}
-
-/**
- * Tela Sacar no vitrine: o mesmo saldo da Visão geral e do Extrato, o "A liberar" da Liquidação e o histórico dos
- * saques do dia (os mesmos do Extrato e de Transferências). Fora do vitrine devolve `null` e a tela lê o banco.
- */
-export function useSaquesVitrine(pixKeyId: string | null): SaquesVitrine | null {
-  const v = useVitrine();
-  const show = useSubShowcaseData();
-  return useMemo(() => {
-    if (!SHOWCASE_ON || !v || !show) return null;
-    const retained = v.agendaVitrine().filter((a) => a.status === "prevista").map((a) => ({ amount: a.valor, until: a.data }));
-    const withdrawals = v.saquesVitrine().map((e) => ({
-      id: e.id, user_id: "vitrine", amount: e.valor, fee_amount: e.tarifa, net_amount: Math.round((e.valor - e.tarifa) * 100) / 100,
-      status: "approved", created_at: e.criadoEm, updated_at: e.criadoEm, withdrawal_type: "pix", pix_key_id: pixKeyId, origin: "manual",
-      payment_proof_url: null, rejection_reason: null, crypto_address: null,
-    }) as unknown as Tables<"withdrawals">);
-    return { balance: show.balance.available, retained, withdrawals };
-  }, [v, show, pixKeyId]);
-}
+/* Sacar: ver `useSaques.ts` (saque = envio Pix da Sub para a chave da empresa). */
