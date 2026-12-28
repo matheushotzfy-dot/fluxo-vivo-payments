@@ -186,13 +186,13 @@ export function GatewayFicha({ data, loading, error, onRetry, tab, onTab, sectio
                 {onAllTransactions && <button type="button" className="oc-lk" onClick={onAllTransactions}>Ver transações</button>}</div>
               {d.ops.length === 0 ? <p className="oc-empty oc-empty--pad">Nenhuma operação nos últimos 30 dias.</p> : (
                 <table data-table="wide">
-                  <thead><tr><th>Operação</th><th className="oc-h">Referência</th><th>Status</th><th className="oc-h">Hora</th><th>Valor (R$)</th></tr></thead>
+                  <thead><tr><th>Operação</th><th className="oc-h">Referência</th><th className="oc-h">Status</th><th className="oc-h">Hora</th><th>Valor (R$)</th></tr></thead>
                   <tbody>
                     {d.ops.map((o) => (
                       <tr key={o.id}>
-                        <td><div className="oc-who"><span className="gf-dir" data-dir={o.dir} aria-hidden>{o.dir === "in" ? <ArrowDownLeft /> : <ArrowUpRight />}</span><div><strong>{o.title}</strong><small>{o.sub}</small></div></div></td>
+                        <td><div className="oc-who"><span className="gf-dir" data-dir={o.dir} aria-hidden>{o.dir === "in" ? <ArrowDownLeft /> : <ArrowUpRight />}</span><div><strong>{o.title}</strong><small>{o.sub}</small><small className="gf-st-m" data-tone={o.tone}>{o.status}</small></div></div></td>
                         <td className="oc-h gf-ref">{o.ref}</td>
-                        <td><StatusChip tone={tone(o.tone)}>{o.status}</StatusChip></td>
+                        <td className="oc-h"><StatusChip tone={tone(o.tone)}>{o.status}</StatusChip></td>
                         <td className="oc-h">{hhmmss(o.at)}</td>
                         <td className={cn("oc-val", o.amount > 0 && "gf-in")}>{o.amount > 0 ? "+ " : "− "}{brl(Math.abs(o.amount))}</td>
                       </tr>
