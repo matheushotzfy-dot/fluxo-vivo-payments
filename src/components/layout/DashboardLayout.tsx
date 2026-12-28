@@ -16,6 +16,7 @@ import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 import { useSupportAlerts } from "@/hooks/useSupportUnread";
 import { useKycStatus } from "@/hooks/useKycStatus";
 import { usePrivacyMode } from "@/hooks/usePrivacyMode";
+import { useSubAcceptInvites } from "@/features/sub/data/useSubCompany";
 import { prefetchIdleRoutes } from "@/lib/routePrefetch";
 import { kycBanner, topbarKyc, type KycKey } from "@/components/account/accountMeta";
 import { MobileBottomNav } from "./MobileBottomNav";
@@ -41,6 +42,8 @@ function DashboardLayoutInner() {
   usePrefetchDashboardData();
   useRealtimeSync();
   useSupportAlerts();
+  // CoinPag Sub: quem foi convidado para a equipe de uma empresa entra nela ao abrir o painel.
+  useSubAcceptInvites();
   // Sino, avisos fixados da equipe e "Pix recebido" / "Pix gerado" na tela.
   useNotificationsLive();
   // Aquece os chunks das abas mais usadas em segundo plano (evita "só carregando").

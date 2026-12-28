@@ -96,7 +96,14 @@ Deno.serve(async (req) => {
     }
     // CoinPag Sub: a conta é sempre de uma empresa (CNPJ) com razão social; os dados extras do KYB, quando vêm,
     // precisam estar todos no formato (senão o cadastro é recusado, para nada se perder em silêncio).
-    if (documentNumber.length !== 14 || (metadata.company_name ?? "").length < 2) {
+    // Exceção: pessoa convidada para a equipe de uma empresa entra com CPF (sem KYB), só se houver convite
+    // pendente para o e-mail (sub_company_invites); ela vira membro quando confirmar o e-mail.
+    if (documentNumber.length === 11) {
+      const { data: invited, error: inviteError } = await admin.rpc("sub_signup_invite_allowed", { _email: email });
+      if (inviteError || invited !== true || (body?.kyb !== undefined && body?.kyb !== null)) {
+        return json({ success: false, error: "Não foi possível criar a conta com os dados informados." }, 400, corsHeaders);
+      }
+    } else if (documentNumber.length !== 14 || (metadata.company_name ?? "").length < 2) {
       return json({ success: false, error: "Não foi possível criar a conta com os dados informados." }, 400, corsHeaders);
     }
     const kyb = body?.kyb === undefined || body?.kyb === null ? null : parseSubKyb(body.kyb);

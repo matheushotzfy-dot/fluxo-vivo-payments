@@ -1,7 +1,7 @@
 /**
  * Equipe e permissões (`/equipe`, docs/sub/especificacao.md §15): pessoas da empresa, papéis, alçada de aprovação,
- * 2FA, último acesso, convites e desativação. Ainda não existe equipe por empresa no servidor (cada conta é uma
- * pessoa): o site real mostra "Em implantação"; o vitrine mostra a tela inteira. Regras em `teamModel.ts`.
+ * 2FA, último acesso, convites e desativação. Site real: `useTeam.ts` (membros e convites da empresa no servidor,
+ * cada mudança com senha recente e auditoria). Vitrine: dados de exemplo, mudanças só na tela. Regras em `teamModel.ts`.
  */
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -18,6 +18,9 @@ import { ROLES, ROLE_ORDER, canDeactivate, inviteErrors, inviteLeft, type Invite
 import { fmtAgo, fmtDateTime, parseMoney } from "@/features/sub/ops/opsFormat";
 import { KeyRows, PanelBlock, SidePanel } from "@/features/sub/ops/SidePanel";
 import { NotYet, St } from "@/features/sub/ops/OpsParts";
+import { SUB_REAL, subErrorMessage } from "@/features/sub/data/subRpc";
+import { cancelInvite, inviteLink, inviteMember, renewInvite, setMemberActive, updateMember, useInvalidateTeam, useTeam } from "@/features/sub/data/useTeam";
+import { CopyField, ErrorState } from "@/components/kit";
 import "@/features/sub/ops/ops.css";
 import "./equipe.css";
 
@@ -37,8 +40,17 @@ const SHORT: Record<TeamRole, string> = { admin: "Tudo, menos remover o dono", f
 
 export default function Equipe() {
   const { data, loading } = useOpsShowcase();
-  const [team, setTeam] = useState<TeamMember[] | null>(null);
-  useEffect(() => { if (data && !team) setTeam(data.team.members); }, [data, team]);
+  const [localTeam, setTeam] = useState<TeamMember[] | null>(null);
+  useEffect(() => { if (data && !localTeam) setTeam(data.team.members); }, [data, localTeam]);
+  const server = useTeam();
+  const invalidate = useInvalidateTeam();
+  const team = SUB_REAL ? server.data?.members ?? null : localTeam;
+  const canManage = SUB_REAL ? !!server.data?.canManage : true;
+  /** Site real: grava no servidor e relê; vitrine: muda só na tela. */
+  const run = async (real: () => Promise<unknown>, local: () => void, msg: string) => {
+    if (!SUB_REAL) { local(); toast.success(msg); return; }
+    try { await real(); await invalidate(); toast.success(msg); } catch (e) { toast.error(subErrorMessage(e)); }
+  };
   const [openId, setOpenId] = useState<string | null>(null);
   const [inviting, setInviting] = useState(false);
   const [view, setView] = useState<View>("todos");
@@ -54,7 +66,19 @@ export default function Equipe() {
   const rows = useMemo(() => [...list].sort((a, b) => ["ativo", "convidado", "desativado"].indexOf(a.status) - ["ativo", "convidado", "desativado"].indexOf(b.status)), [list]);
   const update = (id: string, patch: Partial<TeamMember>) => setTeam((l) => (l ?? []).map((m) => (m.id === id ? { ...m, ...patch } : m)));
 
-  if (!data && !loading) {
+  if (SUB_REAL && server.isError && !server.data) {
+    return (
+      <CnRoot area="seller">
+        <Seo title="Equipe e permissões | CoinPag Sub" description="Quem acessa e o que pode fazer." path="/equipe" noindex />
+        <main className="cn-page op-page">
+          <PageHeader className="cn-rise" title="Equipe e permissões" subtitle="Várias pessoas da sua empresa no mesmo painel, cada uma só com o que precisa." />
+          <Card><ErrorState title="Não conseguimos carregar a equipe" text={subErrorMessage(server.error)} onRetry={() => void server.refetch()} /></Card>
+        </main>
+      </CnRoot>
+    );
+  }
+
+  if (!SUB_REAL && !data && !loading) {
     return (
       <CnRoot area="seller">
         <Seo title="Equipe e permissões | CoinPag Sub" description="Quem acessa e o que pode fazer." path="/equipe" noindex />
@@ -75,7 +99,7 @@ export default function Equipe() {
   const term = q.trim().toLowerCase();
   const shownPeople = people.filter((m) => (view === "todos" || (view === "dinheiro" ? m.status === "ativo" && moneyRoles(m) : m.status === "ativo" && !m.twoFactor))
     && (!term || m.name.toLowerCase().includes(term) || m.email.toLowerCase().includes(term)));
-  const rule = data?.team.rule ?? { one: 0, two: 0 };
+  const rule = SUB_REAL ? server.data?.rule ?? { one: Infinity, two: Infinity } : data?.team.rule ?? { one: 0, two: 0 };
 
   const columns: Column<TeamMember>[] = [
     { key: "who", header: "Pessoa", primary: true, cell: (m) => (
@@ -99,11 +123,11 @@ export default function Equipe() {
       <Seo title="Equipe e permissões | CoinPag Sub" description="Quem acessa e o que pode fazer." path="/equipe" noindex />
       <main className="cn-page op-page">
         <PageHeader className="cn-rise" title="Equipe e permissões" subtitle="Cada pessoa só com o que precisa, e dinheiro saindo só com a aprovação certa."
-          actions={<Button variant="primary" icon={<UserPlus aria-hidden />} onClick={() => setInviting(true)} disabled={!team}>Convidar pessoa</Button>} />
+          actions={canManage ? <Button variant="primary" icon={<UserPlus aria-hidden />} onClick={() => setInviting(true)} disabled={!team}>Convidar pessoa</Button> : undefined} />
 
         {active.some((m) => !m.twoFactor) && (
           <Note tone="warn" icon={ShieldAlert} className="cn-rise">
-            <b>2FA é obrigatório.</b> {active.filter((m) => !m.twoFactor).map((m) => m.name).join(", ")} ainda não {active.filter((m) => !m.twoFactor).length === 1 ? "ativou" : "ativaram"} a verificação em duas etapas. Sem ela, a pessoa só vê; não envia nem aprova.
+            <b>2FA é obrigatório.</b> {active.filter((m) => !m.twoFactor).map((m) => m.name).join(", ")} ainda não {active.filter((m) => !m.twoFactor).length === 1 ? "ativou" : "ativaram"} a verificação em duas etapas.{SUB_REAL ? " Peça para ativar em Conta da empresa, Segurança." : " Sem ela, a pessoa só vê; não envia nem aprova."}
           </Note>
         )}
 
@@ -132,11 +156,15 @@ export default function Equipe() {
             <Card aria-label="Aprovação de envios">
               <CardHead title="Aprovação de envios" description="Vale para transferências e lotes" />
               <div className="cn-card-body">
+                {!Number.isFinite(rule.one) && !Number.isFinite(rule.two) ? (
+                  <p className="cn-small cn-mut">A empresa ainda não tem regra de aprovação: os envios não pedem aprovação de outra pessoa.</p>
+                ) : (
                 <ol className="eq-rule">
                   <li><b>0</b><span><strong>Até {brl(rule.one)}</strong><small>Sai direto, sem aprovação</small></span></li>
                   <li><b>1</b><span><strong>Acima de {brl(rule.one)}</strong><small>Precisa de 1 aprovador</small></span></li>
-                  <li><b>2</b><span><strong>Acima de {brl(rule.two)}</strong><small>Precisa de 2 aprovadores</small></span></li>
+                  {Number.isFinite(rule.two) && <li><b>2</b><span><strong>Acima de {brl(rule.two)}</strong><small>Precisa de 2 aprovadores</small></span></li>}
                 </ol>
+                )}
                 <Note icon={Info}>Quem cria o envio nunca aprova o próprio envio.</Note>
               </div>
             </Card>
@@ -168,18 +196,24 @@ export default function Equipe() {
         )}
       </main>
 
-      <MemberPanel m={open} team={list} onClose={() => setOpenId(null)}
-        onChange={(m, patch, desc, msg) => sensitive.confirm(desc, async () => { update(m.id, patch); toast.success(msg); })}
-        onRemove={(m) => sensitive.confirm(`Cancelar o convite de ${m.email}.`, async () => { setTeam((l) => (l ?? []).filter((x) => x.id !== m.id)); setOpenId(null); toast.success("Convite cancelado."); })} />
+      <MemberPanel m={open} team={list} canManage={canManage} onClose={() => setOpenId(null)}
+        onChange={(m, patch, desc, msg) => sensitive.confirm(desc, () => run(async () => {
+          if (m.status === "convidado") return renewInvite(m.id);
+          if (patch.status === "desativado") return setMemberActive(m.id, false);
+          if (patch.status === "ativo") return setMemberActive(m.id, true);
+          return updateMember(m.id, patch.role ?? m.role, patch.approvalLimit === undefined ? m.approvalLimit : patch.approvalLimit);
+        }, () => update(m.id, patch), msg))}
+        onRemove={(m) => sensitive.confirm(`Cancelar o convite de ${m.email}.`, () => run(() => cancelInvite(m.id), () => { setTeam((l) => (l ?? []).filter((x) => x.id !== m.id)); }, "Convite cancelado.").then(() => setOpenId(null)))} />
       <InviteDialog open={inviting} onOpenChange={setInviting} team={list}
-        onInvite={(m) => sensitive.confirm(`Convidar ${m.email} como ${ROLES[m.role].label}.`, async () => { setTeam((l) => [...(l ?? []), m]); setInviting(false); toast.success(`Convite enviado para ${m.email}. Vale por 72 horas.`); })} />
+        onInvite={(m) => sensitive.confirm(`Convidar ${m.email} como ${ROLES[m.role].label}.`, () => run(() => inviteMember(m.email, m.role, m.approvalLimit), () => setTeam((l) => [...(l ?? []), m]),
+          SUB_REAL ? `Convite criado para ${m.email}. Envie o link do convite (está no painel dele). Vale por 72 horas.` : `Convite enviado para ${m.email}. Vale por 72 horas.`).then(() => setInviting(false)))} />
       {sensitive.dialog}
     </CnRoot>
   );
 }
 
-function MemberPanel({ m: cur, team, onClose, onChange, onRemove }: {
-  m: TeamMember | null; team: TeamMember[]; onClose: () => void;
+function MemberPanel({ m: cur, team, canManage = true, onClose, onChange, onRemove }: {
+  m: TeamMember | null; team: TeamMember[]; canManage?: boolean; onClose: () => void;
   onChange: (m: TeamMember, patch: Partial<TeamMember>, desc: string, msg: string) => void; onRemove: (m: TeamMember) => void;
 }) {
   const [last, setLast] = useState<TeamMember | null>(cur);
@@ -197,7 +231,7 @@ function MemberPanel({ m: cur, team, onClose, onChange, onRemove }: {
   return (
     <SidePanel open={!!cur} onOpenChange={(o) => { if (!o) onClose(); }} lead={<Avatar name={displayName(m)} />} title={m.name || m.email} subtitle={m.email}
       status={<St tone={m.status === "ativo" ? "ok" : m.status === "convidado" ? "run" : "neutral"}>{m.status === "ativo" ? "Ativo" : m.status === "convidado" ? "Convidado" : "Desativado"}</St>}
-      footer={m.status === "convidado" ? (
+      footer={!canManage ? undefined : m.status === "convidado" ? (
         <><Button size="sm" variant="ghost" onClick={() => onRemove(m)}>Cancelar convite</Button>
           <Button size="sm" icon={<RotateCw />} onClick={() => onChange(m, { invitedAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 72 * 3_600_000).toISOString() }, `Reenviar o convite para ${m.email}.`, "Convite reenviado. Vale por mais 72 horas.")}>Reenviar convite</Button></>
       ) : m.status === "ativo" ? (
@@ -206,7 +240,10 @@ function MemberPanel({ m: cur, team, onClose, onChange, onRemove }: {
       ) : (
         <Button size="sm" icon={<UserCheck />} onClick={() => onChange(m, { status: "ativo" }, `Reativar ${m.name}.`, `${m.name} reativado.`)}>Reativar</Button>
       )}>
-      {m.status === "convidado" && <Notice tone="info" title={inviteLeft(m.expiresAt)}>Enviado em {fmtDateTime(m.invitedAt)}. A pessoa cria a senha e ativa o 2FA ao aceitar.</Notice>}
+      {m.status === "convidado" && (SUB_REAL ? (
+        <Notice tone="info" title={inviteLeft(m.expiresAt)}>Criado em {fmtDateTime(m.invitedAt)}. O e-mail ainda não sai sozinho: mande este link para a pessoa. Ela cria o acesso com este e-mail e entra na equipe ao confirmar o e-mail.
+          <CopyField value={inviteLink(m.email)} label="Link do convite" /></Notice>
+      ) : <Notice tone="info" title={inviteLeft(m.expiresAt)}>Enviado em {fmtDateTime(m.invitedAt)}. A pessoa cria a senha e ativa o 2FA ao aceitar.</Notice>)}
       <PanelBlock title="Acesso">
         <KeyRows rows={[
           { k: "Papel", v: ROLES[m.role].label },
@@ -216,7 +253,7 @@ function MemberPanel({ m: cur, team, onClose, onChange, onRemove }: {
           m.status !== "convidado" && { k: "Último acesso", v: m.lastAccess ? fmtDateTime(m.lastAccess) : "Nunca" },
         ]} />
       </PanelBlock>
-      {m.status === "ativo" && !m.owner && (
+      {m.status === "ativo" && !m.owner && canManage && (
         <PanelBlock title="Mudar permissões">
           <div className="op-form">
             <Field label="Papel">{(c) => <Select {...c} value={role} onValueChange={(v) => setRole(v as TeamRole)} options={ROLE_ORDER.map((r) => ({ value: r, label: ROLES[r].label, hint: ROLES[r].approves ? "aprova envios" : undefined }))} />}</Field>
@@ -225,7 +262,7 @@ function MemberPanel({ m: cur, team, onClose, onChange, onRemove }: {
                 {(c) => <Input {...c} money prefix="R$" inputMode="decimal" value={raw} onChange={(e) => setRaw(e.target.value.replace(/[^\d.,]/g, ""))} />}
               </Field>
             )}
-            {m.twoFactor && <Button size="sm" variant="ghost" icon={<KeyRound />} onClick={() => onChange(m, { twoFactor: false }, `Pedir que ${m.name} configure o 2FA de novo no próximo acesso.`, "No próximo acesso a pessoa configura o 2FA de novo.")}>Forçar novo 2FA</Button>}
+            {m.twoFactor && !SUB_REAL && <Button size="sm" variant="ghost" icon={<KeyRound />} onClick={() => onChange(m, { twoFactor: false }, `Pedir que ${m.name} configure o 2FA de novo no próximo acesso.`, "No próximo acesso a pessoa configura o 2FA de novo.")}>Forçar novo 2FA</Button>}
           </div>
         </PanelBlock>
       )}
@@ -241,7 +278,7 @@ function InviteDialog({ open, onOpenChange, team, onInvite }: { open: boolean; o
   useEffect(() => { if (open) { setEmail(""); setRole("financeiro"); setRaw(""); setErrors({}); } }, [open]);
   const shown: TeamRole = role || "financeiro";
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} size="xl" title="Convidar pessoa" description="Ela recebe um e-mail, cria a senha e liga o 2FA antes do primeiro acesso."
+    <Dialog open={open} onOpenChange={onOpenChange} size="xl" title="Convidar pessoa" description={SUB_REAL ? "Você manda o link do convite; a pessoa cria o acesso com este e-mail e entra na equipe ao confirmar o e-mail." : "Ela recebe um e-mail, cria a senha e liga o 2FA antes do primeiro acesso."}
       onSubmit={(e) => {
         e.preventDefault();
         const approvalLimit = role && ROLES[role].approves ? parseMoney(raw) : null;

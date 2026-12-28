@@ -2,6 +2,7 @@
  * Empresa da conta (CoinPag Sub): dados do cadastro, sócios, documentos KYB e o papel de quem está logado.
  * Servidor: `get_my_sub_company` (deploy/banco/sub-2026-12-28-01-empresa-kyb.sql). No vitrine não lê nada (null).
  */
+import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -111,4 +112,25 @@ export async function uploadKybDocument(companyId: string, type: KybDocType, fil
 export async function openKybDocument(path: string): Promise<string | null> {
   const { data } = await supabase.storage.from("kyc-documents").createSignedUrl(path, 300);
   return data?.signedUrl ?? null;
+}
+
+/* ───────────── convite para a equipe ───────────── */
+
+const acceptedFor = new Set<string>();
+/**
+ * Quem já tinha conta e foi convidado para a equipe de uma empresa entra nela ao abrir o painel
+ * (`sub_accept_my_invites`: só com o e-mail confirmado e convite pendente para ele). Conta nova entra sozinha, pelo
+ * gatilho do banco, quando confirma o e-mail. Roda uma vez por conta e por carga da página.
+ */
+export function useSubAcceptInvites() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  useEffect(() => {
+    const uid = user?.id;
+    if (!SUB_REAL || !uid || acceptedFor.has(uid)) return;
+    acceptedFor.add(uid);
+    void subRpc<string | null>("sub_accept_my_invites").then((company) => {
+      if (company) { void qc.invalidateQueries({ queryKey: ["sub"] }); void qc.invalidateQueries({ queryKey: ["sub-company"] }); }
+    }, () => { /* sem convite ou servidor fora: nada muda na tela */ });
+  }, [user?.id, qc]);
 }

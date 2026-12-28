@@ -23,7 +23,7 @@ function show(Page: ComponentType) {
 /** Fora do modo vitrine (sem VITE_MOCK) as telas sem servidor dizem "Em implantação" e não mostram dado de exemplo. */
 describe("telas de operação no site real", () => {
   it.each([
-    ["Split", Split], ["Relatórios", Relatorios], ["Logs da API", ApiLogs], ["Equipe e permissões", Equipe],
+    ["Split", Split], ["Relatórios", Relatorios], ["Logs da API", ApiLogs],
   ] as const)("%s mostra Em implantação, sem números inventados", (title, Page) => {
     const { container } = show(Page);
     expect(screen.getByRole("heading", { level: 1, name: title })).toBeTruthy();
@@ -50,6 +50,22 @@ describe("telas de operação com servidor", () => {
     expect(rpc).toHaveBeenCalledWith("sub_list_subaccounts", expect.objectContaining({ _page: 1, _page_size: 20, _env: "producao" }));
     expect(screen.queryAllByText("Em implantação")).toHaveLength(0);
     expect(container.textContent ?? "").not.toMatch(/Loja Aurora|Gateway Exemplo/);
+  });
+});
+
+describe("Equipe no site real", () => {
+  it("mostra membros e convites do servidor e o link do convite", async () => {
+    rpc.mockImplementation(async (name: string) => name === "sub_list_team" ? { data: {
+      members: [{ id: "m1", user_id: "u1", name: "Dona Real", email: "dona@empresa.com", role: "admin", is_owner: true, approval_limit_cents: null, status: "ativo", two_factor: false, last_access: null, joined_at: "2026-12-28T10:00:00Z" }],
+      invites: [{ id: "i1", email: "fin@empresa.com", role: "financeiro", approval_limit_cents: 500000, created_at: "2026-12-28T10:00:00Z", expires_at: "2099-01-01T00:00:00Z" }],
+      rule: { one_cents: null, two_cents: null },
+      me: { member_id: "m1", role: "admin", is_owner: true, approval_limit_cents: null, permissions: ["ver", "equipe"] },
+    }, error: null } : { data: null, error: null });
+    show(Equipe);
+    expect((await screen.findAllByText("Dona Real")).length).toBeGreaterThan(0);
+    expect(screen.getByText("fin@empresa.com")).toBeTruthy();
+    expect(screen.getByText(/ainda não tem regra de aprovação/)).toBeTruthy();
+    expect(screen.queryAllByText("Em implantação")).toHaveLength(0);
   });
 });
 

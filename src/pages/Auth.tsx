@@ -9,6 +9,7 @@ import { AuthScene, type AuthMode } from "@/components/auth/AuthScene";
 import { LoginForm, type LoginNotice } from "@/features/auth/LoginForm";
 import { RecoveryFlow, type RecoveryStage } from "@/features/auth/RecoveryFlow";
 import { SignupFlow } from "@/features/auth/SignupFlow";
+import { InviteSignup } from "@/features/auth/InviteSignup";
 
 const SEO: Record<AuthMode, { title: string; description: string }> = {
   login: { title: "Entrar — CoinPag Sub", description: "Acesse a conta da sua empresa na CoinPag Sub." },
@@ -26,9 +27,13 @@ export default function Auth() {
   const [created, setCreated] = useState(false);
   const [recoveryStage, setRecoveryStage] = useState<RecoveryStage>("email");
   const modeChanged = useRef(false);
+  // Convite para a equipe de uma empresa (`?mode=convite&email=`): criar acesso de pessoa, sem o cadastro da empresa.
+  const [invite, setInvite] = useState(() => searchParams.get("mode") === "convite");
+  const inviteEmail = searchParams.get("email") ?? "";
 
   const go = (next: AuthMode, email = "", notice: LoginNotice | null = null) => {
     modeChanged.current = true;
+    setInvite(false);
     setCarry({ email, notice });
     setMode(next);
     if (next === "signup") { setStep(1); setCreated(false); }
@@ -61,7 +66,9 @@ export default function Auth() {
         <main className="en-main">
           <div className="en-card" data-wide={mode === "signup" || undefined}>
             <div key={mode} className="en-card-in">
-              {mode === "login" && <LoginForm initialEmail={carry.email} notice={carry.notice}
+              {invite && <InviteSignup initialEmail={inviteEmail} onSuccess={() => navigate("/dashboard", { replace: true })}
+                onLogin={(email) => go("login", email)} />}
+              {!invite && mode === "login" && <LoginForm initialEmail={carry.email} notice={carry.notice}
                 onSuccess={() => navigate("/dashboard", { replace: true })} onCreateAccount={() => go("signup")}
                 onRecover={(email) => go("recovery", email)} />}
               {mode === "signup" && <SignupFlow onStepChange={onStep} onCreated={onCreated}
