@@ -64,6 +64,8 @@ export function AuthScene({ mode, step, created, recoveryStage }: AuthSceneProps
 
       <p className="en-scene-foot">
         <Lock aria-hidden="true" />
+        {/* Conferido no banco (2026-12-28): CNPJ cifrado em sub_companies.cnpj_enc e no perfil, chave no Vault e fora do
+            metadado do login (deploy/banco/sub-2026-12-28-12-02 e 12-03). Se isso mudar, mude a frase. */}
         <span>O CNPJ da conta fica guardado com criptografia.</span>
         <Link to="/status" className="en-scene-link">Ver status</Link>
       </p>
