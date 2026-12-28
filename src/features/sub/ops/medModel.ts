@@ -49,7 +49,7 @@ export const MED_STATUS: Record<MedStatus, { label: string; tone: OpsTone }> = {
   cancelada: { label: "Cancelada", tone: "neutral" },
 };
 
-export interface MedFile { name: string; size: number; type?: string }
+export interface MedFile { name: string; size: number; type?: string; /** O arquivo escolhido (site real: sobe para o bucket privado na hora de enviar). */ file?: File }
 /** Confere a defesa. Devolve o primeiro problema, ou `null`. */
 export function checkDefense(text: string, files: MedFile[], opts: { requireText?: boolean } = {}): string | null {
   const t = text.trim();

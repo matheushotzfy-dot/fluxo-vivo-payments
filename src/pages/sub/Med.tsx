@@ -2,10 +2,11 @@
  * MED (`/med`, docs/sub/especificacao.md §11): infrações Pix abertas contra a conta, com prazo em contagem
  * regressiva (cor por urgência), detalhe com linha do tempo e a transação original, envio de defesa e histórico.
  *
- * Site real: lê o que existe hoje, a view `disputes_seller`, com todos os tipos (MED Pix, pré-MED e, se houver,
- * chargeback e reembolso contestado: a antiga tela Contestações, `/vendas/disputas`, agora leva para cá), e manda a
- * defesa por `seller_respond_dispute` (só texto: a view não guarda anexos,
- * E2E, subconta nem prazo da parceira, então esses campos não aparecem). Vitrine: dados de exemplo completos.
+ * Site real: as infrações da Sub (`useSubMed.ts` → `sub_list_med`: E2E, cobrança, subconta, valor bloqueado, prazo
+ * da Sub e da parceira, linha do tempo; defesa com texto e anexos no bucket privado `sub-med` por
+ * `sub_submit_med_defense`) e, junto, as disputas antigas da view `disputes_seller` (a antiga tela Contestações,
+ * `/vendas/disputas`, agora leva para cá), que seguem com defesa só em texto por `seller_respond_dispute`.
+ * Vitrine: dados de exemplo completos.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -29,6 +30,8 @@ import {
 import { fmtBytes, fmtDateShort, fmtDateTime, fmtPct, fmtTime, norm } from "@/features/sub/ops/opsFormat";
 import { baixarArquivo } from "@/features/sub/extratoModel";
 import { DrawerTitle, Head, Pills } from "@/features/sub/opsv2/parts";
+import { useSubMed, sendSubMedDefense } from "@/features/sub/data/useSubMed";
+import { useSubCompany } from "@/features/sub/data/useSubCompany";
 import "./med.css";
 
 type View = "abertas" | "encerradas" | "todas";
@@ -74,10 +77,13 @@ export default function Med() {
     },
   });
 
+  const subMed = useSubMed();
+  const company = useSubCompany();
+  const subIds = useMemo(() => new Set((subMed.data?.cases ?? []).map((c) => c.id)), [subMed.data]);
   const [local, setLocal] = useState<MedCase[] | null>(null);
   useEffect(() => { if (show && !local) setLocal(show.med.cases); }, [show, local]);
-  const list = useMemo(() => sortMed((real ? q.data : local) ?? []), [real, q.data, local]);
-  const loading = real ? q.isLoading : !local;
+  const list = useMemo(() => sortMed((real ? [...(subMed.data?.cases ?? []), ...(q.data ?? [])] : local) ?? []), [real, q.data, subMed.data, local]);
+  const loading = real ? q.isLoading || subMed.isLoading : !local;
 
   const [view, setView] = useState<View>("abertas");
   const [search, setSearch] = useState("");
@@ -97,7 +103,12 @@ export default function Med() {
   const urgent = sum.next && sum.next.status === "aberta" ? sum.next : list.find((c) => c.status === "aberta") ?? null;
 
   const sendDefense = async (c: MedCase, text: string, files: MedFile[]) => {
-    if (real) {
+    if (real && subIds.has(c.id)) {
+      const companyId = company.data?.company.id;
+      if (!companyId) throw new Error("Não encontramos a empresa da sua conta. Atualize a página.");
+      try { await sendSubMedDefense(companyId, c.id, text, files); } catch (e) { throw new Error(e instanceof Error ? e.message : "Não enviamos sua defesa. Tente de novo; o prazo continua correndo."); }
+      await qc.invalidateQueries({ queryKey: ["sub", "med"] });
+    } else if (real) {
       const { error } = await supabase.rpc("seller_respond_dispute", { _dispute_id: c.id, _response: text });
       if (error) throw new Error("Não enviamos sua defesa. Tente de novo; o prazo continua correndo.");
       await qc.invalidateQueries({ queryKey: ["disputes"] });
@@ -159,7 +170,7 @@ export default function Med() {
               <Stat icon={Lock} tone="warn" label="Valor bloqueado" value={loading ? "—" : <Amount value={sum.blocked} />} desc={sum.blocked ? "Até a decisão da instituição" : "Nada bloqueado"} />
               <Stat icon={Gavel} tone="ok" label="A seu favor, 30 dias" value={loading ? "—" : recent30.length ? `${won30.length} de ${recent30.length}` : "—"}
                 desc={recent30.length ? <><span className="cn-v">{formatBRL(won30.reduce((s, c) => s + c.amount, 0))}</span> liberados de volta</> : "Nenhuma decidida em 30 dias"} />
-              <Stat icon={Percent} label="Taxa de MED" value={show ? fmtPct(show.med.rate30d) : "—"} desc={show ? `Limite do contrato: ${fmtPct(show.med.rateLimit, 1)}` : "Aparece quando a conta tiver volume na instituição"}>
+              <Stat icon={Percent} label="Taxa de MED" value={show ? fmtPct(show.med.rate30d) : subMed.data ? fmtPct(subMed.data.rate30d) : "—"} desc={show ? `Limite do contrato: ${fmtPct(show.med.rateLimit, 1)}` : subMed.data ? "Infrações em 30 dias sobre os Pix recebidos" : "Aparece quando a conta tiver volume na instituição"}>
                 {show && <div className="md2-rate"><Bar value={Math.min(100, (show.med.rate30d / show.med.rateLimit) * 100)} tone="ok" label="Taxa de MED perto do limite" /></div>}
               </Stat>
             </Grid>
@@ -220,7 +231,8 @@ export default function Med() {
       </main>
 
       <MedPanel c={open} now={now} hidden={hidden} real={real} onClose={() => setOpenId(null)} onDefend={setDefending} />
-      <DefenseDialog c={defending} real={real} now={now} onClose={() => setDefending(null)} onSend={sendDefense} />
+      {/* `real` aqui = "sem anexos": as disputas antigas só aceitam texto; as infrações da Sub aceitam anexos. */}
+      <DefenseDialog c={defending} real={real && !(defending && subIds.has(defending.id))} now={now} onClose={() => setDefending(null)} onSend={sendDefense} />
     </CnRoot>
   );
 }
@@ -369,7 +381,7 @@ function DefenseDialog({ c, real, now, onClose, onSend }: { c: MedCase | null; r
                   <TileIcon icon={Paperclip} tone="neutral" size="sm" />
                   <div className="min-w-0 flex-1"><div className="md2-file-t">{files.length ? "Anexar outro arquivo" : "Anexar comprovantes"}</div><div className="md2-file-s">PDF, JPG ou PNG</div></div>
                   <input ref={input} type="file" multiple className="cn-sr" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-                    onChange={(e) => { const added = Array.from(e.target.files ?? []).map((f) => ({ name: f.name, size: f.size, type: f.type })); const r = mergeFiles(files, added); setFiles(r.files); setFileErr(r.error); e.target.value = ""; }} />
+                    onChange={(e) => { const added = Array.from(e.target.files ?? []).map((f) => ({ name: f.name, size: f.size, type: f.type, file: f })); const r = mergeFiles(files, added); setFiles(r.files); setFileErr(r.error); e.target.value = ""; }} />
                 </label>
               )}
             </div>

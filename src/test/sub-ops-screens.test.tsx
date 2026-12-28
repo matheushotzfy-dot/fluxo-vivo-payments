@@ -9,12 +9,14 @@ import Relatorios from "@/pages/sub/Relatorios";
 import ApiLogs from "@/pages/sub/ApiLogs";
 import Equipe from "@/pages/sub/Equipe";
 import Configuracoes from "@/pages/sub/Configuracoes";
+import Med from "@/pages/sub/Med";
 import { ipProblem } from "@/features/sub/ops/configModel";
 
 vi.mock("@/components/Seo", () => ({ Seo: () => null }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1", email: "a@b.com" } }) }));
+const fromMock = () => { const q: Record<string, unknown> = {}; for (const k of ["select", "eq", "order"]) q[k] = () => q; q.limit = async () => ({ data: [], error: null }); return q; };
 const rpc = vi.fn(async (_name: string, _args?: unknown): Promise<{ data: unknown; error: unknown }> => ({ data: null, error: null }));
-vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: () => ({}), rpc: (n: string, a?: unknown) => rpc(n, a), auth: { getUser: async () => ({ data: { user: null } }) } } }));
+vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: () => fromMock(), rpc: (n: string, a?: unknown) => rpc(n, a), auth: { getUser: async () => ({ data: { user: null } }) } } }));
 
 function show(Page: ComponentType) {
   const qc = new QueryClient();
@@ -100,6 +102,19 @@ describe("Split no site real", () => {
     expect((await screen.findAllByText("Seller e coprodutor real")).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/rev\. 2/).length).toBeGreaterThan(0);
     expect(screen.queryAllByText("Em implantação")).toHaveLength(0);
+  });
+});
+
+describe("MED no site real", () => {
+  it("mostra a infração da Sub com o valor bloqueado e a linha do tempo", async () => {
+    rpc.mockImplementation(async (name: string) => name === "sub_list_med" ? { data: { rate30d: 0.5, items: [{
+      id: "m1", public_id: "med_1", e2e: "E2E1", txid: "tx1", charge_ref: "cob_1", subconta: { id: "sc_1", name: "Seller Real MED" }, payer: "Pagador",
+      amount_cents: 6000, blocked_cents: 6000, reason: "Golpe real", status: "aberta", opened_at: "2026-12-28T10:00:00Z", sub_deadline: "2099-01-01T00:00:00Z",
+      partner_deadline: "2099-01-02T00:00:00Z", paid_at: "2026-12-27T10:00:00Z", finalized_at: null, refunded_cents: 0,
+      timeline: [{ at: "2026-12-28T10:00:00Z", label: "Infração aberta", tone: "bad" }], defense: null }] }, error: null } : { data: null, error: null });
+    show(Med);
+    expect((await screen.findAllByText("Golpe real")).length).toBeGreaterThan(0);
+    expect(rpc).toHaveBeenCalledWith("sub_list_med", expect.objectContaining({ _env: "producao" }));
   });
 });
 
